@@ -2,7 +2,7 @@
 
 Jeu d'arcade sur les autoroutes belges : traverse la Belgique jusqu'à la frontière en évitant les nids-de-poule, les travaux, les bouchons et les radars, et laisse passer les ambulances.
 
-**Jouer :** https://mikaboux.github.io/belgian-roads/
+**Jouer :** https://mikaboux.github.io/belgian-roads/ (sur Android : Chrome → ⋮ → « Ajouter à l'écran d'accueil »)
 
 ## Commandes
 - Glisser ← → (ou toucher un côté) : changer de bande
@@ -10,9 +10,10 @@ Jeu d'arcade sur les autoroutes belges : traverse la Belgique jusqu'à la fronti
 - Barre de compétences : cornets de frites (3 = tempête qui balaie l'écran) et Roadstar (propulseurs)
 - Clavier : ← → ↑ ↓, Espace = Roadstar, F = cornets, P = pause
 
-## Le jeu
-- Vue 3D en perspective façon diorama low-poly, dessinée entièrement en canvas 2D (aucune dépendance, un seul fichier `index.html`).
-- Six étapes, chacune avec son ciel et son ambiance : aube sur Bruxelles, plein soleil vers Mons, heure dorée vers la France, drache au crépuscule à Liège, nuit d'Ardenne sous les lampadaires, lever du jour sur le port d'Anvers.
-- Folklore sur les ponts, friteries au bord de la route, et la poule du nid-de-poule.
+## Le dépôt
+- `index.html` : tout le jeu (HTML, CSS, JavaScript, rendu 3D en canvas 2D), sans dépendance.
+- `manifest.webmanifest`, `icon-192.png`, `icon-512.png` : installation sur l'écran d'accueil.
+- `.github/workflows/pages.yml` : publie le site à chaque push sur `main`.
+- `PROCHAINE-VERSION.md` : pistes ; `docs/HISTORIQUE-VERSIONS.md` : versions passées ; `CLAUDEKEY.md` : fiche de reprise pour Claude.
 
 Les pubs et l'achat « sans pub » sont simulés.
