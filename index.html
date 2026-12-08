@@ -78,6 +78,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .chip.bau{display:flex;flex-direction:column;align-items:center;gap:4px;color:#ffcf70}
 .chip.bau i{display:block;width:110px;height:3px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
 .chip.bau b{display:block;height:100%;background:#ff9f1c}
+.chip.speeder{background:rgba(255,255,255,.92);color:#11151d;animation:pulse .25s steps(2) infinite}
+.chip.pow{background:rgba(255,214,51,.92);color:#201a00}
+.chip.radio{max-width:300px;padding:7px 12px 5px;border-radius:12px;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700;line-height:1.25;text-align:center;
+  background:rgba(11,16,32,.82);box-shadow:inset 0 0 0 1.5px rgba(255,214,51,.7);animation:fade .3s}
+.chip.radio small{display:block;font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--yellow);margin-bottom:2px}
 @keyframes pulse{50%{filter:brightness(.72)}}
 .speedo{position:absolute;right:12px;bottom:calc(var(--sab) + 14px);width:74px;height:74px;border-radius:50%;background:var(--glass);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3);display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -162,12 +167,15 @@ button:disabled{opacity:.45;cursor:default}
       <div class="hud-top">
         <div class="h-score"><small>Score</small><b id="hScore">0</b></div>
         <div class="h-sign"><span class="shield" id="hRoute">E19</span><span class="dest"><b id="hDest">Mons</b><i id="hKm">0 km</i></span></div>
-        <div class="h-right"><div id="hLives"><i></i><i></i><i></i></div><button id="pauseBtn" aria-label="Pause"></button></div>
+        <div class="h-right"><div id="hLives"><i></i><i></i><i></i><i></i><i></i></div><button id="pauseBtn" aria-label="Pause"></button></div>
       </div>
       <div class="prog"><i id="hProg"></i><span id="hProgCar"></span></div>
       <div class="chips">
         <div class="chip radar" id="hRadar" hidden></div>
         <div class="chip amb" id="hAmb" hidden>Ambulance – libère la bande</div>
+        <div class="chip speeder" id="hSpeeder" hidden>Chauffard dans le rétro !</div>
+        <div class="chip pow" id="hPow" hidden></div>
+        <div class="chip radio" id="hRadio" hidden><small id="hRadioK">Info trafic</small><span id="hRadioT"></span></div>
         <div class="chip bau" id="hBau" hidden><span>Bande d'arrêt d'urgence</span><i><b id="hBauBar"></b></i></div>
       </div>
       <div id="skills">
@@ -211,6 +219,9 @@ button:disabled{opacity:.45;cursor:default}
         <div><b>Cornets</b><span>Un cornet te protège d'un choc. À 3, touche l'icône pour tout balayer.</span></div>
         <div><b>Roadstar</b><span>Touche la fusée pour survoler les bouchons.</span></div>
         <div><b>Ambulance</b><span>Libère sa bande à temps : +150.</span></div>
+        <div><b>Chauffards</b><span>Ils doublent à gauche comme à droite, même à fond. Ne te rabats pas sur eux.</span></div>
+        <div><b>Bonus</b><span>Pralines = invincible, speculoos = ralenti, pistolet = une vie, mayo = aimant.</span></div>
+        <div><b>Frontières</b><span>Chaque pays franchi ouvre un niveau bonus.</span></div>
         <div><b>BAU</b><span>La bande d'arrêt d'urgence dépanne, mais l'amende tombe vite.</span></div>
         <div><b>Clavier</b><span>← → ↑ ↓, Espace = Roadstar, F = cornets, P = pause.</span></div>
       </div>
@@ -315,15 +326,71 @@ const THEMES = {
   liege:{ sky:'pluie', grass:['#6f9a5c','#689356'], fields:['#6f9a5c','#5f8a54','#7aa262'], deco:{tree:6,fir:3,pylon:1.5,house:2.5,bush:3,frit:.4}, frit:'FRITERIE' },
   ard:  { sky:'nuit',  grass:['#5f9159','#588a53'], fields:['#4f8250','#5a8c56'], deco:{fir:12,tree:2,bush:2,house:.7}, frit:'FRITERIE' },
   anv:  { sky:'lever', grass:['#8fbf6a','#86b763'], fields:['#8fbf6a','#a5cc72','#7fb060','#cbc76a'], deco:{poplar:5,cow:4,windmill:1.2,turbine:1.4,tree:2,house:1.5,bush:2,frit:.5}, frit:'FRITUUR' },
+  // thèmes des niveaux bonus (sky = ciel, sk = silhouette d'horizon réutilisée)
+  bfr:  { sky:'jour',  sk:'val',  grass:['#9cc25e','#93b957'], fields:['#e6c65c','#9cc25e','#d8b24e','#b7c45f'], deco:{poplar:4,hay:5,tree:3,house:1,bush:2}, frit:'FRITERIE' },
+  bde:  { sky:'jour',  sk:'mons', grass:['#6fae55','#67a64f'], fields:['#6fae55','#8cc45f','#5f9a4c'], deco:{fir:5,tree:4,turbine:2,bush:2,house:.6}, frit:'IMBISS' },
+  blux: { sky:'dore',  sk:'liege',grass:['#86a85a','#7ea154'], fields:['#86a85a','#a9b45c','#6f9a5c'], deco:{fir:6,tree:4,house:1,bush:2}, frit:'FRITERIE' },
+  bnl:  { sky:'jour',  sk:'anv',  grass:['#8fbf6a','#86b763'], fields:['#e8524a','#f2d64b','#8fbf6a','#f08ab0','#a5cc72'], deco:{windmill:2,poplar:4,cow:4,turbine:1,bush:2,house:1}, frit:'FRITUUR' },
 };
+// len en mètres : ~1 min 30 pour la 1re étape, ~3 min pour la dernière. mid = les deux points de passage.
 const LEVELS = [
-  { route:'R0',   ring:true, from:'Bruxelles', to:'Ring Ouest', km:14,  len:1300, welcome:null, jam:4,  works:6,  folk:['manneken'],        theme:'bxl',  sub:"Aube sur la capitale" },
-  { route:'E19',  from:'Ring',      to:'Mons',            km:55,  len:1600, welcome:null, jam:8,  works:14, folk:['gilles','giants'], theme:'mons', sub:'Plein soleil sur le Hainaut' },
-  { route:'E19',  from:'Mons',      to:'Valenciennes',    km:35,  len:1800, welcome:'en France',     country:'FRANCE',      jam:9,  works:12, folk:['dragon','gilles'], theme:'val',  sub:'Heure dorée – frontière au bout' },
-  { route:'E40',  from:'Liège',     to:'Aix-la-Chapelle', km:45,  len:1900, welcome:'en Allemagne',  country:'DEUTSCHLAND', jam:12, works:16, folk:['tchantches'],      theme:'liege',sub:'Drache nationale – frontière au bout' },
-  { route:'E411', from:'Namur',     to:'Arlon',           km:130, len:2000, welcome:'au Luxembourg', country:'LUXEMBOURG',  jam:8,  works:18, folk:['stilts'],          theme:'ard',  sub:"Nuit d'Ardenne – frontière au bout" },
-  { route:'E19',  from:'Anvers',    to:'Breda',           km:50,  len:2100, welcome:'aux Pays-Bas',  country:'NEDERLAND',   jam:14, works:12, folk:['giants'],          theme:'anv',  sub:'Lever du jour sur le port – frontière au bout' },
+  { route:'R0',   ring:true, from:'Bruxelles', to:'Ring Ouest', km:14,  len:2200, welcome:null, jam:4,  works:6,  folk:['manneken'],        theme:'bxl',  sub:"Aube sur la capitale", mid:['Zaventem','Uccle'] },
+  { route:'E19',  from:'Ring',      to:'Mons',            km:55,  len:3000, welcome:null, jam:8,  works:14, folk:['gilles','giants'], theme:'mons', sub:'Plein soleil sur le Hainaut', mid:['Hal','Soignies'] },
+  { route:'E19',  from:'Mons',      to:'Valenciennes',    km:35,  len:3600, welcome:'en France',     country:'FRANCE',      jam:9,  works:12, folk:['dragon','gilles'], theme:'val',  sub:'Heure dorée – frontière au bout', mid:['Saint-Ghislain','Quiévrain'], bonus:'fr' },
+  { route:'E40',  from:'Liège',     to:'Aix-la-Chapelle', km:45,  len:4300, welcome:'en Allemagne',  country:'DEUTSCHLAND', jam:12, works:16, folk:['tchantches'],      theme:'liege',sub:'Drache nationale – frontière au bout', mid:['Herstal','Welkenraedt'], bonus:'de' },
+  { route:'E411', from:'Namur',     to:'Arlon',           km:130, len:5200, welcome:'au Luxembourg', country:'LUXEMBOURG',  jam:8,  works:18, folk:['stilts'],          theme:'ard',  sub:"Nuit d'Ardenne – frontière au bout", mid:['Marche-en-Famenne','Neufchâteau'], bonus:'lux' },
+  { route:'E19',  from:'Anvers',    to:'Breda',           km:50,  len:6200, welcome:'aux Pays-Bas',  country:'NEDERLAND',   jam:14, works:12, folk:['giants'],          theme:'anv',  sub:'Lever du jour sur le port – frontière au bout', mid:['Brecht','Meer'], bonus:'nl' },
 ];
+// niveaux bonus (≈ 40 s, pas de vie perdue) : un par pays franchi
+const BONUS = {
+  fr:  { title:'Péages de France', sub:'Prends la barrière verte, ramasse les croissants', item:'croissant', items:'croissants', pts:40,  theme:'bfr', len:1500, speed:31, route:'A2' },
+  de:  { title:'Autobahn sans limite', sub:'300 km/h – ramasse un max de bretzels', item:'bretzel', items:'bretzels', pts:30, theme:'bde', len:2900, speed:70, route:'A44' },
+  lux: { title:'Le plein au Luxembourg', sub:'Ramasse les jerrycans avant la pompe', item:'jerrycan', items:'jerrycans', pts:40, theme:'blux', len:1350, speed:31, route:'A6' },
+  nl:  { title:'Piste cyclable hollandaise', sub:'Évite les vélos, ramasse les stroopwafels', item:'stroopwafel', items:'stroopwafels', pts:50, theme:'bnl', len:1150, speed:27, route:'A16' },
+};
+// à partir de quelle étape (0 = Bruxelles) chaque nouveauté apparaît ; tout est débloqué dès le tour 2
+const UNLOCK = { pepe:1, tracteur:1, praline:1, speeder:2, speculoos:2, caravan:3, choux:3, pistolet:3, boar:4, ice:4, fog:4, mayo:4, convoi:5 };
+const NEWS = {
+  1:['Le pépé à 60 et les tracteurs sur la BAU', 'Bonus : les pralines rendent invincible'],
+  2:['Les chauffards qui doublent par la droite !', 'Bonus : le speculoos ralentit le temps'],
+  3:['Caravanes hollandaises et camions de choux', 'Bonus : le pistolet donne une vie'],
+  4:['Brouillard, verglas et sangliers', 'Bonus : la mayo attire tout'],
+  5:['Les convois exceptionnels', 'Tout est permis, bonne route !'],
+};
+const RADIO = {
+  all:[
+    'Ring de Bruxelles : bouchon signalé depuis 1997.',
+    'Un nid-de-poule a été rebouché ce matin. Les autorités enquêtent.',
+    'Travaux sur toute la ligne, fin prévue en 2041. Peut-être.',
+    'Un automobiliste a trouvé une route sans travaux. Il est attendu en clinique.',
+    'Une poule sauvage a été aperçue dans un nid-de-poule. Prudence.',
+    'Météo : averses, puis drache, puis averses.',
+    'Le service des routes recherche des panneaux « fin de chantier ». Aucun n\'a été trouvé.',
+    'Un camion de gaufres est en panne. Les automobilistes sont invités à ne pas s\'arrêter. Trop tard.',
+    'Rappel : la bande d\'arrêt d\'urgence n\'est pas une bande de dépassement. Même pour toi.',
+    'Les friteries de l\'autoroute signalent une pénurie de sauce andalouse.',
+    'Un chauffard en voiture noire double tout le monde. Il est en retard pour rien.',
+  ],
+  bxl:['Tunnel Léopold II : une plaque du plafond tient encore. Bonne nouvelle.', 'Le Ring est fluide ! Pardon, erreur de lecture.'],
+  mons:['Le Doudou est sorti, le dragon a été vu près de l\'autoroute.', 'Binche : les Gilles réclament une bande réservée.'],
+  val:['Dernière friterie avant la France : faites le plein de mayonnaise.', 'Les douaniers français s\'ennuient, souriez-leur.'],
+  liege:['Drache nationale sur l\'E40 : essuie-glaces en vitesse maximale.', 'Un Liégeois a vu le soleil. Il est en état de choc.'],
+  ard:['Ardenne : un sanglier fait du stop vers Arlon.', 'Brouillard dense : les sapins ont disparu, les sangliers non.'],
+  anv:['Port d\'Anvers : un conteneur de frites est tombé sur l\'E19.', 'Les caravanes hollandaises rentrent de vacances. Courage.'],
+};
+const VMS = [
+  ['TRAVAUX','JUSQU\'EN 2041'], ['RING','BOUCHON DEPUIS 1997'], ['NIDS-DE-POULE','SUR 12 KM'], ['PLUIE','DEMAIN AUSSI'],
+  ['FRITERIE','À 500 M'], ['ATTENTION','POULES SUR LA ROUTE'], ['ROUTE EN BON ÉTAT','(MAIS NON)'], ['PAS DE PANIQUE','C\'EST NORMAL'],
+  ['RALENTISSEZ','OU PAS'], ['GARDEZ','VOS JANTES'], ['CHAUFFARDS','DANS LE RÉTRO'], ['BIENVENUE','EN BELGIQUE'],
+];
+const VMS_TH = { liege:[['DRACHE','NATIONALE']], ard:[['SANGLIERS','SUR 20 KM']], anv:[['PORT','TOUT DROIT']], bxl:[['TUNNELS','CROISEZ LES DOIGTS']], mons:[['DOUDOU','DIMANCHE']], val:[['FRANCE','BIENTÔT']] };
+const END_TXT = {
+  none:['Étape bouclée. Les travaux, eux, sont toujours là.', 'Arrivé ! Même la friterie était encore ouverte.', 'Bien joué. Le GPS applaudit.'],
+  FRANCE:['Frontière franchie : ici l\'autoroute est payante, mais lisse.', 'Bienvenue en France ! Les nids-de-poule sont restés à la douane.'],
+  DEUTSCHLAND:['Willkommen ! La route est si lisse qu\'on s\'y ennuierait presque.', 'Frontière franchie : en Allemagne, pas de limite de vitesse. Profites-en !'],
+  LUXEMBOURG:['Bienvenue au Luxembourg : le plein est moins cher, fonce !', 'Frontière franchie. Ici, même les jerrycans sont rentables.'],
+  NEDERLAND:['Welkom ! Attention, ici les vélos ont toujours raison.', 'Frontière franchie : la route est plate, la caravane aussi.'],
+};
 const FOLK_NAME = {
   manneken:'Manneken-Pis sur le pont !', gilles:'Les Gilles de Binche !', giants:"Les géants d'Ath !",
   dragon:'Le Doudou de Mons !', tchantches:'Tchantchès vous salue !', stilts:'Les échasseurs de Namur !'
@@ -383,7 +450,7 @@ let TH = THEMES.bxl, PAL = SKY.aube;
 const tcache = new Map();
 function setTheme(lv){
   TH = THEMES[lv.theme]; PAL = SKY[TH.sky]; tcache.clear();
-  skyline = buildSkyline(lv.theme);
+  skyline = buildSkyline(TH.sk || lv.theme);
 }
 // couleur de base → couleur éclairée par l'ambiance du niveau (k>0 éclaircit, k<0 assombrit)
 function T(hex, k=0){
@@ -396,15 +463,26 @@ function T(hex, k=0){
 }
 const diff = () => S.level + S.loop*LEVELS.length;
 const vel = () => S.speed * GEAR_SPEED[S.gear] * (S.fly > 0 ? 1.1 : 1);
-const kmh = () => Math.round(vel() / S.speed * 120);
+const kmh = () => S.bonus && S.bonus.kind === 'de' ? [220, 260, 300][S.gear] : Math.round(vel() / S.speed * 120);
+const unlocked = k => S.loop > 0 || S.level >= UNLOCK[k];
+const progress = () => S.bonus ? S.dist / S.bonus.len : S.dist / LEVELS[S.level].len;
+const STAT0 = () => ({ amb:0, holes:0, flash:0, crashes:0, cpCrash:0, comments:{} });
+function radio(msg, kicker='Info trafic', dur=4.8){ S.radio = { msg, kicker, t:dur }; tone(1046, .06, 'sine', .03); setTimeout(() => tone(1318, .08, 'sine', .03), 90); }
+function comment(key, msg, color='#a6ecb0'){ if(S.st.comments[key]) return; S.st.comments[key] = 1; text(msg, color, 60); }
 const PPOS = () => S.pos + ZP;          // position absolue de l'arrière de la voiture du joueur
-function text(msg, color='#ffffff', dy=0){ S.texts.push({ msg, color, y:HOR + 150 + dy, t:1.8 }); if(S.texts.length > 4) S.texts.shift(); }
+function text(msg, color='#ffffff', dy=0){
+  if(S.texts.length >= 4) S.texts.shift();
+  let y = HOR + 150 + dy;                                  // pas de messages empilés au même endroit
+  for(let i = 0; i < 6 && S.texts.some(o => Math.abs(o.y - y) < 22); i++) y += 24;
+  S.texts.push({ msg, color, y, t:1.8 });
+}
 
 function resetGame(){
   Object.assign(S, { mode:'title', level:0, loop:0, score:0, lives:3, dist:0, speed:24, pos:0, nextSpawn:0,
     objs:[], texts:[], parts:[], deco:[], bridges:[], opp:[], feathers:[], hen:null, amb:null, bau:0, shake:0, flash:0, sinceAd:0, continued:false,
     t:0, sirenT:0, gear:1, cornets:0, roadstars:0, fly:0, decoNext:0, oppNext:0, bridgeNext:200, vibT:2, camBeep:0, streak:0,
-    laneEnd:[0,0,0,0], smoothFrom:1e9, endS:1e9,
+    laneEnd:[0,0,0,0], smoothFrom:1e9, endS:1e9, base:24, bonus:null, pendingBonus:null, bonusTotal:0,
+    star:0, slow:0, mayo:0, lock:0, fog:0, fogT:0, fogNext:0, radio:null, radioNext:0, newsT:0, sprint:false, st:STAT0(),
     player:{ lane:2, x:LANE_X[2], vx:0, inv:0, lift:0 } });
   setTheme(LEVELS[0]);
   fillWorld();
@@ -416,24 +494,49 @@ function fillWorld(){
   for(let s = S.pos + 30; s < S.pos + ZFAR; s += rand(25, 70)) addOpp(s);
   S.oppNext = S.pos;
 }
+function resetRun(){
+  S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.streak = 0;
+  S.star = 0; S.slow = 0; S.mayo = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.radio = null; S.sprint = false; S.st = STAT0();
+  S.laneEnd = [0,0,0,0]; S.texts = []; S.hen = null; S.feathers = [];
+  S.player.lane = 2; S.player.x = LANE_X[2]; S.player.lift = 0;
+}
 function startLevel(){
   const d = diff(), lv = LEVELS[S.level];
-  setTheme(lv);
-  S.speed = d === 0 ? 24 : Math.min(40, 26.5 + d*2.3);   // 1re étape plus lente pour apprendre
-  S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.streak = 0;
-  S.laneEnd = [0,0,0,0];
-  S.player.lane = 2; S.player.x = LANE_X[2]; S.player.lift = 0;
+  S.bonus = null; setTheme(lv);
+  S.base = S.speed = d === 0 ? 24 : Math.min(40, 26.5 + d*2.3);   // 1re étape plus lente pour apprendre
+  resetRun();
   S.endS = PPOS() + lv.len;
   S.smoothFrom = lv.welcome ? S.endS - 40 : 1e9;
   fillWorld();
   S.bridges.push({ kind:'gantry', s:PPOS() + 95, text:lv.to, km:lv.km });
+  lv.mid.forEach((t, i) => { const m = (i + 1)/3; S.bridges.push({ kind:'gantry', s:PPOS() + lv.len*m, text:t, km:Math.max(1, Math.round(lv.km*(1 - m))), cp:i + 1 }); });
   S.bridges.push({ kind:'gantry', s:S.endS, final:true, text:lv.to, country:lv.country });
   S.bridgeNext = S.pos + 260;
+  S.radioNext = 14; S.fogNext = rand(10, 25);
+  S.newsT = NEWS[S.level] && S.loop === 0 ? 3.4 : 0;
   let a = d === 0 ? 150 : 110;
   while(a < ARR) a += spawnRow(a);
   S.nextSpawn = S.pos + (a - ARR);
   setMode('play');
   showBanner(lv);
+}
+function startBonus(kind){
+  const bo = BONUS[kind];
+  S.bonus = { kind, n:0, len:bo.len };
+  setTheme(bo);
+  S.base = S.speed = bo.speed;
+  resetRun();
+  S.endS = PPOS() + bo.len; S.smoothFrom = -1e9;   // les routes sont lisses à l'étranger
+  fillWorld();
+  S.bridges.push({ kind:'vms', s:PPOS() + 90, lines: kind === 'de' ? ['AUTOBAHN','KEINE LIMIT !'] : kind === 'lux' ? ['ESSENCE','−30 % À 2 KM'] : kind === 'nl' ? ['FIETSPAD','VÉLOS PRIORITAIRES'] : ['PÉAGE','BARRIÈRE VERTE'] });
+  S.bridges.push({ kind:'gantry', s:S.endS, final:true, text:bo.title, bonusEnd:true });
+  if(kind === 'fr') for(let s = 330; s < bo.len - 120; s += 380) S.bridges.push({ kind:'toll', s:PPOS() + s, open:Math.floor(Math.random()*4) });
+  S.bridgeNext = S.pos + 200; S.radioNext = 1e9;
+  let a = 110;
+  while(a < ARR) a += spawnRow(a);
+  S.nextSpawn = S.pos + (a - ARR);
+  setMode('play');
+  showBanner({ route:bo.route, title:'Bonus : ' + bo.title, sub:bo.sub, isBonus:true });
 }
 
 // ---------- décor ----------
@@ -461,30 +564,82 @@ function addOpp(s){
 }
 function addBridge(){
   const lv = LEVELS[S.level];
-  const folk = Math.random() < .7 ? pick(lv.folk) : null;
+  // panneau à messages variables (humour) une fois sur quatre
+  if(!S.bonus && Math.random() < .27){
+    const pool = VMS.concat(VMS_TH[lv.theme] || [], VMS_TH[lv.theme] || []);
+    S.bridges.push({ kind:'vms', s:S.pos + ZFAR + 20, lines:pick(pool) }); return;
+  }
+  const folk = !S.bonus && Math.random() < .7 ? pick(lv.folk) : null;
   const left = Math.max(1, Math.round((1 - (S.dist + ZFAR)/lv.len) * lv.km));
   S.bridges.push({ kind:'bridge', s:S.pos + ZFAR + 20, folk, fx:folk === 'dragon' ? -200 : rand(-150, -40), announced:false,
-    sign: Math.random() < .55 ? lv.to + '  ' + left + ' km' : null, tag: Math.random() < .3 });
+    sign: !S.bonus && Math.random() < .55 ? lv.to + '  ' + left + ' km' : null, tag: Math.random() < .3 });
 }
 
 // ---------- apparition des obstacles ----------
 // Chaque rangée est placée pour croiser le joueur au même endroit (« meet »), quel que soit sa vitesse propre.
 function spawnRow(arr){
+  if(S.bonus) return spawnBonusRow(arr);
   const d = diff(), b = S.speed, lv = LEVELS[S.level], P = PPOS();
   const meet = P + arr;
-  let gap = rand(27, 38) - Math.min(12, d*1.4) + (d === 0 ? 10 : 0);
+  // trois temps : départ calme, milieu de plus en plus chargé, sprint final dense
+  const pr = (S.dist + arr)/lv.len;
+  const phase = pr < .22 ? 1.3 : pr > .86 ? .74 : 1 - (pr - .22)*.3;
+  let gap = (rand(27, 38) - Math.min(12, d*1.4) + (d === 0 ? 10 : 0)) * phase;
   if(S.dist + arr > lv.len - 45) return gap;
   const at = spd => P + arr * (1 - spd/b);
   const free = l => meet > S.laneEnd[l] + 20;
   const take = (l, len=5) => { S.laneEnd[l] = meet + len; };
   const open = shuffle([0,1,2].filter(free));
   const maxBlock = Math.max(0, [0,1,2].filter(free).length - 1);   // toujours garder une bande praticable
+  const U = unlocked, ard = lv.theme === 'ard' || S.loop > 0;
   const kind = weighted([
     ['traffic',28], ['hole',16], ['works',lv.works], ['acc',6], ['truck',9], ['panne',5],
-    ['jam', d>0 ? lv.jam : 3], ['frite',34], ['gaufre',4], ['roadstar',3], ['cam', d>0 ? 6 : 4],
-    ['amb', S.amb || S.mode !== 'play' ? 0 : (d>0 ? 7 : 3)]
+    ['jam', d>0 ? lv.jam : 3], ['frite',30], ['gaufre',4], ['roadstar',3], ['cam', d>0 ? 6 : 4],
+    ['amb', S.amb || S.mode !== 'play' ? 0 : (d>0 ? 7 : 3)],
+    ['pepe', U('pepe') ? 5 : 0], ['tracteur', U('tracteur') ? 4 : 0],
+    ['speeder', U('speeder') && S.mode === 'play' && !S.objs.some(o => o.type === 'speeder') ? 8 : 0],
+    ['caravan', U('caravan') ? 5 : 0], ['choux', U('choux') ? 4 : 0], ['convoi', U('convoi') ? 4 : 0],
+    ['boar', U('boar') && ard ? 5 : 0], ['ice', U('ice') && ard ? 6 : 0],
+    ['praline', U('praline') ? 3 : 0], ['speculoos', U('speculoos') ? 3 : 0], ['pistolet', U('pistolet') ? 1.3 : 0], ['mayo', U('mayo') ? 3 : 0],
   ]);
   switch(kind){
+    case 'pepe': {
+      const l = open.find(x => x < 2);
+      if(l !== undefined && maxBlock > 0){ const spd = b*.24; S.objs.push({ type:'pepe', lane:l, x:LANE_X[l], s:at(spd), w:2, l:3.2, spd, v0:spd, hit:true, solid:true }); take(l, 6); }
+      break; }
+    case 'tracteur':
+      if(free(3)){ const spd = b*.16; S.objs.push({ type:'tracteur', lane:3, x:LANE_X[3], s:at(spd), w:2.3, l:4.2, spd, v0:spd, hit:true, solid:true }); take(3, 8); }
+      break;
+    case 'speeder':
+      S.objs.push({ type:'speeder', lane:-1, x:LANE_X[2], s:P - 14, w:2, l:3.2, spd:0, hit:false, solid:true, free:true, warn:1.3 });
+      tone(330, .22, 'sawtooth', .04); setTimeout(() => tone(330, .3, 'sawtooth', .04), 260);
+      break;
+    case 'caravan': {
+      const l = open[0];
+      if(l !== undefined && maxBlock > 0){ const spd = b*.38; S.objs.push({ type:'caravan', lane:l, x:LANE_X[l], s:at(spd), w:2.2, l:9, spd, v0:spd, hit:true, solid:true, free:true, ph:Math.random()*6, color:pick(['#9aa0aa','#f0f0ec','#3f7fc4']) }); take(l, 12); gap += 4; }
+      break; }
+    case 'choux': {
+      const l = open.find(x => x > 0);
+      if(l !== undefined && maxBlock > 0){ const spd = b*.42; S.objs.push({ type:'truck', choux:7, drop:0, lane:l, x:LANE_X[l], s:at(spd), w:2.5, l:11, spd, v0:spd, hit:true, solid:true, color:'#5b9460' }); take(l, 12); gap += 8; }
+      break; }
+    case 'convoi': {
+      if(!free(0) || !free(1) || !free(2)) break;
+      const spd = b*.3, s0 = at(spd);
+      const c = { type:'convoi', lane:1, x:(LANE_X[1] + LANE_X[2])/2, s:s0, w:5.4, l:14, spd, v0:spd, hit:true, solid:true, free:true };
+      S.objs.push(c, { type:'ghost', lane:2, x:LANE_X[2], s:s0, w:0, l:14, spd, hit:false, solid:true, free:true, parent:c });
+      take(1, 18); take(2, 18); gap += 14;
+      break; }
+    case 'boar':
+      S.objs.push({ type:'boar', lane:-1, x:10.5, s:meet, w:1.7, l:1.3, spd:0, hit:true, free:true, dir:-1 });
+      break;
+    case 'ice': {
+      const n = Math.random() < .5 ? 2 : 1;
+      shuffle([0,1,2,3].filter(free)).slice(0, n).forEach(l => { S.objs.push({ type:'ice', lane:l, x:LANE_X[l], s:meet, w:3, l:7, spd:0, hit:true }); take(l, 7); });
+      break; }
+    case 'praline': case 'speculoos': case 'pistolet': case 'mayo': {
+      const l = pick([0,1,2,3]);
+      if(free(l)) S.objs.push({ type:kind, lane:l, x:LANE_X[l], s:meet, w:1.8, l:1.8, spd:0, bonus:true });
+      break; }
     case 'traffic': {
       const n = Math.min(maxBlock, Math.random() < .3 + d*.05 ? 2 : 1);
       open.slice(0, n).forEach(l => { const spd = b*rand(.42,.62); addCar(l, at(spd) + rand(0,3), spd); take(l); });
@@ -536,6 +691,33 @@ function spawnRow(arr){
   }
   return gap;
 }
+// niveaux bonus : des rangées d'objets à ramasser et quelques obstacles
+function spawnBonusRow(arr){
+  const bo = S.bonus, B = BONUS[bo.kind], b = S.speed, P = PPOS(), meet = P + arr;
+  let gap = rand(30, 44);
+  if(S.dist + arr > bo.len - 40) return gap;
+  if(S.bridges.some(t => t.kind === 'toll' && meet > t.s - 45 && meet < t.s + 40)) return 20;   // place libre autour du péage
+  const at = spd => P + arr * (1 - spd/b);
+  const r = Math.random();
+  if(r < .55){                                  // file d'objets, droite ou en slalom
+    const zig = Math.random() < .45; let l = Math.floor(Math.random()*4);
+    for(let i = 0; i < 6; i++){
+      if(zig && i % 2 === 0 && i) l = clamp(l + pick([-1, 1]), 0, 3);
+      S.objs.push({ type:'item', item:B.item, lane:l, x:LANE_X[l], s:meet + i*6, w:1.8, l:1.8, spd:0, bonus:true });
+    }
+    gap += 30;
+  } else if(bo.kind === 'nl'){                  // cyclistes
+    shuffle([0,1,2,3]).slice(0, Math.random() < .4 ? 2 : 1).forEach(l => { const spd = rand(4, 7); S.objs.push({ type:'velo', lane:l, x:LANE_X[l] + rand(-.6,.6), s:at(spd), w:1, l:1.8, spd, hit:true, free:true, c:pick(['#ff7a1a','#3f7fc4','#e5352f','#5b9460']) }); });
+  } else {                                      // voitures lentes (et camions sur l'Autobahn)
+    shuffle([0,1,2]).slice(0, Math.random() < .35 ? 2 : 1).forEach(l => {
+      if(bo.kind === 'de' && l > 0 && Math.random() < .5){ const spd = b*.3; S.objs.push({ type:'truck', lane:l, x:LANE_X[l], s:at(spd), w:2.5, l:11, spd, v0:spd, hit:true, solid:true, color:pick(['#d9534f','#3f7fc4','#e6b045']) }); }
+      else { const spd = b*rand(.35,.5); addCar(l, at(spd), spd); }
+    });
+    // un item isolé sur une autre bande
+    const l = Math.floor(Math.random()*4); S.objs.push({ type:'item', item:B.item, lane:l, x:LANE_X[l], s:meet + 18, w:1.8, l:1.8, spd:0, bonus:true });
+  }
+  return gap;
+}
 function addCar(lane, s, spd, jam){
   S.objs.push({ type:'car', lane, x:LANE_X[lane], s, w:2, l:3.2, spd, v0:spd, color:pick(CAR_COLORS), van:Math.random() < .22, hit:true, solid:true, jam });
 }
@@ -547,12 +729,20 @@ function overlap(o){
 }
 const CRASH_MSG = {
   hole:'Nid-de-poule ! Jante voilée', works:'Dans les travaux !', acc:'Carambolage !', car:'Accrochage !',
-  truck:'Embouti le camion !', panne:'Voiture en panne sur la BAU !', amb:"Tu as bloqué l'ambulance !"
+  truck:'Embouti le camion !', panne:'Voiture en panne sur la BAU !', amb:"Tu as bloqué l'ambulance !",
+  pepe:'Tu as embouti le pépé !', tracteur:'Dans le tracteur !', speeder:'Le chauffard t\'a percuté !', caravan:'La caravane t\'a eu !',
+  convoi:'Contre le convoi exceptionnel !', boar:'Le sanglier ne s\'est pas poussé !', chou:'Glissade sur un chou de Bruxelles !', velo:'Pardon, meneer !'
 };
 function crash(type){
   const p = S.player;
-  if(p.inv > 0 || S.fly > 0) return;
+  if(p.inv > 0 || S.fly > 0 || S.star > 0) return;
   S.streak = 0;
+  if(S.bonus){                                    // en bonus : pas de vie perdue, mais des objets
+    const lost = Math.min(3, S.bonus.n); S.bonus.n -= lost; p.inv = 1.2; S.shake = .35;
+    text((CRASH_MSG[type] || 'Aïe !') + (lost ? ' −' + lost : ''), '#ff7b6b');
+    tone(140, .25, 'sawtooth', .06); vib([160, 60, 160]); return;
+  }
+  S.st.crashes++; S.st.cpCrash++;
   if(S.cornets > 0){ S.cornets--; p.inv = 1.2; refreshSkills(); text("Un cornet t'a protégé !", '#ffd633'); burst(180, H - 190, 10); tone(500,.15); vib(80); return; }
   S.lives--; p.inv = 1.8; S.shake = .45;
   text(CRASH_MSG[type] || 'Aïe !', '#ff7b6b');
@@ -560,7 +750,7 @@ function crash(type){
   if(S.lives <= 0) gameOver();
 }
 function move(dir){
-  if(S.mode !== 'play') return;
+  if(S.mode !== 'play' || S.lock > 0) return;
   const p = S.player, n = clamp(p.lane + dir, 0, 3);
   if(n !== p.lane){ p.lane = n; tone(n === 3 ? 330 : 520, .05, 'square', .03); }
 }
@@ -618,6 +808,7 @@ function stepWorld(dt, v){
 
   const solids = S.objs.filter(o => o.solid);
   for(const o of S.objs){
+    if(o.free) continue;                      // ceux-là bougent selon leurs propres règles (update)
     if(o.spd > 0 || o.v0){
       if(!o.jam){
         let blk = null;
@@ -645,66 +836,173 @@ function stepWorld(dt, v){
   }
 }
 
+function checkpoint(br){
+  const ok = S.st.cpCrash === 0; S.st.cpCrash = 0;
+  if(ok){ S.score += 250; text(br.text + ' sans casse ! +250', '#a6ecb0', -40); }
+  else text('Point de passage : ' + br.text, '#dfe4ec', -40);
+  tone(784, .08, 'triangle', .04); setTimeout(() => tone(1046, .12, 'triangle', .04), 90);
+  if(br.cp === 2){
+    if(S.st.holes === 0) comment('noholes', 'Zéro nid-de-poule : tu connais la route !');
+    else if(S.st.crashes === 0) comment('clean', 'Conduite impeccable, la 2CV est fière de toi');
+  }
+}
 function update(dt){
-  const p = S.player, v = vel(), d = diff(), lv = LEVELS[S.level], P = PPOS();
+  const p = S.player, d = diff(), lv = LEVELS[S.level], P = PPOS(), bo = S.bonus;
+  const len = bo ? bo.len : lv.len, pr = S.dist/len;
+  if(!bo) S.speed = S.base * (1 + .1*pr + (pr > .86 ? .07 : 0));   // ça accélère au fil de l'étape
+  const v = vel();
   stepWorld(dt, v);
   const px0 = p.x;
-  p.x += (LANE_X[p.lane] - p.x) * Math.min(1, dt*13);
+  p.x += (LANE_X[p.lane] - p.x) * Math.min(1, dt*(S.lock > 0 ? 6 : 13));
   p.vx += ((p.x - px0)/Math.max(dt, .001) - p.vx) * Math.min(1, dt*18);
   p.inv = Math.max(0, p.inv - dt);
+  S.lock = Math.max(0, S.lock - dt);
   if(S.fly > 0){ S.fly -= dt; if(S.fly <= 0){ S.fly = 0; p.inv = .8; text('Atterrissage !', '#cfe0ff', -20); } }
   p.lift += ((S.fly > .25 ? 1 : 0) - p.lift) * Math.min(1, dt*6);
   S.shake = Math.max(0, S.shake - dt);
   S.flash = Math.max(0, S.flash - dt);
   S.dist += v*dt;
-  S.score += v*dt * (1 + d*.2) * GEAR_SCORE[S.gear];
+  S.score += v*dt * (1 + d*.2) * GEAR_SCORE[S.gear] * (bo ? .5 : 1);
 
   if(S.pos >= S.nextSpawn) S.nextSpawn = S.pos + spawnRow(ARR);
-  if(S.pos >= S.bridgeNext && S.dist < lv.len - ZFAR - 60){ addBridge(); S.bridgeNext = S.pos + rand(170, 300); }
+  if(S.pos >= S.bridgeNext && S.dist < len - ZFAR - 60){ addBridge(); S.bridgeNext = S.pos + rand(170, 300); }
   for(const br of S.bridges){
     if(br.folk && !br.announced && br.s - S.pos < 75){ br.announced = true; text(FOLK_NAME[br.folk], '#ffe27a', -70); }
+    if(br.cp && !br.done && br.s <= P){ br.done = true; checkpoint(br); }
+    if(br.kind === 'toll' && !br.done){
+      if(!br.hint && br.s - P < 170){ br.hint = true; text('Péage : prends la barrière verte !', '#a6ecb0', -40); }
+      if(br.s <= P + 1.5){
+        br.done = true;
+        if(p.lane === br.open){ S.score += 500; text('Barrière ouverte ! +500', '#a6ecb0', -20); tone(880,.08); setTimeout(() => tone(1320,.14), 90); vib(30); }
+        else { const lost = Math.min(3, bo.n); bo.n -= lost; S.score = Math.max(0, S.score - 150); S.shake = .45; text('Barrière fermée ! −150' + (lost ? ', −' + lost + ' ' + BONUS.fr.items : ''), '#ff7b6b', -20); tone(120,.3,'sawtooth',.06); vib([160,60,160]); }
+      }
+    }
   }
 
+  // messages : nouveautés de l'étape, info trafic, sprint final
+  if(S.newsT > 0){ S.newsT -= dt; if(S.newsT <= 0){ const n = NEWS[S.level]; radio(n.map(x => /[.!?]$/.test(x) ? x : x + '.').join(' '), 'Nouveau', 6.5); } }
+  if(S.radio){ S.radio.t -= dt; if(S.radio.t <= 0) S.radio = null; }
+  S.radioNext -= dt;
+  if(!bo && S.radioNext <= 0 && !S.radio){ radio(pick(RADIO.all.concat(RADIO[lv.theme] || [], RADIO[lv.theme] || []))); S.radioNext = rand(24, 36); }
+  if(!bo && !S.sprint && pr > .86){
+    S.sprint = true;
+    text(lv.welcome ? pick(['Sprint final : la frontière approche !', 'Dernière ligne droite !', 'Plus que 2 km, accroche-toi !']) : 'Dernière ligne droite vers ' + lv.to + ' !', '#ffd633', -40);
+    tone(523,.1,'triangle',.05); setTimeout(() => tone(659,.1,'triangle',.05), 110); setTimeout(() => tone(784,.18,'triangle',.05), 220);
+  }
+
+  // brouillard d'Ardenne
+  const fogOK = !bo && unlocked('fog') && (lv.theme === 'ard' || (S.loop > 0 && PAL.lights > .5));
+  S.fogNext -= dt; S.fogT -= dt;
+  if(fogOK && S.fogNext <= 0){ S.fogT = rand(6, 10); S.fogNext = rand(18, 32); text('Brouillard ! Visibilité réduite', '#dfe4ec', -40); }
+  S.fog += ((S.fogT > 0 ? 1 : 0) - S.fog) * Math.min(1, dt*1.1);
+
   for(const o of S.objs){
-    if(o.type === 'police' && !o.checked && o.s <= P + 2){
-      o.checked = true;
-      if(p.lane === 3 && !S.fly){ S.flash = .3; S.score = Math.max(0, S.score - 300); text('Flashé sur la BAU ! −300', '#ffb347', -20); tone(1400,.08); vib(120); }
+    const z = o.s - S.pos;
+    switch(o.type){
+      case 'speeder':
+        if(o.warn > 0){
+          o.warn -= dt; o.s = P - 14;
+          if(o.warn <= 0){
+            const cand = shuffle([p.lane - 1, p.lane + 1].filter(l => l >= 0 && l <= 3));
+            const ok = cand.find(l => !S.objs.some(q => q !== o && q.solid && q.lane === l && q.s < P + 30 && q.s + q.l > P - 16));
+            if(ok === undefined) o.dead = true;
+            else { o.lane = ok; o.x = LANE_X[ok]; o.hit = true; o.right = ok > p.lane; o.color = pick(['#16181d','#262a33','#4a0f12']); }
+          }
+        } else if(!o.dead){
+          o.spd = v + 13; o.s += o.spd*dt;
+          if(!o.cut && o.s > P + 4.5){
+            o.cut = true;
+            const tl = p.lane;
+            if(tl !== o.lane && tl < 3 && !S.objs.some(q => q !== o && q.solid && q.lane === tl && q.s > P && q.s < P + 32)){ o.lane = tl; o.cutT = .9; tone(196, .18, 'square', .035); }
+            text(o.right ? 'Doublé par la droite !' : pick(['Chauffard !', 'Il est pressé, lui…', 'Queue de poisson !']), '#ffb347', 20);
+          }
+          o.cutT = Math.max(0, (o.cutT || 0) - dt);
+          o.x += (LANE_X[o.lane] - o.x) * Math.min(1, dt*(o.cut ? 5 : 3));
+        }
+        break;
+      case 'caravan': o.s += o.spd*dt; o.x = LANE_X[o.lane] + Math.sin(S.t*1.4 + o.ph)*1.9; break;
+      case 'convoi': o.s += o.spd*dt; break;
+      case 'ghost': o.s = o.parent.s; break;
+      case 'velo': o.s += o.spd*dt; o.x += Math.sin(S.t*3 + o.s)*.25*dt; break;
+      case 'boar':
+        if(z < 85){ if(!o.moving){ o.moving = true; text('Un sanglier traverse !', '#ffb347', -40); tone(160,.2,'sawtooth',.04); } o.x += o.dir*7*dt; }
+        break;
+      case 'truck':
+        if(o.choux > 0 && z > 14 && z < 150){
+          o.drop -= dt;
+          if(o.drop <= 0){
+            o.drop = .55; o.choux--;
+            const l = clamp(o.lane + pick([-1, 0, 1]), 0, 3);
+            S.objs.push({ type:'chou', lane:l, x:LANE_X[l] + rand(-.8, .8), s:o.s - 1.5, w:1.1, l:1, spd:0, hit:true, roll:Math.random()*6 });
+            if(!o.announced){ o.announced = true; text('Le camion perd ses choux de Bruxelles !', '#a6ecb0', -40); }
+          }
+        }
+        break;
+      case 'police':
+        if(!o.checked && o.s <= P + 2){
+          o.checked = true;
+          if(p.lane === 3 && !S.fly){ S.flash = .3; S.score = Math.max(0, S.score - 300); S.st.flash++; text('Flashé sur la BAU ! −300', '#ffb347', -20); tone(1400,.08); vib(120); }
+        }
+        break;
+      case 'cam':
+        if(!o.checked){
+          const zc = o.s - P;
+          if(zc < 230){
+            if(!o.warned){ o.warned = true; S.camBeep = 0; }
+            S.camBeep -= dt;
+            if(S.camBeep <= 0){ S.camBeep = Math.max(.16, zc/110); tone(1250,.05,'square',.03); }
+          }
+          if(zc <= 2){
+            o.checked = true;
+            if(S.gear === 2 && !S.fly){ S.flash = .4; S.score = Math.max(0, S.score - 400); S.st.flash++; text('Flashé à ' + kmh() + ' km/h ! −400', '#ffb347', -20); tone(1500,.1); vib(150); }
+            else text('Radar passé, bien joué', '#a6ecb0', -20);
+          }
+        }
+        break;
     }
-    if(o.type === 'cam' && !o.checked){
-      const z = o.s - P;
-      if(z < 230){
-        if(!o.warned){ o.warned = true; S.camBeep = 0; }
-        S.camBeep -= dt;
-        if(S.camBeep <= 0){ S.camBeep = Math.max(.16, z/110); tone(1250,.05,'square',.03); }
-      }
-      if(z <= 2){
-        o.checked = true;
-        if(S.gear === 2 && !S.fly){ S.flash = .4; S.score = Math.max(0, S.score - 400); text('Flashé à ' + kmh() + ' km/h ! −400', '#ffb347', -20); tone(1500,.1); vib(150); }
-        else text('Radar passé, bien joué', '#a6ecb0', -20);
-      }
-    }
+    if(S.st.flash >= 2) comment('flash2', 'Ta photo est déjà au courrier…', '#ffb347');
+    // mayo-aimant : les bonus proches glissent vers la voiture
+    if(S.mayo > 0 && o.bonus && !o.taken && z > -2 && z < 45 && Math.abs(o.x - p.x) < 9) o.x += (p.x - o.x) * Math.min(1, dt*3.5);
     if(o.hit && overlap(o)){
       if(S.fly > 0) continue;
       o.hit = false;
-      if(o.type === 'hole') henPop(px(o.x, o.s - S.pos + 1), py(0, o.s - S.pos + 1));
+      if(o.type === 'ice'){
+        if(S.star <= 0){ p.lane = clamp(p.lane + (p.lane === 0 ? 1 : p.lane === 3 ? -1 : pick([-1, 1])), 0, 3); S.lock = .7; text('Verglas ! Ça glisse…', '#bfe6ff', -20); tone(900,.25,'sine',.04); vib(60); }
+        continue;
+      }
+      if(S.star > 0){ burst(px(o.x, Math.max(6, z)), py(1, Math.max(6, z)), 10); S.score += 50; tone(660 + Math.random()*400, .06, 'triangle', .04); continue; }
+      if(o.type === 'hole'){ henPop(px(o.x, z + 1), py(0, z + 1)); S.st.holes++; if(S.st.holes === 3) comment('holes3', 'Tes jantes pleurent…', '#ffb347'); }
       crash(o.type);
     }
-    if(o.solid && o.spd > 0 && !o.passed && o.s + o.l < P){
+    if(o.solid && o.spd > 0 && !o.passed && o.s + o.l < P && o.type !== 'ghost'){
       o.passed = true;
       if(o.hit && ++S.streak % 5 === 0){ const pts = S.streak*10; S.score += pts; text('Slalom ×' + S.streak + ' ! +' + pts, '#9fe8ff', 40); tone(700 + S.streak*20, .08, 'triangle', .04); }
     }
     if(o.bonus && !o.taken && overlap(o)){
       o.taken = true;
-      if(o.type === 'frite'){
-        S.cornets++;
-        text(S.cornets >= 3 ? 'Cornet ×' + S.cornets + ' : pouvoir prêt !' : 'Cornet de frites ×' + S.cornets, '#ffd633');
-        tone(880,.08); setTimeout(() => tone(1320,.12), 80);
-      } else if(o.type === 'gaufre'){ S.score += 300; text('Gaufre ! +300', '#ffd633'); tone(880,.08); setTimeout(() => tone(1100,.1), 70); }
-      else { S.roadstars++; text('Roadstar ramassé !', '#ffb347'); tone(520,.08); setTimeout(() => tone(780,.12), 80); }
+      switch(o.type){
+        case 'frite':
+          S.cornets++;
+          text(S.cornets >= 3 ? 'Cornet ×' + S.cornets + ' : pouvoir prêt !' : 'Cornet de frites ×' + S.cornets, '#ffd633');
+          tone(880,.08); setTimeout(() => tone(1320,.12), 80); break;
+        case 'gaufre': S.score += 300; text('Gaufre ! +300', '#ffd633'); tone(880,.08); setTimeout(() => tone(1100,.1), 70); break;
+        case 'roadstar': S.roadstars++; text('Roadstar ramassé !', '#ffb347'); tone(520,.08); setTimeout(() => tone(780,.12), 80); break;
+        case 'praline': S.star = 5; text('Pralines : invincible 5 s !', '#ffd633'); tone(1046,.08); setTimeout(() => tone(1568,.14), 80); break;
+        case 'speculoos': S.slow = 4.5; text('Speculoos : tout ralentit…', '#f0b46a'); tone(392,.25,'sine',.05); break;
+        case 'pistolet':
+          if(S.lives < 5){ S.lives++; text('Un pistolet ! +1 vie', '#a6ecb0'); } else { S.score += 400; text('Un pistolet ! +400', '#a6ecb0'); }
+          tone(660,.08); setTimeout(() => tone(990,.14), 80); break;
+        case 'mayo': S.mayo = 8; text('Mayo-aimant : tout vient à toi !', '#fff3c4'); tone(740,.08); setTimeout(() => tone(988,.12), 80); break;
+        case 'item': {
+          const B = BONUS[bo.kind]; bo.n++; S.score += B.pts;
+          tone(988 + (bo.n % 5)*60, .06, 'triangle', .04);
+          if(bo.n % 10 === 0) text(bo.n + ' ' + B.items + ' !', '#ffd633');
+          break; }
+      }
       refreshSkills(); vib(25);
     }
   }
-  S.objs = S.objs.filter(o => o.s + o.l > S.pos - 4 && !o.taken);
+  S.objs = S.objs.filter(o => o.s + o.l > S.pos - 4 && !o.taken && !o.dead && o.s < S.pos + ZFAR + 260);
 
   const a = S.amb;
   if(a){
@@ -713,8 +1011,13 @@ function update(dt){
       if(S.sirenT <= 0){ S.sirenT = .32; tone(Math.floor(S.t*3)%2 ? 960 : 720, .25, 'triangle', .035); }
     } else {
       a.s += (v + Math.max(9, .32*v)) * dt;
-      if(overlap(a) && !a.blocked && !S.fly){ a.blocked = true; crash('amb'); }
-      if(!a.passed && !a.blocked && a.s > P + 3.2){ a.passed = true; S.score += 150; text('Corridor libre, bravo ! +150', '#8fdcff', -20); }
+      if(overlap(a) && !a.blocked && !S.fly && S.star <= 0){ a.blocked = true; crash('amb'); }
+      if(!a.passed && !a.blocked && a.s > P + 3.2){
+        a.passed = true; S.score += 150; S.st.amb++;
+        text('Corridor libre, bravo ! +150', '#8fdcff', -20);
+        if(S.st.amb === 3) comment('amb3', '3 ambulances laissées passer, respect !', '#8fdcff');
+        if(S.st.amb === 5) comment('amb5', 'Ange gardien de l\'' + lv.route + ' !', '#8fdcff');
+      }
       if(a.s - S.pos > 220) S.amb = null;
     }
   }
@@ -725,11 +1028,11 @@ function update(dt){
   } else S.bau = 0;
 
   // vibrations de stress à l'approche de la frontière
-  if(lv.welcome && S.dist > lv.len*.72){
+  if(!bo && lv.welcome && S.dist > lv.len*.72){
     S.vibT -= dt;
     if(S.vibT <= 0){ S.vibT = rand(1.2, 2.8); vib(35); }
   }
-  if(S.dist >= lv.len) levelDone();
+  if(S.dist >= len){ if(bo) bonusDone(); else levelDone(); }
 }
 function updateFx(dt){
   for(const t of S.texts){ t.t -= dt; t.y -= 20*dt; }
@@ -911,7 +1214,8 @@ function drawGround(){
   ctx.fillStyle = T(TH.fields[0]); ctx.fillRect(0, HOR, W, H - HOR);
   const k0 = Math.floor((S.pos + ZCLIP)/SEG), k1 = Math.floor((S.pos + ZFAR)/SEG);
   const nF = TH.fields.length, lit = PAL.lights;
-  const A1 = T('#575b64'), A2 = T('#53575f'), BAU1 = T('#5f636b'), BAU2 = T('#5b5f67'), LINE = T('#f3f2ea'), RAIL = T('#cdd2da'), MED = T(TH.grass[0], -.12);
+  const nl = S.bonus && S.bonus.kind === 'nl';     // piste cyclable rouge en Hollande
+  const A1 = T(nl ? '#a5543f' : '#575b64'), A2 = T(nl ? '#9f4f3b' : '#53575f'), BAU1 = T(nl ? '#ad5b45' : '#5f636b'), BAU2 = T(nl ? '#a75641' : '#5b5f67'), LINE = T('#f3f2ea'), RAIL = T('#cdd2da'), MED = T(TH.grass[0], -.12);
   const G1 = T(TH.grass[0]), G2 = T(TH.grass[1]), P1 = T('#474b53'), P2 = T('#666a72'), P3 = T('#4d4a47');
   for(let k = k1; k >= k0; k--){
     const za = Math.max(ZCLIP, k*SEG - S.pos), zb = (k+1)*SEG - S.pos;
@@ -968,6 +1272,7 @@ function drawCar(x, z, color, o){
     box(x-hw, x+hw, y+.3, y+.98, z, z+l, color);
     box(x-hw+.14, x+hw-.14, y+.98, y+1.52, z+.5, z+2.1, '#1c2633');
     gq(T(color,.22), x-hw+.24, x+hw-.24, z+.75, z+1.8, y+1.53);
+    if(o.spoiler && z > ZCLIP + .3){ box(x-hw-.05, x+hw+.05, y+1.08, y+1.2, z+.05, z+.45, '#0d0e11'); vq('#0d0e11', x-hw+.1, x-hw+.2, y+.98, y+1.08, z+.2); vq('#0d0e11', x+hw-.2, x+hw-.1, y+.98, y+1.08, z+.2); }
     if(o.rack){ ctx.strokeStyle = T('#b07d3c'); ctx.lineWidth = Math.max(1, FOC/z*.1); ctx.beginPath(); for(let i=0;i<3;i++){ const zz = z+.92+i*.36; ctx.moveTo(px(x-hw+.2,zz), py(y+1.6,zz)); ctx.lineTo(px(x+hw-.2,zz), py(y+1.6,zz)); } ctx.stroke(); }
   }
   if(z > ZCLIP + .1){
@@ -1000,9 +1305,14 @@ function drawTruck(o, z){
     const s = FOC/z;
     vq(T('#d9d9d2'), x-hw+.12, x+hw-.12, .9, 3.55, z);
     ctx.save(); ctx.translate(px(x, z), py(2.25, z)); ctx.scale(s/10, s/10);
-    ctx.fillStyle = T('#c98a3a'); rr(-7, -8, 14, 11, 2); ctx.fill();
-    ctx.strokeStyle = T('#8a5a1f'); ctx.lineWidth = 1; ctx.beginPath(); for(let i=-3.5;i<=3.5;i+=3.5){ ctx.moveTo(i,-8); ctx.lineTo(i,3); } ctx.moveTo(-7,-2.5); ctx.lineTo(7,-2.5); ctx.stroke();
-    ctx.fillStyle = T('#b5282c'); ctx.font = '800 3.6px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('GAUFRES & CO', 0, 9.5);
+    if(o.choux !== undefined){                       // camion de choux de Bruxelles
+      for(let i=0;i<9;i++){ ctx.fillStyle = T(i%2 ? '#5f9a3a' : '#79b64a'); circ(-6 + (i%3)*6 + (i>5 ? 1.5 : 0), -6 + Math.floor(i/3)*4.2, 3.2); }
+      ctx.fillStyle = T('#2f6b2a'); ctx.font = '800 3.4px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('CHOUX DE BRUXELLES', 0, 9.5);
+    } else {
+      ctx.fillStyle = T('#c98a3a'); rr(-7, -8, 14, 11, 2); ctx.fill();
+      ctx.strokeStyle = T('#8a5a1f'); ctx.lineWidth = 1; ctx.beginPath(); for(let i=-3.5;i<=3.5;i+=3.5){ ctx.moveTo(i,-8); ctx.lineTo(i,3); } ctx.moveTo(-7,-2.5); ctx.lineTo(7,-2.5); ctx.stroke();
+      ctx.fillStyle = T('#b5282c'); ctx.font = '800 3.6px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('GAUFRES & CO', 0, 9.5);
+    }
     ctx.restore();
     const lc = o.brake ? '#ff4433' : (lit > .25 ? '#e83a2e' : '#b3261e');
     vq(lc, x-hw+.1, x-hw+.6, .8, 1, z); vq(lc, x+hw-.6, x+hw-.1, .8, 1, z);
@@ -1040,6 +1350,16 @@ function drawPlayer(){
     ctx.strokeStyle = `rgba(255,214,51,${a})`; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.ellipse(cx, cy, r, r*1.45, 0, 0, 6.2832); ctx.stroke();
     glow('gold', cx, cy, r*1.5, .22, r*2);
+  }
+  if(S.star > 0){                                     // pralines : halo doré qui scintille
+    const s = FOC/(z+1.85), cx = px(p.x, z+1.85), cy = py(y + .8, z+1.85), r = s*2.6;
+    const a = S.star < 1.2 && Math.floor(S.t*10)%2 ? .2 : .75;
+    glow('gold', cx, cy, r*1.8, a, r*1.6);
+    for(let i=0;i<6;i++){ const ang = S.t*4 + i*1.047; ctx.fillStyle = `rgba(255,240,170,${a})`; circ(cx + Math.cos(ang)*r*1.1, cy + Math.sin(ang)*r*.6 - r*.3, 2.2); }
+  }
+  if(S.mayo > 0){                                     // mayo-aimant : anneau crème
+    const s = FOC/(z+1.85), cx = px(p.x, z+1.85), cy = py(0, z+1.85), r = s*(3.4 + Math.sin(S.t*8)*.3);
+    ctx.strokeStyle = 'rgba(255,248,214,.55)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.ellipse(cx, cy, r, r*.45, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
   }
   if(fly){
     const fl = 1.4 + Math.random()*1.2;
@@ -1103,15 +1423,146 @@ function fRocket(){
   ctx.fillStyle = '#f4f4f0'; ctx.beginPath(); ctx.moveTo(0,-15); ctx.quadraticCurveTo(9,-8,8,10); ctx.lineTo(-8,10); ctx.quadraticCurveTo(-9,-8,0,-15); ctx.fill();
   ctx.fillStyle = '#1552b8'; circ(0,-3,3.6); ctx.fillStyle = '#9fd0ff'; circ(-.8,-3.8,1.4);
 }
+function fPraline(){                                   // ballotin doré
+  ctx.fillStyle = '#d9a52b'; ctx.beginPath(); ctx.moveTo(-11,-10); ctx.lineTo(11,-10); ctx.lineTo(8,9); ctx.lineTo(-8,9); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f5d36b'; ctx.fillRect(-11,-12,22,3.5);
+  ctx.fillStyle = '#5a2e14'; circ(-4,-2,3.4); circ(4,-2,3.4); circ(0,4,3.4);
+  ctx.fillStyle = '#e5352f'; ctx.fillRect(-1,-12,2,21);
+}
+function fSpec(){                                      // speculoos
+  ctx.fillStyle = '#b5652a'; rr(-12,-8,24,16,2.5); ctx.fill();
+  ctx.strokeStyle = '#7e3f12'; ctx.lineWidth = 1.3; rr(-10,-6,20,12,1.5); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(0,5); ctx.moveTo(-4,-3); ctx.lineTo(4,3); ctx.moveTo(4,-3); ctx.lineTo(-4,3); ctx.stroke();
+}
+function fPistolet(){                                  // petit pain bruxellois
+  ctx.fillStyle = '#d9a35a'; ctx.beginPath(); ctx.ellipse(0,0,13,8.5,0,0,6.2832); ctx.fill();
+  ctx.fillStyle = '#f1d29c'; ctx.beginPath(); ctx.ellipse(-2,-3,8,3,-.1,0,6.2832); ctx.fill();
+  ctx.strokeStyle = '#a5692a'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-9,0); ctx.quadraticCurveTo(0,-2.5,9,0); ctx.stroke();
+}
+function fMayo(){                                      // pot de mayo
+  ctx.fillStyle = '#fff7d9'; rr(-9,-9,18,19,4); ctx.fill();
+  ctx.fillStyle = '#ffd633'; rr(-10,-13,20,6,2); ctx.fill();
+  ctx.fillStyle = '#e5352f'; ctx.fillRect(-9,-3,18,6);
+  ctx.fillStyle = '#fff'; ctx.font = '900 5px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('MAYO', 0, 1.8);
+}
+function fBretzel(){
+  ctx.strokeStyle = '#8a4a1c'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(-9,7); ctx.bezierCurveTo(-16,-6,-4,-14,0,-3); ctx.bezierCurveTo(4,-14,16,-6,9,7); ctx.moveTo(-9,7); ctx.lineTo(6,-4); ctx.moveTo(9,7); ctx.lineTo(-6,-4); ctx.stroke();
+  ctx.fillStyle = '#fff'; [[-9,-4],[8,-5],[0,4],[-3,-8],[5,1]].forEach(q => circ(q[0], q[1], .9)); ctx.lineCap = 'butt';
+}
+function fCroissant(){
+  ctx.fillStyle = '#d9953f'; ctx.beginPath(); ctx.moveTo(-14,4); ctx.quadraticCurveTo(0,-16,14,4); ctx.quadraticCurveTo(0,-4,-14,4); ctx.fill();
+  ctx.strokeStyle = '#a3651f'; ctx.lineWidth = 1.2; ctx.beginPath(); for(const xx of [-6,0,6]){ ctx.moveTo(xx,-5.5 + Math.abs(xx)*.25); ctx.lineTo(xx*1.1,-1 + Math.abs(xx)*.35); } ctx.stroke();
+}
+function fJerry(){
+  ctx.fillStyle = '#d63b2f'; rr(-9,-11,18,22,2.5); ctx.fill();
+  ctx.fillStyle = '#a32a22'; ctx.fillRect(-9,-11,18,4); ctx.fillStyle = '#ffd633'; ctx.fillRect(4,-15,4,4);
+  ctx.strokeStyle = '#7f1f19'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-7,-2); ctx.lineTo(7,9); ctx.moveTo(7,-2); ctx.lineTo(-7,9); ctx.stroke();
+}
+function fStroop(){
+  ctx.fillStyle = '#c98a3a'; circ(0,0,11);
+  ctx.strokeStyle = '#8a5a1f'; ctx.lineWidth = 1; ctx.beginPath(); for(let i=-8;i<=8;i+=4){ ctx.moveTo(i,-9); ctx.lineTo(i,9); ctx.moveTo(-9,i); ctx.lineTo(9,i); } ctx.stroke();
+  ctx.fillStyle = 'rgba(120,60,10,.45)'; ctx.fillRect(-11,-1.2,22,2.4);
+}
+const BONUS_FN = { frite:fFrite, gaufre:fGaufre, roadstar:fRocket, praline:fPraline, speculoos:fSpec, pistolet:fPistolet, mayo:fMayo,
+  bretzel:fBretzel, croissant:fCroissant, jerrycan:fJerry, stroopwafel:fStroop };
 function drawBonus(o, z){
   if(z < ZCLIP + .5) return;
   const s = FOC/z, cx = px(o.x, z + .9), cy = py(0, z + .9);
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(cx, cy, s*.8, s*.8*CAMH/z, 0, 0, 6.2832); ctx.fill();
-  const gold = o.type !== 'roadstar';
-  bb(o.x, 0, z + .9, fBeam, gold ? 'rgba(255,214,60,' : 'rgba(255,150,60,');
-  const yy = 1.9 + Math.sin(S.t*4 + o.s)*.25;
-  glow(gold ? 'gold' : 'amber', px(o.x, z+.9), py(yy, z+.9), s*2.6, .6);
-  bb(o.x, yy, z + .9, o.type === 'frite' ? fFrite : o.type === 'gaufre' ? fGaufre : fRocket);
+  const gold = o.type !== 'roadstar' && o.type !== 'item', item = o.type === 'item';
+  if(!item) bb(o.x, 0, z + .9, fBeam, gold ? 'rgba(255,214,60,' : 'rgba(255,150,60,');
+  const yy = (item ? 1.2 : 1.9) + Math.sin(S.t*4 + o.s)*.25;
+  glow(gold ? 'gold' : 'amber', px(o.x, z+.9), py(yy, z+.9), s*(item ? 1.8 : 2.6), item ? .45 : .6);
+  bb(o.x, yy, z + .9, BONUS_FN[item ? o.item : o.type]);
+}
+// ---------- nouveaux obstacles ----------
+function fHat(){ ctx.fillStyle = '#f0d2b0'; circ(0,-3,3.2); ctx.fillStyle = '#3a3330'; ctx.beginPath(); ctx.ellipse(0,-5.5,5.5,1.4,0,0,6.2832); ctx.fill(); rr(-3.2,-9,6.4,4,1.5); ctx.fill(); }
+function fSlowSign(){ ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.moveTo(0,-7); ctx.lineTo(7,5); ctx.lineTo(-7,5); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 1.6; ctx.stroke(); }
+function drawTracteur(o, z){
+  const x = o.x;
+  gq('rgba(0,0,0,.3)', x-1.3, x+1.5, z-.2, z+4.4);
+  box(x-.75, x+.75, .5, 1.6, z+1.6, z+4.2, '#3d9142');                 // capot
+  box(x-.85, x+.85, 1.2, 2.9, z+.4, z+1.9, '#3d9142');                 // cabine
+  box(x-.75, x+.75, 1.6, 2.7, z+.5, z+1.8, '#1c2633');
+  box(x-1.2, x-.65, 0, 1.55, z, z+1.4, '#17191d'); box(x+.65, x+1.2, 0, 1.55, z, z+1.4, '#17191d');   // grosses roues
+  if(z > ZCLIP + .1){
+    vq(T('#f2c230'), x-1.1, x-.75, .55, .95, z); vq(T('#f2c230'), x+.75, x+1.1, .55, .95, z);
+    bb(x, 1.15, z - .05, fSlowSign);
+    const f = Math.floor(S.t*4)%2; vq(f ? '#ffb42e' : '#a8641a', x-.2, x+.2, 2.95, 3.2, z+1.1);
+    if(f) glow('amber', px(x, z+1.1), py(3.1, z+1.1), FOC/z*(2 + PAL.lights*2), .9);
+  }
+}
+function drawCaravan(o, z){
+  const x = o.x, hw = 1.1, sk = Math.cos(S.t*1.4 + o.ph)*.12;
+  SKX = sk; SKZ = z;
+  gq('rgba(0,0,0,.28)', x-hw-.15, x+hw+.3, z-.25, z+5.3);
+  if(z > ZCLIP + .1){ vq('#17191d', x-.9, x-.45, 0, .45, z+2.6); vq('#17191d', x+.45, x+.9, 0, .45, z+2.6); }
+  box(x-hw, x+hw, .4, 2.5, z, z+5, '#f1ece0');
+  if(z > ZCLIP + .1){
+    vq(T('#ff8a1f'), x-hw, x+hw, 1.3, 1.55, z);                         // bande orange
+    vq(T('#2a3442'), x-.6, x+.6, 1.65, 2.25, z);                         // fenêtre arrière
+    vq(T('#ffd633'), x-.32, x+.32, .55, .78, z);                          // plaque jaune hollandaise
+    vq(T('#e83a2e'), x-hw+.1, x-hw+.4, .6, .8, z); vq(T('#e83a2e'), x+hw-.4, x+hw-.1, .6, .8, z);
+  }
+  SKX = 0;
+  drawCar(x, z + 5.6, o.color, { skew:sk });
+}
+function drawConvoi(o, z){
+  const x = o.x, hw = 2.7, lit = PAL.lights;
+  gq('rgba(0,0,0,.3)', x-hw-.2, x+hw+.4, z-.3, z+14.3);
+  if(z > ZCLIP + .1) for(const wx of [-2.3,-1.4,1.4,2.3]) vq('#17191d', x+wx-.35, x+wx+.35, 0, .55, z+.4);
+  box(x-hw, x+hw, .5, .95, z, z+14, '#4a4f5c');
+  box(x-2.3, x+2.3, .95, 3.4, z+2, z+12, '#f2b824');
+  box(x-2.3, x+2.3, 3.4, 3.7, z+3, z+11, '#c9930f');
+  if(z > ZCLIP + .1){
+    const s = FOC/z;
+    for(let i=0;i<8;i++) vq(T(i%2 ? '#111317' : '#ffd633'), x-hw+i*.675, x-hw+(i+1)*.675, .5, .95, z);
+    ctx.save(); ctx.translate(px(x, z), py(1.55, z)); ctx.scale(s/10, s/10);
+    ctx.fillStyle = T('#ffd633'); rr(-17,-4,34,8,1); ctx.fill(); ctx.strokeStyle = T('#e5352f'); ctx.lineWidth = 1; ctx.strokeRect(-16,-3,32,6);
+    ctx.fillStyle = '#111317'; ctx.font = '900 3.4px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('CONVOI EXCEPTIONNEL', 0, .3);
+    ctx.restore();
+    const f = Math.floor(S.t*5)%2;
+    glow('amber', px(x + (f ? -hw : hw), z), py(1.1, z), s*(1.8 + lit*2), 1);
+    glow('amber', px(x + (f ? hw : -hw), z+2), py(3.8, z+2), s*(1.4 + lit*2), .8);
+  }
+}
+function fBoar(o){
+  shadow(10);
+  const k = Math.sin(S.t*22)*2;
+  ctx.scale(o.dir < 0 ? 1 : -1, 1);
+  ctx.fillStyle = T('#3b2a20'); ctx.fillRect(-7,-6,2,6 + k*.3); ctx.fillRect(-3,-6,2,6 - k*.3); ctx.fillRect(3,-6,2,6 + k*.3); ctx.fillRect(7,-6,2,6 - k*.3);
+  ctx.fillStyle = T('#5a4030'); ctx.beginPath(); ctx.ellipse(1,-10,11,6,0,0,6.2832); ctx.fill();
+  ctx.fillStyle = T('#4a3426'); ctx.beginPath(); ctx.moveTo(-8,-14); ctx.lineTo(-16,-9); ctx.lineTo(-15,-6); ctx.lineTo(-8,-6); ctx.fill();
+  ctx.fillStyle = T('#c9a07a'); ctx.fillRect(-17,-9,2,3);
+  ctx.fillStyle = '#fff'; ctx.fillRect(-14,-7,2,1.2);
+  ctx.fillStyle = '#111'; circ(-11,-11,.9);
+  ctx.strokeStyle = T('#3b2a20'); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-7,-15); ctx.lineTo(6,-15.5); ctx.stroke();
+}
+function fChou(o){
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(0,0,5,1.6,0,0,6.2832); ctx.fill();
+  ctx.save(); ctx.translate(0,-4.5); ctx.rotate(o.roll);
+  ctx.fillStyle = T('#6aa83e'); circ(0,0,4.6); ctx.fillStyle = T('#8cc95a'); circ(-1.2,-1.2,3);
+  ctx.strokeStyle = T('#3f7a26'); ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(0,0,3.6,.3,2.4); ctx.moveTo(-3,-1); ctx.quadraticCurveTo(0,1,3,-1); ctx.stroke();
+  ctx.restore();
+}
+function fVelo(o){
+  shadow(5);
+  const k = Math.sin(S.t*9 + o.s);
+  ctx.fillStyle = '#1b1d21'; ctx.fillRect(-.8,-7,1.6,7);                        // roue arrière (de dos)
+  ctx.fillStyle = T('#8b939d'); ctx.fillRect(-3.5,-8,7,1.2);
+  ctx.fillStyle = T('#2b3550'); ctx.fillRect(-2.6,-12,2,4 + k*1.5); ctx.fillRect(.6,-12,2,4 - k*1.5);   // jambes qui pédalent
+  ctx.fillStyle = T(o.c); rr(-3.5,-19,7,8,2.5); ctx.fill();
+  ctx.fillStyle = T('#f0d2b0'); circ(0,-21.5,2.6);
+  ctx.fillStyle = T('#e8c070'); ctx.beginPath(); ctx.arc(0,-22.3,2.8,Math.PI,0); ctx.fill();
+  ctx.fillStyle = '#e83a2e'; ctx.fillRect(-.8,-9.6,1.6,.9);
+}
+function drawIce(o, z){
+  if(z + o.l < ZCLIP) return;
+  gq('rgba(205,236,255,.5)', o.x - 1.5, o.x + 1.5, z, z + o.l, .01);
+  gq('rgba(255,255,255,.55)', o.x - .9, o.x - .5, z + 1, z + o.l - 1.5, .02);
+  gq('rgba(255,255,255,.4)', o.x + .4, o.x + .7, z + 2, z + o.l - 1, .02);
+  if(z > ZCLIP && Math.floor(S.t*6 + o.s)%3 === 0) glow('white', px(o.x + .6, z + 2), py(.05, z + 2), FOC/z*.8, .7);
 }
 function drawHole(o, z){
   if(z < ZCLIP + .3) return;
@@ -1356,7 +1807,11 @@ function drawGantry(b, z){
   box(-8.9, 8, 8.1, 8.6, z, z + .5, '#8b939d');
   const s = FOC/z;
   ctx.save(); ctx.translate(px(-.3, z), py(7, z)); ctx.scale(s/10, s/10);
-  if(b.final && b.country){
+  if(b.bonusEnd){                                       // arrivée du niveau bonus : damier
+    for(let i=0;i<16;i++) for(let j=0;j<4;j++){ ctx.fillStyle = T((i + j)%2 ? '#111317' : '#ffffff'); ctx.fillRect(-48 + i*6, -16 + j*4, 6, 4); }
+    ctx.fillStyle = T('#1552b8'); rr(-48, 0, 96, 18, 3); ctx.fill();
+    ctx.fillStyle = T('#ffffff'); ctx.font = '900 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('ARRIVÉE', 0, 9.5);
+  } else if(b.final && b.country){
     ctx.fillStyle = T('#0d47a1'); rr(-48, -22, 96, 44, 4); ctx.fill();
     ctx.strokeStyle = T('#ffffff'); ctx.lineWidth = 1.4; rr(-46, -20, 92, 40, 3); ctx.stroke();
     ctx.fillStyle = T('#ffd633'); for(let i=0;i<12;i++){ const a = i/12*6.2832; circ(Math.cos(a)*16, Math.sin(a)*16 - .5, 1.5); }
@@ -1372,6 +1827,49 @@ function drawGantry(b, z){
   }
   ctx.restore();
   ctx.globalAlpha = pa;
+}
+
+// panneau à messages variables (texte orange sur fond noir, comme sur les autoroutes belges)
+function drawVms(b, z){
+  if(z < ZCLIP + .5) return;
+  const near = clamp((z - 15)/12, 0, 1), pa = ctx.globalAlpha;
+  box(-8.9, -8.4, 0, 8.6, z, z + .5, '#8b939d'); box(7.5, 8, 0, 8.6, z, z + .5, '#8b939d');
+  if(near <= 0) return;
+  ctx.globalAlpha = pa*near;
+  box(-8.9, 8, 8.1, 8.6, z, z + .5, '#8b939d');
+  const s = FOC/z;
+  ctx.save(); ctx.translate(px(-.3, z), py(7, z)); ctx.scale(s/10, s/10);
+  ctx.fillStyle = '#121418'; rr(-54, -15, 108, 30, 2.5); ctx.fill();
+  ctx.strokeStyle = T('#6b6f75'); ctx.lineWidth = 1.4; rr(-54, -15, 108, 30, 2.5); ctx.stroke();
+  ctx.fillStyle = '#ffb43a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  b.lines.forEach((l, i) => { ctx.font = '800 ' + (l.length > 16 ? 7 : 8.5) + 'px ' + FONT; ctx.fillText(l, 0, i ? 7 : -5); });
+  ctx.restore();
+  if(PAL.lights > .3) glow('warm', px(-.3, z), py(7, z), s*5, .25);
+  ctx.globalAlpha = pa;
+}
+// gare de péage (bonus France) : une seule barrière ouverte, la verte
+const ISLES = [-7.1, -3.5, 0, 3.45, 6.95];
+function fTollSign(open){
+  ctx.fillStyle = '#121418'; rr(-9,-9,18,18,2); ctx.fill();
+  if(open){ ctx.fillStyle = '#2fd16b'; ctx.beginPath(); ctx.moveTo(-3,-6); ctx.lineTo(3,-6); ctx.lineTo(3,0); ctx.lineTo(6.5,0); ctx.lineTo(0,7); ctx.lineTo(-6.5,0); ctx.lineTo(-3,0); ctx.fill(); }
+  else { ctx.strokeStyle = '#ff3b30'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-5,-5); ctx.lineTo(5,5); ctx.moveTo(5,-5); ctx.lineTo(-5,5); ctx.stroke(); }
+}
+function drawToll(b, z){
+  if(z < ZCLIP + .3) return;
+  for(const ix of ISLES){ box(ix - .45, ix + .45, 0, 1.1, z, z + 4, '#d5d9df'); box(ix - .35, ix + .35, 1.1, 3.2, z + 1, z + 3, '#f3f2ea'); }
+  box(-9.6, 8.6, 5.2, 5.9, z, z + 4.2, '#e9eef5');
+  if(z > ZCLIP + .1){
+    vq(T('#e5352f'), -9.6, 8.6, 5.2, 5.45, z);
+    const s = FOC/z;
+    ctx.save(); ctx.translate(px(-.5, z), py(5.67, z)); ctx.scale(s/10, s/10);
+    ctx.fillStyle = T('#1552b8'); ctx.font = '900 5px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('PÉAGE · A2', 0, 0); ctx.restore();
+    for(let l = 0; l < 4; l++){
+      const open = l === b.open;
+      bb(LANE_X[l], 4.1, z, fTollSign, open);
+      if(open) glow('gold', px(LANE_X[l], z), py(4.1, z), s*1.6, .5);
+      else for(let i = 0; i < 6; i++) vq(T(i%2 ? '#ffffff' : '#e5352f'), LANE_X[l] - 1.5 + i*.5, LANE_X[l] - 1 + i*.5, .95, 1.15, z + .5);
+    }
+  }
 }
 
 // ---------- liste d'affichage triée du plus loin au plus près ----------
@@ -1391,14 +1889,21 @@ function collect(){
     }
   }
   for(const o of S.opp){ const z = o.s - S.pos; if(z > ZCLIP + .3 && z < ZFAR) put(z + 2, dOpp, o); }
-  for(const b of S.bridges){ const z = b.s - S.pos; if(z < ZFAR && z > -6) put(z + (b.kind === 'bridge' ? 3.5 : .2), b.kind === 'bridge' ? drawBridge : drawGantry, b); }
+  for(const b of S.bridges){
+    const z = b.s - S.pos; if(z >= ZFAR || z <= -6) continue;
+    if(b.kind === 'bridge') put(z + 3.5, drawBridge, b);
+    else if(b.kind === 'vms') put(z + .2, drawVms, b);
+    else if(b.kind === 'toll') put(z + 2, drawToll, b);
+    else put(z + .2, drawGantry, b);
+  }
   for(const o of S.objs){
     const z = o.s - S.pos; if(z > ZFAR || z + o.l < ZCLIP) continue;
     if(o.type === 'works'){
       put(z + o.l + 2, dWorksGround, o);
       for(let d = 2; d < o.l; d += 4.5){ put(z + d, dCone, o.x - 1.6); put(z + d + 2, dCone, o.x + 1.6); }
       put(z + .3, dBarrier, o); put(z + o.l*.45, dRoller, o); put(z + o.l*.45 + 5, dWorker, o);
-    } else put(z + o.l/2, dObj, o);
+    } else if(o.type === 'ice') put(z + o.l + 2, dObj, o);
+    else put(z + o.l/2, dObj, o);
   }
   if(S.amb && S.amb.warn <= 0){ const z = S.amb.s - S.pos; if(z + 6 > ZCLIP && z < ZFAR) put(z + 3, drawAmbD, S.amb); }
   if(S.mode !== 'over' && S.mode !== 'dying' || S.lives > 0) put(S.player.lift > .3 ? -1 : ZP + 1.6, drawPlayer);
@@ -1425,7 +1930,16 @@ function dObj(o){
       drawCar(o.x - .5, z + .6, o.c1, { skew:.36, hazard:true });
       bb(o.x, 0, z - 3.5, fTriangle);
       break;
-    case 'frite': case 'gaufre': case 'roadstar': drawBonus(o, z); break;
+    case 'frite': case 'gaufre': case 'roadstar': case 'praline': case 'speculoos': case 'pistolet': case 'mayo': case 'item': drawBonus(o, z); break;
+    case 'speeder': if(o.warn <= 0) drawCar(o.x, z, o.color, { spoiler:true, brake:o.cutT > 0 }); break;
+    case 'pepe': drawCar(o.x, z, '#cbbf9a', { brake:o.brake }); bb(o.x - .45, 1.08, z + 2.1, fHat); break;
+    case 'tracteur': drawTracteur(o, z); break;
+    case 'caravan': drawCaravan(o, z); break;
+    case 'convoi': drawConvoi(o, z); break;
+    case 'boar': bb(o.x, 0, z + .6, fBoar, o); break;
+    case 'chou': bb(o.x, 0, z + .5, fChou, o); break;
+    case 'velo': bb(o.x, 0, z + .9, fVelo, o); break;
+    case 'ice': drawIce(o, z); break;
     case 'cam': bb(o.x, 0, z, fCam, o); break;
     case 'jamsign': bb(o.x, 0, z, fJamSign); break;
   }
@@ -1507,7 +2021,7 @@ function drawTexts(){
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '800 18px ' + FONT; ctx.lineJoin = 'round';
   for(const t of S.texts){
     ctx.globalAlpha = Math.min(1, t.t*1.6);
-    const k = t.t > 1.6 ? 1 + (t.t - 1.6)*1.5 : 1;
+    const k = (t.t > 1.6 ? 1 + (t.t - 1.6)*1.5 : 1) * Math.min(1, (W - 24)/ctx.measureText(t.msg).width);
     ctx.save(); ctx.translate(W/2, t.y); ctx.scale(k, k);
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,12,26,.78)'; ctx.strokeText(t.msg, 0, 0);
     ctx.fillStyle = t.color; ctx.fillText(t.msg, 0, 0); ctx.restore();
@@ -1533,12 +2047,34 @@ function draw(){
     g.addColorStop(0, Math.floor(a.warn*3)%2 ? 'rgba(70,150,255,.55)' : 'rgba(229,53,47,.5)'); g.addColorStop(1, 'rgba(70,150,255,0)');
     gq(g, a.x - 1.75, a.x + 1.75, ZCLIP, 16);
   }
+  // appels de phares du chauffard dans le rétro
+  const sp = S.objs.find(o => o.type === 'speeder' && o.warn > 0);
+  if(sp && Math.floor(sp.warn*7)%2){ glow('white', 120, H - 20, 110, .55, 60); glow('white', 240, H - 20, 110, .55, 60); }
+  // brouillard : on ne voit plus loin que ~30 m
+  if(S.fog > .01){
+    const fc = PAL.lights > .5 ? '112,126,156' : '214,219,227', y0 = py(0, 90), y1 = py(0, 30);
+    const g = ctx.createLinearGradient(0, HOR - 40, 0, y1);
+    g.addColorStop(0, `rgba(${fc},${.97*S.fog})`); g.addColorStop(clamp((y0 - HOR + 40)/(y1 - HOR + 40), 0, 1), `rgba(${fc},${.93*S.fog})`); g.addColorStop(1, `rgba(${fc},0)`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, y1);
+  }
+  // Autobahn : traits de vitesse
+  if(S.bonus && S.bonus.kind === 'de' && S.mode === 'play'){
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for(let i = 0; i < 26; i++){
+      const ang = (hash(i*11) % 1000)/1000*Math.PI*2, f = (S.t*(1.4 + S.gear*.5) + (hash(i*7) % 100)/100) % 1;
+      const r0 = 40 + f*f*420, r1 = r0 + 18 + f*70;
+      if(Math.abs(Math.sin(ang)) < .25) continue;
+      ctx.moveTo(180 + Math.cos(ang)*r0, HOR + Math.sin(ang)*r0*.7); ctx.lineTo(180 + Math.cos(ang)*r1, HOR + Math.sin(ang)*r1*.7);
+    }
+    ctx.stroke();
+  }
   drawWeather();
   ctx.restore();
   drawParts();
   drawTexts();
   if(S.hen) drawHen();
   if(S.feathers.length) drawFeathers();
+  if(S.slow > 0){ ctx.fillStyle = `rgba(150,90,40,${Math.min(.14, S.slow*.1)})`; ctx.fillRect(0, 0, W, H); }
   if(S.flash > 0){ ctx.fillStyle = `rgba(255,255,255,${Math.min(.85, S.flash*2.4)})`; ctx.fillRect(0, 0, W, H); }
 }
 
@@ -1547,14 +2083,23 @@ const hudC = {};
 function setTxt(id, v){ if(hudC[id] !== v){ hudC[id] = v; $(id).textContent = v; } }
 function setShow(id, on){ if(hudC['s'+id] !== on){ hudC['s'+id] = on; $(id).hidden = !on; } }
 function drawHUD(){
-  const lv = LEVELS[S.level], pr = Math.min(1, S.dist / lv.len);
+  const lv = LEVELS[S.level], bo = S.bonus, B = bo && BONUS[bo.kind], pr = Math.min(1, progress());
   setTxt('hScore', Math.floor(S.score).toLocaleString('fr-BE'));
-  setTxt('hDest', lv.to);
-  setTxt('hKm', Math.max(0, Math.ceil((1 - pr)*lv.km)) + ' km');
+  setTxt('hDest', bo ? B.title : lv.to);
+  setTxt('hKm', bo ? bo.n + ' ' + (bo.n > 1 ? B.items : B.item) : Math.max(0, Math.ceil((1 - pr)*lv.km)) + ' km');
   setTxt('hSpeed', kmh());
   $('hProg').style.width = (pr*100).toFixed(1) + '%'; $('hProgCar').style.left = (pr*100).toFixed(1) + '%';
-  if(hudC.route !== S.level){ hudC.route = S.level; $('hRoute').textContent = lv.route; $('hRoute').classList.toggle('ring', !!lv.ring); }
-  if(hudC.lives !== S.lives){ hudC.lives = S.lives; [...$('hLives').children].forEach((e, i) => e.classList.toggle('off', i >= S.lives)); }
+  const rk = bo ? 'b' + bo.kind : S.level;
+  if(hudC.route !== rk){ hudC.route = rk; $('hRoute').textContent = bo ? B.route : lv.route; $('hRoute').classList.toggle('ring', !bo && !!lv.ring); }
+  if(hudC.lives !== S.lives){ hudC.lives = S.lives; [...$('hLives').children].forEach((e, i) => { e.classList.toggle('off', i >= S.lives); e.hidden = i >= Math.max(3, S.lives); }); }
+  setShow('hSpeeder', S.objs.some(o => o.type === 'speeder' && o.warn > 0));
+  const pw = [];
+  if(S.star > 0) pw.push('Invincible ' + Math.ceil(S.star) + ' s');
+  if(S.slow > 0) pw.push('Ralenti ' + Math.ceil(S.slow) + ' s');
+  if(S.mayo > 0) pw.push('Mayo-aimant ' + Math.ceil(S.mayo) + ' s');
+  setShow('hPow', pw.length > 0); if(pw.length) setTxt('hPow', pw.join(' · '));
+  setShow('hRadio', !!S.radio);
+  if(S.radio){ setTxt('hRadioK', S.radio.kicker); setTxt('hRadioT', S.radio.msg); }
   if(hudC.gear !== S.gear){ hudC.gear = S.gear; [...$('hGears').children].forEach((e, i) => e.classList.toggle('on', i <= S.gear)); $('speedo').classList.toggle('fast', S.gear === 2); }
   const cam = S.objs.find(o => o.type === 'cam' && !o.checked && o.s - PPOS() < 230);
   setShow('hRadar', !!cam);
@@ -1568,8 +2113,8 @@ function drawHUD(){
 let bannerT = null;
 function showBanner(lv){
   $('bnRoute').textContent = lv.route; $('bnRoute').classList.toggle('ring', !!lv.ring);
-  $('bnTitle').textContent = lv.from + ' → ' + lv.to;
-  $('bnSub').textContent = diff() === 0 ? 'Glisse ↑ pour accélérer, ← → pour changer de bande' : lv.sub + (S.loop ? ' – tour ' + (S.loop + 1) : '');
+  $('bnTitle').textContent = lv.title || lv.from + ' → ' + lv.to;
+  $('bnSub').textContent = lv.isBonus ? lv.sub : diff() === 0 ? 'Glisse ↑ pour accélérer, ← → pour changer de bande' : lv.sub + (S.loop ? ' – tour ' + (S.loop + 1) : '');
   $('banner').classList.add('on');
   clearTimeout(bannerT); bannerT = setTimeout(() => $('banner').classList.remove('on'), 2800);
 }
@@ -1603,17 +2148,42 @@ function levelDone(){
   $('lvEu').hidden = !lv.country; if(lv.country) $('lvEu').innerHTML = euSign(lv.country);
   $('lvTag').textContent = lv.route + ' – étape ' + (diff() + 1);
   $('lvTitle').textContent = lv.welcome ? 'Bienvenue ' + lv.welcome + ' !' : 'Arrivé à ' + lv.to + ' !';
-  $('lvText').textContent = lv.welcome
-    ? 'Frontière franchie. Étrangement, la route est soudain lisse comme un billard.'
-    : 'Étape bouclée. Les travaux, eux, sont toujours là.';
+  // texte de fin : le pays (ou l'étape) + un mot sur ta conduite
+  const st = S.st;
+  const perf = st.crashes === 0 ? 'Sans une égratignure : la 2CV est fière de toi.'
+    : st.holes >= 4 ? 'Ta 2CV a vu plus de trous que de route.'
+    : st.amb >= 3 ? st.amb + ' ambulances laissées passer : les urgences te remercient.'
+    : st.flash >= 2 ? 'Tes photos de radar arrivent par la poste.'
+    : pick(['La route était longue, la friterie aussi.', 'Encore quelques bosses, rien qu\'un garage ne puisse arranger.', 'On a connu pire. On a connu mieux aussi.']);
+  $('lvText').textContent = pick(END_TXT[lv.country || 'none']) + ' ' + perf;
   $('lvScore').textContent = Math.floor(S.score).toLocaleString('fr-BE');
   $('lvLives').textContent = S.lives;
+  S.pendingBonus = lv.bonus || null;
+  $('btnNext').textContent = S.pendingBonus ? 'Niveau bonus : ' + BONUS[S.pendingBonus].title : 'Étape suivante';
   const left = 3 - S.sinceAd;
-  $('lvAd').textContent = adFree ? 'Version sans pub : aucune interruption.'
+  $('lvAd').textContent = S.pendingBonus ? 'Pas de vie perdue en bonus : ramasse tout ce que tu peux !'
+    : adFree ? 'Version sans pub : aucune interruption.'
     : left <= 0 ? "Une pub va s'afficher (toutes les 3 étapes)."
     : 'Prochaine pub dans ' + left + ' étape' + (left > 1 ? 's' : '') + '.';
   tone(660,.12); setTimeout(() => tone(880,.12), 120); setTimeout(() => tone(1320,.2), 240);
   if(lv.welcome) vib([100,60,100,60,300]);
+  setMode('level');
+}
+function bonusDone(){
+  const bo = S.bonus, B = BONUS[bo.kind], pts = bo.n * B.pts;
+  S.bonusTotal += bo.n;
+  $('lvEu').hidden = true;
+  $('lvTag').textContent = 'Niveau bonus terminé';
+  $('lvTitle').textContent = bo.n + ' ' + (bo.n > 1 ? B.items : B.item) + ' !';
+  const ok = bo.n >= 80 ? 'Un ramassage de légende.' : bo.n >= 45 ? 'Belle récolte !' : bo.n >= 20 ? 'Pas mal du tout.' : 'On fera mieux au prochain tour.';
+  $('lvText').textContent = ok + ' Ça fait ' + pts.toLocaleString('fr-BE') + ' points en plus. Retour sur les routes belges…';
+  $('lvScore').textContent = Math.floor(S.score).toLocaleString('fr-BE');
+  $('lvLives').textContent = S.lives;
+  S.pendingBonus = null; S.bonus = null;
+  $('btnNext').textContent = 'Étape suivante';
+  const left = 3 - S.sinceAd;
+  $('lvAd').textContent = adFree ? 'Version sans pub : aucune interruption.' : left <= 0 ? "Une pub va s'afficher (toutes les 3 étapes)." : 'Prochaine pub dans ' + left + ' étape' + (left > 1 ? 's' : '') + '.';
+  tone(660,.12); setTimeout(() => tone(990,.12), 120); setTimeout(() => tone(1320,.2), 240);
   setMode('level');
 }
 function nextLevel(){
@@ -1668,6 +2238,7 @@ $('btnSound').onclick = $('btnSoundT').onclick = () => { sound = !sound; store('
 $('btnVib').onclick = $('btnVibT').onclick = () => { vibOn = !vibOn; store('br_vib', vibOn ? '1' : '0'); refreshSettings(); vib(60); };
 $('btnMenu1').onclick = $('btnMenu2').onclick = () => { resetGame(); refreshTitle(); setMode('title'); };
 $('btnNext').onclick = () => {
+  if(S.pendingBonus){ startBonus(S.pendingBonus); return; }
   if(!adFree && S.sinceAd >= 3){ S.sinceAd = 0; showAd('inter', nextLevel); }
   else nextLevel();
 };
@@ -1720,7 +2291,14 @@ document.addEventListener('visibilitychange', () => { if(document.hidden && S.mo
 let last = performance.now();
 function frame(now){
   const dt = Math.min(.05, (now - last)/1000); last = now;
-  if(S.mode === 'play'){ update(dt); updateFx(dt); drawHUD(); }
+  if(S.mode === 'play'){
+    // bonus temporaires (en temps réel) ; le speculoos ralentit tout le reste de moitié
+    const wasStar = S.star > 0, wasMayo = S.mayo > 0;
+    S.star = Math.max(0, S.star - dt); S.slow = Math.max(0, S.slow - dt); S.mayo = Math.max(0, S.mayo - dt);
+    if(wasStar && S.star <= 0) S.player.inv = Math.max(S.player.inv, .8);
+    if(wasMayo && S.mayo <= 0) text('Plus de mayo…', '#dfe4ec', -20);
+    update(dt * (S.slow > 0 ? .5 : 1)); updateFx(dt); drawHUD();
+  }
   else if(S.mode === 'dying'){ S.t += dt; S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt); updateFx(dt); drawHUD(); }
   else if(S.mode === 'title' || S.mode === 'help' || S.mode === 'shop'){
     // mode vitrine : la voiture roule tranquillement, un peu de circulation sur les deux bandes de gauche
@@ -1740,7 +2318,8 @@ function frame(now){
 resetGame();
 // raccourci de mise au point : #lv=3 démarre directement à l'étape 4
 const dbg = /lv=(\d)/.exec(location.hash);
-if(dbg){ window.__br = { S, startLevel, spawnRow, henPop, useCornets, useRoadstar, refreshSkills }; S.level = clamp(+dbg[1], 0, LEVELS.length - 1); setTheme(LEVELS[S.level]); fillWorld(); }
+if(dbg || /bonus/.test(location.hash)) window.__br = { S, startLevel, startBonus, spawnRow, henPop, useCornets, useRoadstar, refreshSkills, levelDone, update, draw, drawHUD };
+if(dbg){ S.level = clamp(+dbg[1], 0, LEVELS.length - 1); setTheme(LEVELS[S.level]); fillWorld(); }
 refreshTitle(); setMode('title');
 requestAnimationFrame(frame);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
