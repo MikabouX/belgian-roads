@@ -2,7 +2,7 @@
 
 Michaël rassemble ses remarques puis donne le **GO** : aucune modification avant.
 
-Déjà fait en v1.1 (09/12/2026) : niveaux plus longs et progressifs, messages variés, 4 niveaux bonus, chauffards et autres nouveaux obstacles, nouveaux bonus.
+Déjà fait en v1.1 et v1.2 (09/12/2026) : niveaux plus longs et progressifs, messages variés, 4 niveaux bonus, chauffards et autres nouveaux obstacles, nouveaux bonus, boss final, aire de repos animée.
 
 Pistes restantes (proposées le 21/11/2026) :
 1. Rétroviseur pour voir arriver l'ambulance et les chauffards.

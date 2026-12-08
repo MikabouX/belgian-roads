@@ -16,6 +16,6 @@ Jeu d'arcade sur les autoroutes belges : traverse la Belgique jusqu'à la fronti
 - `.github/workflows/pages.yml` : publie le site à chaque push sur `main`.
 - `PROCHAINE-VERSION.md` : pistes ; `docs/HISTORIQUE-VERSIONS.md` : versions passées ; `CLAUDEKEY.md` : fiche de reprise pour Claude.
 
-Chaque frontière franchie ouvre un niveau bonus (péages de France, Autobahn à 300 km/h, plein au Luxembourg, piste cyclable hollandaise).
+Avant les Pays-Bas, le boss final « le Chantier Éternel » t'attend. Chaque frontière franchie ouvre un niveau bonus (péages de France, Autobahn à 300 km/h, plein au Luxembourg, piste cyclable hollandaise).
 
 Les pubs et l'achat « sans pub » sont simulés.

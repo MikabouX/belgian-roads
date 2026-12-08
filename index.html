@@ -78,6 +78,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .chip.bau{display:flex;flex-direction:column;align-items:center;gap:4px;color:#ffcf70}
 .chip.bau i{display:block;width:110px;height:3px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
 .chip.bau b{display:block;height:100%;background:#ff9f1c}
+.chip.boss{display:flex;flex-direction:column;align-items:center;gap:5px;background:rgba(120,14,14,.9);box-shadow:inset 0 0 0 1.5px #ffd633}
+.chip.boss i{display:block;width:170px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.chip.boss b{display:block;height:100%;background:linear-gradient(90deg,#ffd633,#ff7a1a);transition:width .25s}
+#aireCv{width:280px;height:158px;max-width:100%;border-radius:14px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 10px 30px rgba(0,0,0,.4)}
 .chip.speeder{background:rgba(255,255,255,.92);color:#11151d;animation:pulse .25s steps(2) infinite}
 .chip.pow{background:rgba(255,214,51,.92);color:#201a00}
 .chip.radio{max-width:300px;padding:7px 12px 5px;border-radius:12px;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700;line-height:1.25;text-align:center;
@@ -176,6 +180,7 @@ button:disabled{opacity:.45;cursor:default}
         <div class="chip speeder" id="hSpeeder" hidden>Chauffard dans le rétro !</div>
         <div class="chip pow" id="hPow" hidden></div>
         <div class="chip radio" id="hRadio" hidden><small id="hRadioK">Info trafic</small><span id="hRadioT"></span></div>
+        <div class="chip boss" id="hBoss" hidden><span>Le Chantier Éternel</span><i><b id="hBossBar"></b></i></div>
         <div class="chip bau" id="hBau" hidden><span>Bande d'arrêt d'urgence</span><i><b id="hBauBar"></b></i></div>
       </div>
       <div id="skills">
@@ -222,6 +227,7 @@ button:disabled{opacity:.45;cursor:default}
         <div><b>Chauffards</b><span>Ils doublent à gauche comme à droite, même à fond. Ne te rabats pas sur eux.</span></div>
         <div><b>Bonus</b><span>Pralines = invincible, speculoos = ralenti, pistolet = une vie, mayo = aimant.</span></div>
         <div><b>Frontières</b><span>Chaque pays franchi ouvre un niveau bonus.</span></div>
+        <div><b>Boss</b><span>Le Chantier Éternel t'attend avant les Pays-Bas : ramasse les panneaux « Fin de chantier ».</span></div>
         <div><b>BAU</b><span>La bande d'arrêt d'urgence dépanne, mais l'amende tombe vite.</span></div>
         <div><b>Clavier</b><span>← → ↑ ↓, Espace = Roadstar, F = cornets, P = pause.</span></div>
       </div>
@@ -229,6 +235,7 @@ button:disabled{opacity:.45;cursor:default}
     </section>
 
     <section class="overlay" id="ovPause" hidden>
+      <canvas id="aireCv" width="560" height="316" aria-label="Un gars assis sur une aire d'autoroute boit sa canette"></canvas>
       <div class="kicker">Aire de repos</div>
       <h2>Pause</h2>
       <p class="small">Même sur le Ring, on a le droit de souffler.</p>
@@ -497,7 +504,7 @@ function fillWorld(){
 function resetRun(){
   S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.streak = 0;
   S.star = 0; S.slow = 0; S.mayo = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.radio = null; S.sprint = false; S.st = STAT0();
-  S.laneEnd = [0,0,0,0]; S.texts = []; S.hen = null; S.feathers = [];
+  S.boss = null; S.bossDone = false; S.laneEnd = [0,0,0,0]; S.texts = []; S.hen = null; S.feathers = [];
   S.player.lane = 2; S.player.x = LANE_X[2]; S.player.lift = 0;
 }
 function startLevel(){
@@ -543,9 +550,10 @@ function startBonus(kind){
 function addDeco(){
   const s = S.decoNext; S.decoNext += rand(3.5, 8);
   const left = Math.random() < .4;
-  const kind = weighted(Object.entries(TH.deco));
+  const kind = !left && Math.random() < .012 ? 'aire' : weighted(Object.entries(TH.deco));
   let x = left ? -24 - rand(2, 34) : 9.6 + rand(0, 36);
-  if(kind === 'house' || kind === 'tower' || kind === 'frit') x = left ? -30 - rand(0, 22) : 15 + rand(0, 24);
+  if(kind === 'aire') x = 13 + rand(0, 4);
+  else if(kind === 'house' || kind === 'tower' || kind === 'frit') x = left ? -30 - rand(0, 22) : 15 + rand(0, 24);
   if(kind === 'turbine' || kind === 'pylon' || kind === 'windmill') x += left ? -14 : 14;
   if(kind === 'frit' && left) return;
   const o = { kind, x, s, sc:rand(.8, 1.25), seed:Math.random()*100 };
@@ -579,6 +587,7 @@ function addBridge(){
 // Chaque rangée est placée pour croiser le joueur au même endroit (« meet »), quel que soit sa vitesse propre.
 function spawnRow(arr){
   if(S.bonus) return spawnBonusRow(arr);
+  if(S.boss && S.boss.st !== 'dead') return 12;
   const d = diff(), b = S.speed, lv = LEVELS[S.level], P = PPOS();
   const meet = P + arr;
   // trois temps : départ calme, milieu de plus en plus chargé, sprint final dense
@@ -731,7 +740,7 @@ const CRASH_MSG = {
   hole:'Nid-de-poule ! Jante voilée', works:'Dans les travaux !', acc:'Carambolage !', car:'Accrochage !',
   truck:'Embouti le camion !', panne:'Voiture en panne sur la BAU !', amb:"Tu as bloqué l'ambulance !",
   pepe:'Tu as embouti le pépé !', tracteur:'Dans le tracteur !', speeder:'Le chauffard t\'a percuté !', caravan:'La caravane t\'a eu !',
-  convoi:'Contre le convoi exceptionnel !', boar:'Le sanglier ne s\'est pas poussé !', chou:'Glissade sur un chou de Bruxelles !', velo:'Pardon, meneer !'
+  convoi:'Contre le convoi exceptionnel !', boss:'Écrasé par le chantier !', bcone:'Un cône du chantier !', baril:'Un baril de goudron !', boar:'Le sanglier ne s\'est pas poussé !', chou:'Glissade sur un chou de Bruxelles !', velo:'Pardon, meneer !'
 };
 function crash(type){
   const p = S.player;
@@ -770,6 +779,7 @@ function useCornets(){
   });
   if(S.amb && S.amb.warn <= 0) S.amb = null;
   S.shake = .3; S.flash = .25; S.score += n*40;
+  if(S.boss && S.boss.st !== 'dead') bossHit(3);
   burst(180, H*.6, 40);
   text('Tempête de frites et mayo ! +' + n*40, '#ffd633', -30);
   tone(220,.2,'sawtooth',.06); setTimeout(() => tone(660,.25), 120); vib([60,40,60,40,120]);
@@ -836,6 +846,90 @@ function stepWorld(dt, v){
   }
 }
 
+// ---------- boss final : le Chantier Éternel (fin de la dernière étape de chaque tour) ----------
+const BOSS_X = [-3.5, 0, 3.45];                          // le boss couvre toujours deux bandes
+function startBoss(){
+  const hp = 10 + S.loop*4;
+  S.boss = { off:ZFAR, x:0, tx:0, hp, max:hp, st:'arrive', t:0, atk:2.2, weak:3.5, chargeNext:6, moveT:3, hitT:0, beep:0 };
+  S.bossDist = S.dist;
+  S.objs = S.objs.filter(o => o.s - S.pos < 70); S.amb = null; S.radio = null;
+  showBanner({ route:LEVELS[S.level].route, title:'Boss : le Chantier Éternel', sub:'Ramasse les panneaux « Fin de chantier » pour l\'arrêter', isBonus:true });
+  radio('Un chantier géant remonte l\'autoroute. Il paraît qu\'il ne finit jamais.', 'Alerte', 5.5);
+  [196, 185, 175, 165].forEach((f, i) => setTimeout(() => tone(f, .35, 'sawtooth', .06), i*260));
+  vib([200, 100, 200, 100, 400]);
+}
+function bossCovers(l, x){ return Math.abs(LANE_X[l] - x) < 3; }
+function bossDrop(){
+  const b = S.boss, P = PPOS(), lanes = [0,1,2,3].filter(l => bossCovers(l, b.tx));
+  shuffle(lanes).slice(0, Math.random() < .5 + (1 - b.hp/b.max)*.4 ? 2 : 1).forEach(l => {
+    const k = pick(['bcone','bcone','hole','baril']), s = P + b.off - 1.5, spd = vel()*.66;
+    if(k === 'hole') S.objs.push({ type:'hole', lane:l, x:LANE_X[l] + rand(-.4,.4), s, w:2.3, l:2.2, spd, drop:true, free:true, hit:true, seed:Math.random()*10 });
+    else S.objs.push({ type:k, lane:l, x:LANE_X[l] + rand(-.5,.5), s, w:k === 'baril' ? 1.4 : 1.5, l:1, spd, drop:true, free:true, hit:true, roll:Math.random()*6 });
+  });
+  tone(110, .08, 'square', .04);
+}
+function bossHit(n){
+  const b = S.boss; if(!b || b.st === 'dead') return;
+  b.hp = Math.max(0, b.hp - n); b.hitT = .4; S.shake = .25;
+  burst(px(b.x, b.off + ZP), py(2.5, b.off + ZP), 16);
+  tone(150, .2, 'sawtooth', .06); setTimeout(() => tone(110, .25, 'sawtooth', .05), 120); vib(90);
+  if(b.hp <= 0){
+    b.st = 'dead'; S.flash = .5; S.shake = .6;
+    const pts = 5000*(1 + S.loop); S.score += pts;
+    for(let i = 0; i < 4; i++) setTimeout(() => burst(rand(80, 280), rand(HOR + 40, HOR + 160), 24), i*180);
+    text('Le Chantier Éternel est terminé ! +' + pts.toLocaleString('fr-BE'), '#ffd633', -50);
+    radio('Flash spécial : un chantier vient d\'être terminé en Belgique. Une première historique.', 'Flash info', 6);
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, .2, 'triangle', .06), i*140));
+    vib([100, 50, 100, 50, 500]);
+  } else text(n > 1 ? 'Tempête de frites sur le chantier ! −' + n : 'Fin de chantier ! Le boss faiblit', '#ffd633', -50);
+}
+function updateBoss(dt, v){
+  const b = S.boss, p = S.player, P = PPOS(), rage = 1 - b.hp/b.max;
+  b.t += dt; b.hitT = Math.max(0, b.hitT - dt);
+  switch(b.st){
+    case 'arrive':
+      b.off += (22 - b.off) * Math.min(1, dt*1.1);
+      if(b.off < 25) b.st = 'fight';
+      break;
+    case 'fight':
+      b.moveT -= dt;
+      if(b.moveT <= 0){ b.moveT = rand(2, 3.4) - rage*.8; b.tx = pick(BOSS_X.filter(x => x !== b.tx)); }
+      b.atk -= dt;
+      if(b.atk <= 0){ b.atk = rand(1.1, 1.8) - rage*.55; bossDrop(); }
+      b.weak -= dt;
+      if(b.weak <= 0){                                   // il perd un panneau « Fin de chantier » sur une bande libre
+        b.weak = rand(3.2, 4.6);
+        const l = pick([0,1,2,3].filter(l => !bossCovers(l, b.tx)));
+        S.objs.push({ type:'finchantier', lane:l, x:LANE_X[l], s:P + b.off + rand(-2, 4), w:1.8, l:1.8, spd:vel()*.66, drop:true, free:true, bonus:true });
+      }
+      if(b.hp <= b.max*.6){
+        b.chargeNext -= dt;
+        if(b.chargeNext <= 0){ b.st = 'warn'; b.warn = 1.4; b.tx = b.x; text('Attention, il recule !', '#ff7b6b', -50); }
+      }
+      break;
+    case 'warn':
+      b.warn -= dt; b.beep -= dt;
+      if(b.beep <= 0){ b.beep = .22; tone(1180, .1, 'square', .045); }
+      if(b.warn <= 0){ b.st = 'charge'; b.rammed = false; }
+      break;
+    case 'charge': b.off -= 40*dt; if(b.off <= 1.5) b.st = 'back'; break;
+    case 'back':
+      b.off += 22*dt;
+      if(b.off >= 22){ b.off = 22; b.st = 'fight'; b.chargeNext = rand(5.5, 8.5) - rage*2.5; }
+      break;
+    case 'dead':
+      b.off += 26*dt; b.x += (b.x >= 0 ? 1 : -1) * 9*dt;
+      if(b.off > ZFAR) S.boss = null;
+      return;
+  }
+  b.x += (b.tx - b.x) * Math.min(1, dt*1.6);
+  // marche arrière : il percute ce qui se trouve sur ses deux bandes
+  if(b.off < 3 && !b.rammed && Math.abs(p.x - b.x) < 3.9 && S.fly <= 0){
+    b.rammed = true;
+    if(S.star > 0){ text('Les pralines le repoussent !', '#ffd633', -20); bossHit(2); }
+    else crash('boss');
+  }
+}
 function checkpoint(br){
   const ok = S.st.cpCrash === 0; S.st.cpCrash = 0;
   if(ok){ S.score += 250; text(br.text + ' sans casse ! +250', '#a6ecb0', -40); }
@@ -850,6 +944,8 @@ function update(dt){
   const p = S.player, d = diff(), lv = LEVELS[S.level], P = PPOS(), bo = S.bonus;
   const len = bo ? bo.len : lv.len, pr = S.dist/len;
   if(!bo) S.speed = S.base * (1 + .1*pr + (pr > .86 ? .07 : 0));   // ça accélère au fil de l'étape
+  if(!bo && S.level === LEVELS.length - 1 && !S.boss && !S.bossDone && pr >= .8){ S.bossDone = true; startBoss(); }
+  const fight = S.boss && S.boss.st !== 'dead';
   const v = vel();
   stepWorld(dt, v);
   const px0 = p.x;
@@ -862,10 +958,12 @@ function update(dt){
   S.shake = Math.max(0, S.shake - dt);
   S.flash = Math.max(0, S.flash - dt);
   S.dist += v*dt;
+  if(fight) S.dist = Math.min(S.dist, S.bossDist);          // la route n'avance pas tant que le boss est là
   S.score += v*dt * (1 + d*.2) * GEAR_SCORE[S.gear] * (bo ? .5 : 1);
+  if(S.boss) updateBoss(dt, v);
 
   if(S.pos >= S.nextSpawn) S.nextSpawn = S.pos + spawnRow(ARR);
-  if(S.pos >= S.bridgeNext && S.dist < len - ZFAR - 60){ addBridge(); S.bridgeNext = S.pos + rand(170, 300); }
+  if(S.pos >= S.bridgeNext && S.dist < len - ZFAR - 60 && !fight){ addBridge(); S.bridgeNext = S.pos + rand(170, 300); }
   for(const br of S.bridges){
     if(br.folk && !br.announced && br.s - S.pos < 75){ br.announced = true; text(FOLK_NAME[br.folk], '#ffe27a', -70); }
     if(br.cp && !br.done && br.s <= P){ br.done = true; checkpoint(br); }
@@ -883,7 +981,7 @@ function update(dt){
   if(S.newsT > 0){ S.newsT -= dt; if(S.newsT <= 0){ const n = NEWS[S.level]; radio(n.map(x => /[.!?]$/.test(x) ? x : x + '.').join(' '), 'Nouveau', 6.5); } }
   if(S.radio){ S.radio.t -= dt; if(S.radio.t <= 0) S.radio = null; }
   S.radioNext -= dt;
-  if(!bo && S.radioNext <= 0 && !S.radio){ radio(pick(RADIO.all.concat(RADIO[lv.theme] || [], RADIO[lv.theme] || []))); S.radioNext = rand(24, 36); }
+  if(!bo && !fight && S.radioNext <= 0 && !S.radio){ radio(pick(RADIO.all.concat(RADIO[lv.theme] || [], RADIO[lv.theme] || []))); S.radioNext = rand(24, 36); }
   if(!bo && !S.sprint && pr > .86){
     S.sprint = true;
     text(lv.welcome ? pick(['Sprint final : la frontière approche !', 'Dernière ligne droite !', 'Plus que 2 km, accroche-toi !']) : 'Dernière ligne droite vers ' + lv.to + ' !', '#ffd633', -40);
@@ -897,6 +995,7 @@ function update(dt){
   S.fog += ((S.fogT > 0 ? 1 : 0) - S.fog) * Math.min(1, dt*1.1);
 
   for(const o of S.objs){
+    if(o.drop) o.s += o.spd*dt;
     const z = o.s - S.pos;
     switch(o.type){
       case 'speeder':
@@ -992,6 +1091,7 @@ function update(dt){
         case 'pistolet':
           if(S.lives < 5){ S.lives++; text('Un pistolet ! +1 vie', '#a6ecb0'); } else { S.score += 400; text('Un pistolet ! +400', '#a6ecb0'); }
           tone(660,.08); setTimeout(() => tone(990,.14), 80); break;
+        case 'finchantier': bossHit(1); break;
         case 'mayo': S.mayo = 8; text('Mayo-aimant : tout vient à toi !', '#fff3c4'); tone(740,.08); setTimeout(() => tone(988,.12), 80); break;
         case 'item': {
           const B = BONUS[bo.kind]; bo.n++; S.score += B.pts;
@@ -1465,7 +1565,7 @@ function fStroop(){
   ctx.fillStyle = 'rgba(120,60,10,.45)'; ctx.fillRect(-11,-1.2,22,2.4);
 }
 const BONUS_FN = { frite:fFrite, gaufre:fGaufre, roadstar:fRocket, praline:fPraline, speculoos:fSpec, pistolet:fPistolet, mayo:fMayo,
-  bretzel:fBretzel, croissant:fCroissant, jerrycan:fJerry, stroopwafel:fStroop };
+  finchantier:fFinChantier, bretzel:fBretzel, croissant:fCroissant, jerrycan:fJerry, stroopwafel:fStroop };
 function drawBonus(o, z){
   if(z < ZCLIP + .5) return;
   const s = FOC/z, cx = px(o.x, z + .9), cy = py(0, z + .9);
@@ -1872,6 +1972,136 @@ function drawToll(b, z){
   }
 }
 
+// ---------- le boss et ses projectiles ----------
+function fBCone(o){ ctx.save(); ctx.scale(1.25, 1.25); fCone(); ctx.restore(); }
+function fBaril(o){
+  shadow(8);
+  ctx.fillStyle = T('#2b2d33'); rr(-7,-18,14,18,3); ctx.fill();
+  ctx.fillStyle = T('#ff7a1a'); ctx.fillRect(-7,-14,14,2.4); ctx.fillRect(-7,-6,14,2.4);
+  ctx.fillStyle = T('#1a1b1f'); ctx.beginPath(); ctx.ellipse(0,-18,7,2,0,0,6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(20,20,20,.6)'; ctx.beginPath(); ctx.ellipse(4,1,9,2,0,0,6.2832); ctx.fill();   // flaque de goudron
+}
+function fFinChantier(){                              // panneau « fin de chantier » : rarissime en Belgique
+  ctx.fillStyle = '#ffffff'; rr(-13,-13,26,22,2); ctx.fill();
+  ctx.strokeStyle = '#111317'; ctx.lineWidth = 1.2; rr(-12,-12,24,20,1.5); ctx.stroke();
+  ctx.fillStyle = '#111317'; ctx.font = '900 5.2px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('FIN DE', 0, -6.5); ctx.fillText('CHANTIER', 0, -1);
+  ctx.strokeStyle = '#e5352f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10,6); ctx.lineTo(10,2); ctx.stroke();
+}
+function drawBoss(b, z){
+  if(z < ZCLIP + .2) return;
+  const x = b.x, hw = 3.4, lit = PAL.lights, rev = b.st === 'warn' || b.st === 'charge';
+  gq('rgba(0,0,0,.35)', x-hw-.3, x+hw+.8, z-.4, z+10.4);
+  box(x-hw, x-hw+1.2, 0, 1.6, z+.3, z+9.7, '#2a2c31'); box(x+hw-1.2, x+hw, 0, 1.6, z+.3, z+9.7, '#2a2c31');   // chenilles
+  box(x-hw+.2, x+hw-.2, 1.3, 6, z, z+10, '#f2b824');                                                          // corps
+  box(x-2, x+1.4, 6, 9.4, z+3, z+6.6, '#f2b824');                                                             // cabine
+  box(x+1.8, x+2.25, 6, 10.6, z+5.2, z+5.65, '#3a3d44');                                                         // pot d'échappement
+  if(z <= ZCLIP + .1) return;
+  const s = FOC/z, zc = z + 3;
+  vq(T('#1c2633'), x-1.8, x+1.2, 6.6, 9, zc);
+  for(let i=0;i<12;i++) vq(T(i%2 ? '#111317' : '#ffd633'), x-hw+.2 + i*.533, x-hw+.2 + (i+1)*.533, 1.3, 1.85, z);
+  // la tête du chantier : yeux qui suivent la 2CV, sourcils furieux, dents
+  ctx.save(); ctx.translate(px(x, z), py(3.8, z)); ctx.scale(s/6.6, s/6.6);
+  const look = clamp((S.player.x - x)*1.2, -3, 3), blink = b.hitT > 0;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.ellipse(-13, -2, 7.5, blink ? 1.5 : 6.5, 0, 0, 6.2832); ctx.ellipse(13, -2, 7.5, blink ? 1.5 : 6.5, 0, 0, 6.2832); ctx.fill();
+  if(!blink){ ctx.fillStyle = '#111317'; circ(-13 + look, -1, 3.2); circ(13 + look, -1, 3.2); ctx.fillStyle = '#fff'; circ(-12 + look, -2.2, .9); circ(14 + look, -2.2, .9); }
+  ctx.strokeStyle = '#111317'; ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(-22, -12 + (b.hp/b.max < .4 ? 2 : 0)); ctx.lineTo(-6, -7); ctx.moveTo(22, -12 + (b.hp/b.max < .4 ? 2 : 0)); ctx.lineTo(6, -7); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.fillStyle = '#3a1010'; rr(-12, 6, 24, 7, 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; for(let i=0;i<6;i++){ ctx.fillRect(-11 + i*4, 6.3, 2.6, 2.6); ctx.fillRect(-11 + i*4, 10.1, 2.6, 2.6); }
+  ctx.restore();
+  // panneau « TRAVAUX 1997 – ∞ » sur la cabine
+  ctx.save(); ctx.translate(px(x - .3, zc), py(9.85, zc)); const sc = FOC/zc/10; ctx.scale(sc, sc);
+  ctx.fillStyle = T('#ffd633'); rr(-22,-4.5,44,9,1.5); ctx.fill(); ctx.strokeStyle = '#111317'; ctx.lineWidth = 1; ctx.strokeRect(-21,-3.5,42,7);
+  ctx.fillStyle = '#111317'; ctx.font = '900 4.6px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TRAVAUX 1997 – ∞', 0, .4);
+  ctx.restore();
+  // gyrophares, feux de recul, fumée
+  const f = Math.floor(S.t*5)%2;
+  glow('amber', px(x + (f ? -1.9 : 1.3), zc), py(9.5, zc), FOC/zc*(2.4 + lit*2), 1);
+  if(rev){ glow('white', px(x - hw + .5, z), py(1.3, z), s*2.2, .95); glow('white', px(x + hw - .5, z), py(1.3, z), s*2.2, .95); }
+  for(let i=0;i<4;i++){
+    const k = (S.t*.8 + i*.25) % 1;
+    ctx.fillStyle = `rgba(70,72,80,${.45*(1-k)})`; circ(px(x + 2 + k*.6, z + 5.4), py(10.8 + k*3, z + 5.4), FOC/(z+5.4)*(.5 + k*1.2));
+  }
+  if(b.hitT > 0) glow('red', px(x, z), py(3, z), s*8, b.hitT*2.2);
+}
+// ---------- le gars de l'aire d'autoroute et sa canette rouge et blanche ----------
+// unités locales : sol en y = 0, le gars assis fait ~38 unités de haut ; g = contexte de dessin
+function guyScene(g, t, talk){
+  const cyc = (t % 4.2)/4.2;
+  // phase du geste : canette sur la table → bouche → table
+  const k = cyc < .52 ? 0 : cyc < .62 ? (cyc - .52)/.1 : cyc < .84 ? 1 : cyc < .94 ? 1 - (cyc - .84)/.1 : 0;
+  const e = k*k*(3 - 2*k), tilt = -.32*e;
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(8, 0, 34, 4, 0, 0, 6.2832); g.fill();
+  // banc et table de pique-nique
+  g.fillStyle = '#8a5a3a'; g.fillRect(-20, -11, 24, 2.6); g.fillRect(-18, -9, 2, 9); g.fillRect(1, -9, 2, 9);
+  g.fillStyle = '#9b6844'; g.fillRect(2, -19.5, 34, 3); g.strokeStyle = '#7a4c30'; g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(8, -17); g.lineTo(4, 0); g.moveTo(30, -17); g.lineTo(34, 0); g.stroke();
+  // les jambes en jogging
+  g.strokeStyle = '#2e4f9a'; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-7, -12); g.lineTo(4, -12.5); g.lineTo(4, -1.5); g.stroke();
+  g.fillStyle = '#f2f2ee'; g.fillRect(2, -2.5, 6, 2.5);                                 // baskets
+  // le corps (marcel blanc, petit ventre) et la tête qui bascule quand il boit
+  g.save(); g.translate(-7, -12);
+  g.fillStyle = '#f4f2ea'; g.beginPath(); g.ellipse(1, -8, 6.5, 9, .05, 0, 6.2832); g.fill();
+  g.save(); g.translate(-.5, -17); g.rotate(tilt);
+  g.fillStyle = '#e9b98f'; g.fillRect(-1.8, -2, 3.6, 3); g.beginPath(); g.arc(0, -5.5, 4.8, 0, 6.2832); g.fill();
+  g.fillStyle = '#3b2a20'; g.beginPath(); g.arc(-.6, -7, 4.9, Math.PI*1.05, Math.PI*1.95); g.fill();
+  g.fillRect(1.5, -4.4, 3.4, 1.2);                                                      // moustache
+  g.fillStyle = '#111'; g.beginPath(); g.arc(2.8, -6.8, .6, 0, 6.2832); g.fill();
+  g.restore();
+  // le bras et la canette
+  const sx = .5, sy = -14, hx = 16 + (5.5 - 16)*e, hy = -8.5 + (-18.5 + 8.5)*e;
+  const ex = (sx + hx)/2 + 2 - e*4, ey = (sy + hy)/2 + 4 - e*2;
+  g.strokeStyle = '#e9b98f'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.lineTo(hx, hy); g.stroke();
+  g.save(); g.translate(hx + 1, hy - 2.5); g.rotate(-e*1.9);
+  g.fillStyle = '#c8102e'; g.fillRect(-1.9, -3.6, 3.8, 7.2);
+  g.fillStyle = '#ffffff'; g.fillRect(-1.9, -1.3, 3.8, 2.4);
+  g.fillStyle = '#d4a531'; g.fillRect(-1.9, -4.2, 3.8, .9); g.fillRect(-1.9, 3.4, 3.8, .6);
+  g.restore();
+  g.restore();
+  g.lineCap = 'butt';
+  if(talk && cyc > .05 && cyc < .45){                                                   // il commente la circulation
+    const lines = ['Pfff… le Ring.', 'Les travaux ? Depuis 1997.', 'Tu veux une frite ?', 'Ça roule ? Non.', 'Santé !'];
+    const msg = lines[Math.floor(t/4.2) % lines.length];
+    g.font = '700 6px ' + FONT; const w = g.measureText(msg).width + 8;
+    g.fillStyle = '#ffffff'; rr2(g, -30 - w/2 + 10, -58, w, 11, 4); g.fill();
+    g.beginPath(); g.moveTo(-14, -47); g.lineTo(-10, -42); g.lineTo(-8, -47); g.fill();
+    g.fillStyle = '#11151d'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(msg, -20, -52.3);
+  }
+  if(e > .9 && cyc > .8){ g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '800 5px ' + FONT; g.textAlign = 'left'; g.fillText('glou', -20, -42); }
+}
+function rr2(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x+r, y); g.arcTo(x+w, y, x+w, y+h, r); g.arcTo(x+w, y+h, x, y+h, r); g.arcTo(x, y+h, x, y, r); g.arcTo(x, y, x+w, y, r); g.closePath(); }
+function fAire(o){                                     // aire de repos au bord de la route
+  shadow(30);
+  ctx.fillStyle = T('#8b939d'); ctx.fillRect(-32, -46, 2, 46);
+  ctx.fillStyle = T('#1552b8'); rr(-40, -66, 18, 20, 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('P', -31, -55.5);
+  ctx.save(); ctx.scale(.42, .42); guyScene(ctx, S.t + o.seed, false); ctx.restore();
+}
+// l'écran de pause : une vraie petite scène
+const aireCv = document.getElementById('aireCv'), actxA = aireCv.getContext('2d');
+let aireT = 0;
+function drawAire(dt){
+  aireT += dt;
+  const g = actxA, Wc = 280, Hc = 158;
+  g.setTransform(2, 0, 0, 2, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, 90); sky.addColorStop(0, '#2b78cc'); sky.addColorStop(1, '#bfe0f5');
+  g.fillStyle = sky; g.fillRect(0, 0, Wc, Hc);
+  g.fillStyle = '#ffffff'; [[40,22,1],[190,14,.8],[250,30,.6]].forEach(c => { const x = (c[0] + aireT*4*c[2]) % 320 - 20; rr2(g, x, c[1], 46*c[2], 10*c[2], 5*c[2]); g.fill(); });
+  g.fillStyle = '#7dbb5a'; g.fillRect(0, 70, Wc, Hc);
+  g.fillStyle = '#5c6068'; g.fillRect(0, 70, Wc, 22); g.fillStyle = '#f3f2ea'; for(let x = -((aireT*90) % 30); x < Wc; x += 30) g.fillRect(x, 80.5, 14, 1.4);
+  g.fillStyle = '#cdd2da'; g.fillRect(0, 92, Wc, 2);
+  [[0,'#d9534f'],[1,'#3f7fc4'],[2,'#f0f0ec'],[3,'#e6b045']].forEach(([i, c]) => {         // la circulation qui défile derrière
+    const x = (i*95 + aireT*(70 + i*14)) % 380 - 50, y = i % 2 ? 83 : 73;
+    g.fillStyle = c; rr2(g, x, y, 22, 7, 2.5); g.fill(); g.fillStyle = '#1c2633'; g.fillRect(x + 13, y + 1, 5, 4); g.fillStyle = '#17191d'; g.fillRect(x + 3, y + 6.5, 4, 2); g.fillRect(x + 15, y + 6.5, 4, 2);
+  });
+  g.fillStyle = '#6aa84f'; g.beginPath(); g.arc(250, 108, 18, 0, 6.2832); g.fill(); g.fillStyle = '#6b4a32'; g.fillRect(248, 118, 4, 22);
+  g.fillStyle = '#8b939d'; g.fillRect(36, 96, 2, 44); g.fillStyle = '#1552b8'; rr2(g, 26, 84, 22, 22, 3); g.fill();
+  g.fillStyle = '#fff'; g.font = '900 16px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('P', 37, 96);
+  g.save(); g.translate(150, 146); g.scale(2.1, 2.1); guyScene(g, aireT, true); g.restore();
+}
+
 // ---------- liste d'affichage triée du plus loin au plus près ----------
 const DL = [];
 function put(z, f, a, b){ DL.push({ z, f, a, b }); }
@@ -1905,11 +2135,12 @@ function collect(){
     } else if(o.type === 'ice') put(z + o.l + 2, dObj, o);
     else put(z + o.l/2, dObj, o);
   }
+  if(S.boss){ const z = S.boss.off + ZP; if(z < ZFAR) put(z + 5, drawBoss, S.boss); }
   if(S.amb && S.amb.warn <= 0){ const z = S.amb.s - S.pos; if(z + 6 > ZCLIP && z < ZFAR) put(z + 3, drawAmbD, S.amb); }
   if(S.mode !== 'over' && S.mode !== 'dying' || S.lives > 0) put(S.player.lift > .3 ? -1 : ZP + 1.6, drawPlayer);
   DL.sort((a, b) => b.z - a.z);
 }
-const DECO_FN = { tree:fTree, poplar:fPoplar, fir:fFir, bush:fBush, cow:fCow, hay:fHay, turbine:fTurbine, pylon:fPylon, windmill:fWindmill, frit:fFrit };
+const DECO_FN = { aire:fAire, tree:fTree, poplar:fPoplar, fir:fFir, bush:fBush, cow:fCow, hay:fHay, turbine:fTurbine, pylon:fPylon, windmill:fWindmill, frit:fFrit };
 function dDeco(o){ bb(o.x, 0, o.s - S.pos, DECO_FN[o.kind], o); }
 function dOpp(o){ drawCar(OPP_X[o.lane], o.s - S.pos, o.color, { oncoming:true, van:o.van }); }
 function drawAmbD(a){ drawAmb(a, a.s - S.pos); }
@@ -1940,6 +2171,9 @@ function dObj(o){
     case 'chou': bb(o.x, 0, z + .5, fChou, o); break;
     case 'velo': bb(o.x, 0, z + .9, fVelo, o); break;
     case 'ice': drawIce(o, z); break;
+    case 'bcone': bb(o.x, 0, z + .5, fBCone, o); break;
+    case 'baril': bb(o.x, 0, z + .5, fBaril, o); break;
+    case 'finchantier': drawBonus(o, z); break;
     case 'cam': bb(o.x, 0, z, fCam, o); break;
     case 'jamsign': bb(o.x, 0, z, fJamSign); break;
   }
@@ -2098,6 +2332,8 @@ function drawHUD(){
   if(S.slow > 0) pw.push('Ralenti ' + Math.ceil(S.slow) + ' s');
   if(S.mayo > 0) pw.push('Mayo-aimant ' + Math.ceil(S.mayo) + ' s');
   setShow('hPow', pw.length > 0); if(pw.length) setTxt('hPow', pw.join(' · '));
+  const bs = S.boss && S.boss.st !== 'dead' && S.boss.st !== 'arrive';
+  setShow('hBoss', !!bs); if(bs) $('hBossBar').style.width = (S.boss.hp/S.boss.max*100) + '%';
   setShow('hRadio', !!S.radio);
   if(S.radio){ setTxt('hRadioK', S.radio.kicker); setTxt('hRadioT', S.radio.msg); }
   if(hudC.gear !== S.gear){ hudC.gear = S.gear; [...$('hGears').children].forEach((e, i) => e.classList.toggle('on', i <= S.gear)); $('speedo').classList.toggle('fast', S.gear === 2); }
@@ -2311,7 +2547,7 @@ function frame(now){
     if(S.pos >= S.bridgeNext){ addBridge(); S.bridgeNext = S.pos + rand(260, 420); }
     S.objs = S.objs.filter(o => o.s + o.l > S.pos - 4);
   }
-  else S.t += dt*.3;
+  else { S.t += dt*.3; if(S.mode === 'pause') drawAire(dt); }
   draw();
   requestAnimationFrame(frame);
 }
