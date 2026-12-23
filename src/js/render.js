@@ -272,22 +272,33 @@ export function resize(){
   if(!R3) return; const cv = R3.domElement; W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
   dpr = Math.min(devicePixelRatio || 1, [1, 1.5, 2][lvlQ]); R3.setPixelRatio(dpr); R3.setSize(W, H, false); cam.aspect = W/H; cam.updateProjectionMatrix();
 }
-export function setQuality(q){ quality = q; essai = null; fige = false; slowT = 0; avg = 16; applyQ(q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : 2); }
+export function setQuality(q){ quality = q; echecs = montees = 0; seuil = 21.5; tranche('normal'); chrono = -4000; calme = 0; applyQ(q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : 2); }
 function applyQ(l){ lvlQ = l; if(!R3) return; const on = l > 0; sun.castShadow = on; const sz = l === 2 ? 2048 : 1024; if(sun.shadow.mapSize.x !== sz){ sun.shadow.mapSize.set(sz, sz); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } } resize(); }
-// Qualité automatique : on baisse d'un cran si ça rame, puis on vérifie que ça a servi.
-// Si l'image n'est pas plus fluide, c'est l'appareil qui se limite (économie d'énergie, écran à 30 images/s) : on remet la belle qualité.
-let slowT = 0, avg = 16, lastF = 0, essai = null, fige = false;
+// Qualité automatique, mesurée par tranches de 3 s :
+//  - si ça rame, on baisse d'un cran et on vérifie que ça a servi ; sinon c'est l'appareil qui se limite lui-même (économie d'énergie) : on remet la belle qualité ;
+//  - si ça va bien depuis un moment, on essaie de remonter d'un cran (l'à-coup venait peut-être du chargement) ; deux échecs et on n'insiste plus.
+let etatQ = 'normal', lastF = 0, chrono = -4000, tot = 0, nb = 0, avant = 0, de = 2, calme = 0, echecs = 0, montees = 0, seuil = 21.5;
+function tranche(etat, l){ etatQ = etat; tot = nb = 0; chrono = 0; if(l !== undefined){ chrono = -600; calme = 0; applyQ(l); } }
 function autoQ(){
   const now = performance.now(), ms = now - lastF; lastF = now; if(quality !== 'auto' || ms > 500 || ms <= 0) return;
-  avg += (ms - avg)*.05;
-  if(essai){ essai.t += ms; if(essai.t < 3000) return;
-    if(avg < essai.avant*.86) essai = null;                            // ça a servi : on garde
-    else if(lvlQ > 0){ essai.t = 0; applyQ(lvlQ - 1); }                 // pas encore : un cran de plus avant de juger
-    else { if(avg < 48) applyQ(essai.de); fige = true; essai = null; }  // inutile : retour à la qualité de départ
-    return; }
-  if(fige) return;
-  slowT = avg > 21.5 ? slowT + ms : Math.max(0, slowT - ms*.5);
-  if(slowT > 2200 && lvlQ > 0){ slowT = 0; essai = { de:lvlQ, avant:avg, t:0 }; applyQ(lvlQ - 1); }
+  chrono += ms; if(chrono < 0) return;                                  // on laisse passer l'à-coup du chargement ou du changement
+  tot += ms; nb++; const moy = tot/nb;
+  if(etatQ === 'hausse' && chrono > 1000 && moy > avant*1.35){ echecs++; return tranche('normal', lvlQ - 1); }
+  if(chrono < 3000) return;
+  if(etatQ === 'baisse'){
+    if(moy < avant*.86) tranche('normal');
+    else if(lvlQ > 0) tranche('baisse', lvlQ - 1);
+    else if(moy < 48){ seuil = Math.max(seuil, moy*1.3); tranche('normal', de); }
+    else tranche('normal');
+  } else if(etatQ === 'hausse'){
+    if(moy > avant*1.15 + 1){ echecs++; tranche('normal', lvlQ - 1); }
+    else { seuil = Math.max(seuil, moy*1.3); tranche('normal'); }
+  } else {
+    calme += chrono;
+    if(moy > seuil && lvlQ > 0){ avant = moy; de = lvlQ; tranche('baisse', lvlQ - 1); }
+    else if(lvlQ < 2 && echecs < 2 && montees < 5 && moy < 48 && calme > 12000*(1 + 2*echecs)){ avant = moy; montees++; tranche('hausse', lvlQ + 1); }
+    else tranche('normal');
+  }
 }
 
 // ---------- dessin d'une image ----------
