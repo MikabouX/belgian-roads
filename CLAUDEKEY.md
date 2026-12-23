@@ -6,7 +6,7 @@ Dernière mise à jour : 23/12/2026 (v2.0). Projet de Michaël (tutoiement, fran
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, un boss (le Chantier Éternel, à 80 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 20 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
 
 ## Où
-- Dépôt public MikabouX/belgian-roads. **La v2.0 est sur la branche `v2`, en attente de l'accord de Michaël ; `main` et le site sont encore en v1.2.** À son accord : fusionner `v2` dans `main`. Un push sur `main` publie `www/` sur https://mikaboux.github.io/belgian-roads/, et l'ancienne v1.2 reste sur `/v1/`.
+- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (v2.0 en ligne depuis le 23/12/2026, dossier `www/`). Ancienne v1.2 : `/v1/`.
 - Page d'essai privée (artefact claude.ai) : https://claude.ai/artifact/7GAwoa9UYS2u6ifLFuBNTL
 - Mac mini : code dans `~/Claude/GitHub/belgian-roads`, compilation par « Menu Claude.command » (script `~/Claude/Outils/compiler-belgian.sh`).
 
@@ -35,6 +35,7 @@ Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.p
 Une WebView plein écran, sans permission internet (WebViewAssetLoader), vibrations par le pont `BRNative`. `com.mikaboux.belgianroads`, minSdk 24, targetSdk 36. GitHub Actions compile l'appli à chaque push et l'essaie sur un téléphone virtuel (indicatif : le 23/12/2026, le parcours complet a réussi une fois, et l'émulateur s'est arrêté pendant la conduite trois autres fois, avec son dessinateur logiciel SwiftShader 4.0 ; cause non établie, **à vérifier sur un vrai téléphone Android**) ; ces APK-là sont signés avec une clé d'essai. La version Google Play se compile sur le Mac avec la clé d'envoi de Michaël (la même que Time2Relax et Broke to Goat). Jamais de clé ni de mot de passe dans le dépôt.
 
 ## Pièges vécus
+- **Double publication** : le réglage Pages du dépôt est encore « Deploy from a branch », donc GitHub publie aussi la racine à chaque push, et la dernière publication gagne (site en 404 pendant quelques minutes le 23/12/2026). `pages.yml` attend la fin de l'autre publication, et `index.html` à la racine n'est qu'une page d'attente. Solution propre : Settings → Pages → Source → « GitHub Actions » (à faire par Michaël).
 - Le shell cloud ne peut pas joindre dl.google.com (pas d'Android ici), github.io, ni télécharger les artefacts d'Actions ou les fichiers d'ElevenLabs.
 - Impossible depuis Claude : créer un dépôt, activer Pages, supprimer une branche, pousser un tag → le demander à Michaël.
 - Couleur d'un modèle : une partie PAINT non blanche est multipliée par la couleur de l'objet ; utiliser METAL pour du brillant non teinté.
