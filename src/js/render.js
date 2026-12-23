@@ -272,10 +272,23 @@ export function resize(){
   if(!R3) return; const cv = R3.domElement; W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
   dpr = Math.min(devicePixelRatio || 1, [1, 1.5, 2][lvlQ]); R3.setPixelRatio(dpr); R3.setSize(W, H, false); cam.aspect = W/H; cam.updateProjectionMatrix();
 }
-export function setQuality(q){ quality = q; applyQ(q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : 2); }
+export function setQuality(q){ quality = q; essai = null; fige = false; slowT = 0; avg = 16; applyQ(q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : 2); }
 function applyQ(l){ lvlQ = l; if(!R3) return; const on = l > 0; sun.castShadow = on; const sz = l === 2 ? 2048 : 1024; if(sun.shadow.mapSize.x !== sz){ sun.shadow.mapSize.set(sz, sz); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } } resize(); }
-let slowT = 0, okT = 0, avg = 16;
-function autoQ(dt){ if(quality !== 'auto') return; const ms = dt*1000; if(ms > 100) return; avg += (ms - avg)*.05; if(avg > 21.5) slowT += dt; else slowT = Math.max(0, slowT - dt*.5); if(slowT > 2.2 && lvlQ > 0){ slowT = 0; avg = 16; applyQ(lvlQ - 1); } }
+// Qualité automatique : on baisse d'un cran si ça rame, puis on vérifie que ça a servi.
+// Si l'image n'est pas plus fluide, c'est l'appareil qui se limite (économie d'énergie, écran à 30 images/s) : on remet la belle qualité.
+let slowT = 0, avg = 16, lastF = 0, essai = null, fige = false;
+function autoQ(){
+  const now = performance.now(), ms = now - lastF; lastF = now; if(quality !== 'auto' || ms > 500 || ms <= 0) return;
+  avg += (ms - avg)*.05;
+  if(essai){ essai.t += ms; if(essai.t < 3000) return;
+    if(avg < essai.avant*.86) essai = null;                            // ça a servi : on garde
+    else if(lvlQ > 0){ essai.t = 0; applyQ(lvlQ - 1); }                 // pas encore : un cran de plus avant de juger
+    else { if(avg < 48) applyQ(essai.de); fige = true; essai = null; }  // inutile : retour à la qualité de départ
+    return; }
+  if(fige) return;
+  slowT = avg > 21.5 ? slowT + ms : Math.max(0, slowT - ms*.5);
+  if(slowT > 2200 && lvlQ > 0){ slowT = 0; essai = { de:lvlQ, avant:avg, t:0 }; applyQ(lvlQ - 1); }
+}
 
 // ---------- dessin d'une image ----------
 const camS = { x:0, y:6, z:3, px:0, py:1, pz:-26, fov:0, roll:0 };
@@ -288,7 +301,7 @@ function lights(x, z, w, y, front, brake){                              // halos
   for(const s of [-1, 1]){ glow.put(x + s*w, y, z + .06, (front ? 1.9 : 1.15)*(.7 + .5*k), 0, _c.setRGB(c[0]*k, c[1]*k, c[2]*k)); if(T.wet && lvlQ > 0) streaksOnRoad.put(x + s*w, .05, z + 2.4, .8, 0, _c.setRGB(c[0]*k*.5*T.wet, c[1]*k*.5*T.wet, c[2]*k*.5*T.wet), 0, 0, 1, 6.5); }
 }
 export function draw(dt){
-  if(!R3) return; time += dt; autoQ(dt);
+  if(!R3) return; time += dt; autoQ();
   const p = S.player, pos = S.pos || 0, P = PPOS(), playing = S.mode === 'play', garage = view.mode === 'garage';
   // courbe de la route
   const sp = pos + ZP; uBA.x = sp*F1 % (Math.PI*2); uBA.y = (sp*F2 + 1.3) % (Math.PI*2); uBA.z = sp*F3 % (Math.PI*2); uBA.w = Math.min(9, 1.5 + (uG.uHill.value)*5.5); uBC.x = Math.cos(uBA.x); uBC.y = Math.cos(uBA.y); uBC.z = Math.cos(uBA.z);
