@@ -98,3 +98,5 @@ export function tick(S, dt, car, rainy){
   if(play && car === 'cuistax'){ bellT -= dt; if(bellT <= 0){ bellT = 5 + Math.random()*7; sfx('bell'); } }
 }
 on('sfx', sfx); on('boss', w => { sfx(w === 'start' ? 'bossroar' : 'boom'); }); on('dying', () => { sfx('crash', 1); });
+
+export const etat = () => ctx ? { ctx:ctx.state, musiques:Object.keys(buf), en_cours:cur && cur.n } : null;

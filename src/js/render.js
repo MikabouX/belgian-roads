@@ -334,7 +334,7 @@ function camera(dt, garage, v){
   const boost = S.mode === 'play' ? [0, 2.5, 9][S.gear] + (S.fly > 0 ? 9 : 0) - 6*Math.min(1, S.drag || 0) : 2.5; camS.fov += (boost - camS.fov)*Math.min(1, dt*3);
   const hf = (port ? 58 : 0) + (port ? camS.fov : 0); let vf = port ? THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(hf/2))/(W/H))) : 52 + camS.fov*.8; vf = Math.min(vf, 104);
   cam.fov = vf; cam.position.set(camS.x + (sh ? rand(-1, 1)*sh*.45 : 0), camS.y + (sh ? rand(-1, 1)*sh*.4 : 0) + (v > 30 ? Math.sin(time*31)*.012 : 0), camS.z);
-  _q.setFromEuler(_e.set(port ? -.262 - fl*.05 : -.17 - fl*.06, 0, camS.roll)); cam.quaternion.copy(_q); cam.setViewOffset(W, H, title && !port ? W*.17 : 0, port ? -H*.04 : 0, W, H); cam.updateProjectionMatrix();
+  _q.setFromEuler(_e.set(port ? -.262 - fl*.05 : -.17 - fl*.06, 0, camS.roll)); cam.quaternion.copy(_q); cam.setViewOffset(W, H, (title || view.banner) && !port ? -W*(view.banner ? .19 : -.17) : 0, port ? -H*.04 : 0, W, H); cam.updateProjectionMatrix();
 }
 // ---------- écran de pause : le gars de l'aire d'autoroute ----------
 let aireT = 0; const _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), AX = 15.4, AZ = -14;

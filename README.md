@@ -1,21 +1,25 @@
 # Belgian Roads
 
-Jeu d'arcade sur les autoroutes belges : traverse la Belgique jusqu'à la frontière en évitant les nids-de-poule, les travaux, les bouchons et les radars, et laisse passer les ambulances.
+Le jeu de voiture 100 % belge : traverse le pays en évitant les nids-de-poule, les travaux éternels, les bouchons et les dikkeneks.
 
-**Jouer :** https://mikaboux.github.io/belgian-roads/ (sur Android : Chrome → ⋮ → « Ajouter à l'écran d'accueil »)
+**Jouer :** https://mikaboux.github.io/belgian-roads/ · ancienne version 1.2 : https://mikaboux.github.io/belgian-roads/v1/
+
+Gratuit, sans publicité, sans compte, jouable hors ligne. En français, néerlandais et anglais.
 
 ## Commandes
-- Glisser ← → (ou toucher un côté) : changer de bande
-- Glisser ↑ ↓ : vitesse 1, 2 ou 3
-- Barre de compétences : cornets de frites (3 = tempête qui balaie l'écran) et Roadstar (propulseurs)
-- Clavier : ← → ↑ ↓, Espace = Roadstar, F = cornets, P = pause
+| Geste | Clavier | Action |
+|---|---|---|
+| Glisser ← → ou toucher un côté | ← → | Changer de bande |
+| Glisser ↑ ↓ | ↑ ↓ | Trois vitesses |
+| Bouton frites (à 3 cornets) | Espace | Tempête de frites |
+| Bouton fusée | Entrée ou F | Voler au-dessus du trafic |
+| Pause | Échap ou P | Aire de repos |
 
 ## Le dépôt
-- `index.html` : tout le jeu (HTML, CSS, JavaScript, rendu 3D en canvas 2D), sans dépendance.
-- `manifest.webmanifest`, `icon-192.png`, `icon-512.png` : installation sur l'écran d'accueil.
-- `.github/workflows/pages.yml` : publie le site à chaque push sur `main`.
-- `PROCHAINE-VERSION.md` : pistes ; `docs/HISTORIQUE-VERSIONS.md` : versions passées ; `CLAUDEKEY.md` : fiche de reprise pour Claude.
+- `src/` : le jeu (code, textes dans `src/js/lang/`, styles). `www/` : le résultat publié, fabriqué par `npm run build`.
+- `android/` : l'appli Android, qui affiche `www/`.
+- `boutique/` : fiche, icône, bannière et captures du Play Store.
+- `tools/` : fabrication des images, des musiques, et tests.
+- `docs/HISTORIQUE-VERSIONS.md`, `PROCHAINE-VERSION.md`, `CLAUDEKEY.md` (fiche de reprise pour Claude).
 
-Avant les Pays-Bas, le boss final « le Chantier Éternel » t'attend. Chaque frontière franchie ouvre un niveau bonus (péages de France, Autobahn à 300 km/h, plein au Luxembourg, piste cyclable hollandaise).
-
-Les pubs et l'achat « sans pub » sont simulés.
+Éléments d'autres auteurs : `www/licences.txt`. Confidentialité : `www/confidentialite.html`.

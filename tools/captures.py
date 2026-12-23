@@ -1,0 +1,40 @@
+# Captures d'écran et bannière du Play Store, en trois langues.  Usage : python3 tools/captures.py [fr nl en]   (après npm run build)
+import asyncio, io, os, sys, threading, http.server, functools, socketserver
+from playwright.async_api import async_playwright
+from PIL import Image, ImageDraw, ImageFont
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); W = os.path.join(R, 'www'); BT = os.path.join(R, 'boutique')
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(H, directory=W)); threading.Thread(target=srv.serve_forever, daemon=True).start(); URL = f'http://127.0.0.1:{srv.server_address[1]}/#dev'
+T = { 'fr':['Survis aux autoroutes belges', 'Attention à la poule', 'Tempête de frites !', 'Le Chantier Éternel t’attend', 'Un garage bien de chez nous', 'La pause sur l’aire', 'Tout le folklore du pays'], 'nl':['Overleef de Belgische snelwegen', 'Let op voor de kip', 'Frietstorm!', 'De Eeuwige Werf wacht op je', 'Een garage van bij ons', 'Pauze op de parking', 'Folklore uit het hele land'], 'en':['Survive the Belgian motorways', 'Mind the hen', 'Fries storm!', 'The Eternal Roadworks await', 'A very Belgian garage', 'A break at the rest area', 'Folklore from all over Belgium'] }
+JS = """async () => { const st = document.createElement("style"); st.textContent = ".panel,.card,.bubble{animation:none!important}"; document.head.append(st); await __br.UI.preload(); window.requestAnimationFrame = () => 0; const { G, S, R, UI, store } = __br, D = store.D; D.tut = true; D.cubs = 1240; D.folk = ['gilles', 'dragon', 'giants', 'manneken', 'brabo', 'tchantches', 'moussis']; for(let i = 0; i < 6; i++) D.stars['0-' + i] = [1, 1, i % 2]; R.setQuality('high');
+ window.go = (lv, until, o = {}) => { D.car = o.car || 'titine'; D.paint = o.paint || {}; UI.dev.goStage(lv, 0); document.getElementById('intro').className = ''; S.fogNext = 1e9; S.radioNext = 1e9; for(let t = 0, k = 0; t < 900; t += .04){ if(S.mode !== 'play'){ if(++k > 12) break; UI.dev.goStage(lv, 0); document.getElementById('intro').className = ''; S.fogNext = S.radioNext = 1e9; t = 0; } S.player.inv = 5; S.lives = 3; if(o.each) o.each(S, t); G.frame(.04); if(until(S, t)) break; } S.player.inv = 0; S.shake = 0; S.flash = 0; S.score = o.score || 12480; S.mult = o.mult || 4; S.st.cub = o.cub || 87; if(o.after) o.after(S); document.getElementById('msgs').innerHTML = ''; document.getElementById('pops').innerHTML = ''; document.getElementById('toast').className = ''; document.getElementById('radio').className = ''; G.emit('skills'); G.emit('lives'); for(let i = 0; i < 12; i++){ if(o.move) G.frame(.016); R.draw(.03); } for(let i = 0; i < 30; i++) UI.hudShot(.03); R.draw(.016); }; }"""
+S = ["""() => { const { R } = __br; go(0, (S, t) => t > 8 && S.bridges.some(b => b.folk && b.s - S.pos > 34 && b.s - S.pos < 50) && !S.bridges.some(b => b.kind !== 'bridge' && b.s - S.pos < 90), { score:2380, cub:46, mult:3, after(S){ S.cornets = 2; S.roadstars = 1; S.amb = { lane:1, x:-1.75, s:S.pos - 14, w:2.2, l:6, warn:.25, passed:false }; R.dbg.parts.length = 0; } }); }""",
+ """() => { const { G, S, R } = __br; go(1, (S, t) => t > 9 && !S.objs.some(o => o.type === 'truck' && o.s - S.pos < 30), { score:6240, cub:71, mult:1, after(S){ S.cornets = 1; S.lives = 2; S.objs = S.objs.filter(o => Math.abs(o.s - S.pos - 14) > 14); S.objs.push({ type:'hole', lane:2, x:1.75, s:S.pos + 9.4, w:2.3, l:2.2, spd:0, hit:false, seed:1 }); G.emit('hen', 1.75, 11); for(let i = 0; i < 17; i++) R.draw(.03); G.emit('msg', 'crash.hole', 'bad'); } }); }""",
+ """() => { const { G, S, R } = __br; go(3, (S, t) => t > 8 && S.objs.filter(o => o.type === 'car' && o.s - S.pos > 14 && o.s - S.pos < 60).length > 7, { score:18960, cub:122, mult:5, after(S){ S.cornets = 3; G.useCornets(); S.flash = 0; S.cornets = 2; S.roadstars = 1; for(let i = 0; i < 16; i++){ G.frame(.016); R.draw(.016); } S.shake = 0; } }); }""",
+ """() => { go(5, (S, t) => S.boss && S.boss.st === 'fight' && S.boss.t > 6 && S.objs.some(o => o.type === 'finchantier' && o.s - S.pos > 13 && o.s - S.pos < 24), { score:41250, cub:168, mult:5, each(S){ if(!S.boss && S.dist < 4310) S.dist = 4310; if(S.boss) S.boss.hp = 6; }, after(S){ __br.R.dbg.parts.length = 0; S.cornets = 3; S.roadstars = 1; } }); document.getElementById('bossH').className = ''; }""",
+ """() => { const { UI, R, store } = __br; store.D.cars = ['titine', 'camion']; store.D.car = 'camion'; UI.dev.A.garage(); R.view.orbit = .62; for(let i = 0; i < 8; i++) R.draw(.016); }""",
+ """() => { const { UI, R } = __br; go(1, (S, t) => t > 6); UI.brP(); for(let i = 0; i < 36; i++) R.draw(.05); }""",
+ """() => { __br.UI.dev.A.album(); }"""]
+async def main():
+    langs = [l for l in sys.argv[1:] if l in T] or list(T); F = lambda s: ImageFont.truetype(os.path.join('/tmp', 'overpass.ttf'), s)
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        for l in langs:
+            os.makedirs(os.path.join(BT, l), exist_ok=True); cx = await b.new_context(viewport={'width':440, 'height':691}, device_scale_factor=2.4, locale={'fr':'fr-BE', 'nl':'nl-BE', 'en':'en-GB'}[l]); pg = await cx.new_page(); pg.on('pageerror', lambda e: print('ERREUR', str(e)[:300])); await pg.goto(URL); await pg.wait_for_function("document.body.classList.contains('ready')"); await pg.wait_for_timeout(500); await pg.evaluate(JS)
+            for i, js in enumerate(S):
+                await pg.evaluate(js); await pg.wait_for_timeout(900); im = Image.open(io.BytesIO(await pg.screenshot())).convert('RGB')
+                O = Image.new('RGB', (1080, 1920), '#0b53b0'); d = ImageDraw.Draw(O); d.rounded_rectangle((22, 22, 1057, 262), 34, outline='#ffffff', width=9); t = T[l][i]; s = 88
+                while True:
+                    f = F(s); w = d.textlength(t, font=f)
+                    if w <= 930 or s <= 60: break
+                    s -= 2
+                lines = [t]
+                if w > 930: ws = t.split(); k = min(range(1, len(ws)), key=lambda k: abs(d.textlength(' '.join(ws[:k]), font=f) - d.textlength(' '.join(ws[k:]), font=f))); lines = [' '.join(ws[:k]), ' '.join(ws[k:])]
+                for q, tx in enumerate(lines): d.text((540, 146 + (q - (len(lines) - 1)/2)*(s*1.08)), tx, font=f, fill='#ffffff', anchor='mm')
+                y0 = 292; h = 1920 - y0; im = im.resize((1036, int(im.height*1036/im.width)), Image.LANCZOS); m = Image.new('L', im.size); ImageDraw.Draw(m).rounded_rectangle((0, 0, im.width - 1, im.height + 60), 38, fill=255); O.paste(im, (22, y0), m); O.save(os.path.join(BT, l, f'capture-{i + 1}.png'))
+            await cx.close(); print(l, 'ok')
+        # bannière 1024 x 500 (identique pour les trois langues)
+        pg = await b.new_page(viewport={'width':1024, 'height':500}); await pg.goto(URL); await pg.wait_for_function("document.body.classList.contains('ready')"); await pg.wait_for_timeout(400); await pg.evaluate(JS)
+        await pg.evaluate("""() => { const { R } = __br; go(1, (S, t) => S.bridges.some(b => b.folk === 'gilles' && b.s - S.pos > 24 && b.s - S.pos < 34), { paint:{ titine:1 }, after(S){ R.dbg.parts.length = 0; S.objs = S.objs.filter(o => o.type === 'cub' || o.s - S.pos > 34); S.objs.push({ type:'frite', lane:1, x:-1.75, s:S.pos + 17, w:2, l:2, spd:0, bonus:true, seed:0 }); } }); document.getElementById('hud').hidden = true; const s = document.createElement('div'); s.innerHTML = '<div class="sign" style="position:fixed;left:44px;top:92px;width:400px;padding:26px 30px 20px;border-radius:22px;z-index:9"><span class="plate" style="font-size:27px;border-width:4px">E40</span><h1 style="font-size:92px;margin-top:8px">Belgian<br>Roads</h1></div>'; document.body.append(s); R.view.banner = 1; for(let i = 0; i < 10; i++) R.draw(.016); }"""); await pg.wait_for_timeout(300); Image.open(io.BytesIO(await pg.screenshot())).convert('RGB').save(os.path.join(BT, 'banniere-1024x500.png')); await b.close()
+asyncio.run(main())

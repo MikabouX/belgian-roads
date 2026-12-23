@@ -1,42 +1,43 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 09/12/2026 (v1.2 « Boss »). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 23/12/2026 (v2.0). Projet de Michaël (tutoiement, français).
 
 ## Quoi
-Jeu d'arcade web « Belgian Roads » : une voiture (2CV bleue) traverse la Belgique jusqu'à une frontière (France, Allemagne, Luxembourg, Pays-Bas). 4 bandes : 3 voies + bande d'arrêt d'urgence (BAU). Obstacles : nids-de-poule (une poule grimaçante jaillit avec des plumes), travaux, accidents, voitures en panne, camions, bouchons, ambulances qui arrivent par derrière, radars. Bonus : cornets de frites (bouclier auto ; 3 cornets = tempête qui balaie l'écran), gaufres (points), Roadstar (propulseurs, la voiture vole). 3 vitesses, plus vite = plus de points, flash radar en vitesse 3 (avertisseur avant). Folklore belge sur les ponts. 6 étapes en boucle avec difficulté croissante (≈ 1 min 30 à 3 min chacune, en trois temps : départ calme, milieu chargé, sprint final ; 2 points de passage). Une nouveauté débloquée par étape (`UNLOCK`), tout est débloqué au tour 2. Obstacles ajoutés en v1.1 : chauffards (doublent à gauche/droite, queue de poisson), pépé à 60, tracteur sur la BAU, caravane qui zigzague, camion qui sème des choux, convoi exceptionnel (2 bandes), brouillard/verglas/sanglier en Ardenne. Bonus ajoutés : pralines (invincible 5 s), speculoos (ralenti 4,5 s), pistolet (+1 vie, max 5), mayo-aimant (8 s). Après chaque frontière : un niveau bonus d'environ 40 s sans perte de vie (`BONUS` : fr péages, de Autobahn 300 km/h, lux jerrycans, nl piste cyclable). Boss final « le Chantier Éternel » à 80 % de la dernière étape de chaque tour (`startBoss`, `updateBoss`, `bossDrop`, `bossHit`, `drawBoss`) : pendant le combat la distance est gelée (`S.bossDist`) et rien d'autre n'apparaît ; il couvre deux bandes (`BOSS_X`), lâche des objets qui roulent à 66 % de ta vitesse (`drop:true`), recule (états arrive → fight → warn → charge → back → dead) ; il perd 1 PV par panneau « Fin de chantier » ramassé, 3 par tempête de frites. Écran de pause : canvas `aireCv` dessiné par `drawAire` (le gars de `guyScene`, canette rouge et blanche sans marque) ; même gars au bord de la route (déco `aire`, rare).
+Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, un boss (le Chantier Éternel, à 80 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 20 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
 
 ## Où
-- Dépôt GitHub public : MikabouX/belgian-roads, branche `main` (seule branche utile).
-- Site : https://mikaboux.github.io/belgian-roads/ — publié par GitHub Actions (`.github/workflows/pages.yml`) à chaque push sur `main` (source Pages = GitHub Actions).
-- Ancien prototype v0.3 (vue de dessus) : artifact claude.ai KA8xGbqfoYvZVdW5MWo3JJ (archive, ne plus faire évoluer).
-- Mac mini : dossier daté `~/Claude/20261126 Belgian Roads` (lisez-moi Word, copie figée du code).
+- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (dossier `www/`, publié à chaque push sur `main`). Ancienne v1.2 : `/v1/`.
+- Mac mini : code dans `~/Claude/GitHub/belgian-roads`, compilation par « Menu Claude.command » (script `~/Claude/Outils/compiler-belgian.sh`).
 
-## Code
-Un seul fichier `index.html` (~1750 lignes), aucune bibliothèque. Police Overpass (Google Fonts).
-- Constantes en tête du script : `LANE_X` (bandes, en mètres), `GEAR_SPEED`/`GEAR_SCORE`, `SKY` (6 ciels), `THEMES` (herbe, champs, décor par étape + 4 thèmes bonus `bfr`/`bde`/`blux`/`bnl`), `LEVELS` (route, villes, longueur `len`, points de passage `mid`, bouchons/travaux, folklore, thème, `bonus`), `BONUS` (niveaux bonus), `UNLOCK` et `NEWS` (nouveautés par étape), `RADIO`, `VMS`/`VMS_TH`, `END_TXT` (textes), `FOLK_NAME`.
-- Monde en mètres : x latéral, y hauteur, s position le long de la route ; caméra derrière la voiture, projection perspective maison (`FOC`, `ZP`, `ZFAR`).
-- Logique : `startLevel`, `startBonus`, `resetRun`, `spawnRow` (tirage pondéré, trois temps), `spawnBonusRow`, `stepWorld` (IA des voitures ; les objets `free:true` bougent dans `update`), `update`, `checkpoint`, `crash` (en bonus : perte d'objets, pas de vie), `move`/`shift`, `useCornets`, `useRoadstar`, `levelDone`, `bonusDone`. Bonus temporaires `S.star`, `S.slow`, `S.mayo` décomptés en temps réel dans `frame`.
-- Rendu : `drawSky`, `drawGround` (route rouge en bonus nl), `drawVms` (panneaux à messages), `drawToll` (péage), `drawTracteur`/`drawCaravan`/`drawConvoi`/`drawIce`, sprites `fBoar`/`fChou`/`fVelo`/`fPraline`/`fBretzel`…, `drawCar`/`drawTruck`/`drawAmb`/`drawPlayer`, fonctions `f…` (sprites low-poly), `collect` + `DL` (liste d'affichage triée du plus loin au plus près), `drawHen`, `drawWeather`, `draw`.
-- Interface : écrans HTML `ovTitle`, `ovHelp`, `ovPause`, `ovLevel`, `ovOver`, `ovAd`, `ovShop` ; HUD en DOM (`drawHUD`).
-- Stockage local (localStorage, protégé par try/catch) : `br_best` (record), `br_adfree`, `br_snd`, `br_vib`.
-- Pub simulée : écran `ovAd` toutes les 3 étapes (`S.sinceAd`) et « Continuer (pub) » après game over ; achat sans pub simulé (`btnBuy`, réversible pour tester).
+## Code (`src/js/`)
+| Fichier | Rôle |
+|---|---|
+| `data.js` | Tous les réglages : bandes, ciels, paysages, étapes, objectifs, bonus, véhicules, prix |
+| `game.js` | Règles pures, sans image ni son. État `S`. Envoie des événements (`emit`) : sfx, msg, pop, burst, mode, theme, boss, folk, word, radio, vib… |
+| `models.js` | Modèles 3D fabriqués par code (`Builder`). 4e canal de couleur = matière : PAINT (teintée par la couleur de l'objet), GLASS, GLOW (lumineux), METAL, MATTE |
+| `scenery.js` | Ciels et silhouettes de villes (canvas), panneaux, ponts, tunnel, péage |
+| `render.js` | three.js : route courbée dans le shader (`bendW`), sol, lumières, particules, caméra, qualité automatique, vues `game`, `garage`, `aire` ; `thumb()` pour les vignettes |
+| `audio.js` | Musiques (`www/audio`, boucles parfaites via `loopStart` à 0,3 s) et bruitages fabriqués en direct |
+| `ui.js` | Écrans, compteurs, messages, gestes, touche retour (`brBack`), encoche (`brInsets`) |
+| `store.js` | Sauvegarde sur l'appareil, clé `br2` |
+| `lang/` | Textes fr, nl, en : mêmes clés dans les trois fichiers |
 
-## Compiler / publier
-Rien à compiler. Modifier `index.html`, tester en local (Playwright : `chromium.launch()`, ouvrir le fichier, cliquer `#btnPlay`), commit puis push sur `main` → en ligne en ~30 s (onglet Actions du dépôt).
-- Mise au point : `index.html#lv=3` expose `window.__br` (S, startLevel, startBonus, update, draw…) ; `#bonus` aussi. Pour simuler vite : `S.loop = 1` (tout débloqué), puis appeler `__br.update(.05)` en boucle. Attention : `update` ne fait pas vieillir les textes (c'est `updateFx`).
+Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.pos), le joueur est à z = -10 (`ZP`).
+
+## Fabriquer et tester
+- `npm install` puis `npm run build` (esbuild) → `www/`. three est bloqué en 0.186.
+- `node tools/simule.mjs 8 1` : un pilote joue toutes les étapes sans affichage (2e nombre = adresse, 0,35 = joueur moyen).
+- Dans la page : `#dev` expose `window.__br` ; `#dev-stop` ne démarre pas la boucle (vignettes).
+- `python3 tools/icones.py` (vignettes), `tools/icones-appli.py` (icônes), `tools/captures.py` (images du Store ; il faut `/tmp/overpass.ttf`, la police en graisse 850), `tools/musique.py` (musiques, depuis les partitions du Prisme).
+
+## Android (`android/`)
+Une WebView plein écran, sans permission internet (WebViewAssetLoader), vibrations par le pont `BRNative`. `com.mikaboux.belgianroads`, minSdk 24, targetSdk 36. GitHub Actions compile et essaie l'appli sur un téléphone virtuel à chaque push ; ces APK-là sont signés avec une clé d'essai. La version Google Play se compile sur le Mac avec la clé d'envoi de Michaël (la même que Time2Relax et Broke to Goat). Jamais de clé ni de mot de passe dans le dépôt.
 
 ## Pièges vécus
-- GitHub Pages activé en « GitHub Actions » sans workflow = 404 : d'où `pages.yml`.
-- Depuis Claude : impossible de créer un dépôt, d'activer Pages par API, de supprimer une branche ou de pousser un tag (403 proxy) → le demander à Michaël.
-- L'adresse github.io n'est pas joignable depuis le shell cloud : vérifier le site via le navigateur intégré de Michaël.
-- Les vibrations ne marchent que sur Android (pas dans un artifact ni sur iPhone).
-- Pas de vraies marques ni de vraies personnes (Delhaize, Tesla, Elon Musk…) : noms inventés (« Roadstar », « Gaufres & Co »).
+- Le shell cloud ne peut pas joindre dl.google.com (pas d'Android ici), github.io, ni télécharger les artefacts d'Actions ou les fichiers d'ElevenLabs.
+- Impossible depuis Claude : créer un dépôt, activer Pages, supprimer une branche, pousser un tag → le demander à Michaël.
+- Couleur d'un modèle : une partie PAINT non blanche est multipliée par la couleur de l'objet ; utiliser METAL pour du brillant non teinté.
+- Croix rouge interdite sur l'ambulance (emblème protégé) : elle porte « 112 ».
 
 ## Règles de Michaël
-- Il rassemble ses remarques ; **aucune modification avant son GO**.
-- Expliquer simplement (bases légères en programmation, veut comprendre).
-- Fin de projet = rituel « Ave Maria ».
-- Avant toute publication sur un store : checklist conformité (RGPD, mentions, politique de confidentialité).
-
-## Pistes
-Voir `PROCHAINE-VERSION.md`.
+Il rassemble ses remarques, aucune modification avant son GO. Expliquer simplement. Fin de projet = « Ave Maria ». Avant un store : sa liste de conformité.

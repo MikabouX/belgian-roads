@@ -111,7 +111,7 @@ function resume(){ R.view.mode = 'game'; show('', ''); $('screen').hidden = true
 
 function learn(i){ const w = D().words; if(i === undefined){ const f = [...Array(WORDS).keys()].filter(k => !w.includes(k)); if(!f.length) return; i = pick(f); } if(w.includes(i)) return; w.push(i); newWords.push(i); store.save(); }
 function count(el, to, d = 700){ if(!el) return; const t0 = performance.now(); (function k(){ const f = clamp((performance.now() - t0)/d, 0, 1); el.textContent = num(to*(1 - (1 - f)**3)); if(f < 1 && el.isConnected) requestAnimationFrame(k); })(); }
-const extras = () => newFolk.map(id => `<div class="gift">${im('folk_' + id)}<span><small>${L.ui.newFolk}</small><b>${L.folk[id].n}</b></span></div>`).join('') + newWords.map(i => `<div class="gift word"><span><small>${L.ui.newWord}</small><b>${L.words[i][0]}</b>${L.words[i][1]}</span></div>`).join('');
+const extras = () => newFolk.slice(-2).map(id => `<div class="gift">${im('folk_' + id)}<span><small>${L.ui.newFolk}</small><b>${L.folk[id].n}</b></span></div>`).join('') + newWords.slice(-1).map(i => `<div class="gift word"><span><small>${L.ui.newWord}</small><b>${L.words[i][0]}</b>${L.words[i][1]}</span></div>`).join('');
 function levelDone(){
   const { level, tour:tu } = last, lv = LEVELS[level], o = objectives(level, tu), got = [1, objMet(o[0]) ? 1 : 0, objMet(o[1]) ? 1 : 0], old = store.starsOf(level, tu), k = store.starKey(level, tu); let bonus = 0;
   got.forEach((g, i) => { if(g && !old[i]) bonus += tu ? 80 : 50; }); D().stars[k] = got.map((g, i) => g || old[i] ? 1 : 0); learn(); const won = runCubs + bonus; D().cubs += won; const sc = Math.round(S.score), rec = sc > (D().score[k] || 0) && (D().score[k] || 0) > 0; D().score[k] = Math.max(sc, D().score[k] || 0); D().best = Math.max(D().best, sc); store.save();
@@ -145,12 +145,13 @@ function hud(){
   if(S.bau > .8) cls('bau', 'on', true); else cls('bau', 'on', false); sty('bau', '--p', Math.round(clamp(S.bau/3.4, 0, 1)*100) + '%');
 }
 // rétroviseur : ce qui arrive par derrière
+export const preload = () => Promise.all(['mir_ambulance', 'mir_speeder', 'cub', 'frite', 'roadstar', 'praline', 'speculoos', 'mayo'].map(n => img(n).decode().catch(() => {})));
 const mc = () => $('mirror').getContext('2d'); let mirA = 0, imgs = {}; const img = n => imgs[n] || (imgs[n] = Object.assign(new Image(), { src:'img/' + n + '.webp' }));
 function mirror(dt){
   const a = S.amb && (S.amb.warn > 0 || S.amb.s < PPOS() - 1) ? S.amb : null, sp = !a && S.objs.find(o => o.type === 'speeder' && !o.dead && (o.warn > 0 || o.s < PPOS() - 1)), on = S.mode === 'play' && !!(a || sp); mirA += ((on ? 1 : 0) - mirA)*Math.min(1, dt*9); const el = $('mirror'); el.style.opacity = mirA; el.style.transform = `translateX(-50%) translateY(${(1 - mirA)*-34}px)`; if(!on) return;
   const g = mc(), W = 300, H = 96, t = performance.now()/1000; g.save(); g.clearRect(0, 0, W, H); const sk = g.createLinearGradient(0, 0, 0, H*.45), T = R.skyColors(); sk.addColorStop(0, T[1]); sk.addColorStop(1, T[3]); g.fillStyle = sk; g.fillRect(0, 0, W, H*.45); g.fillStyle = R.grass(); g.fillRect(0, H*.42, W, H); g.fillStyle = '#4a4e57'; g.beginPath(); g.moveTo(W*.44, H*.42); g.lineTo(W*.56, H*.42); g.lineTo(W*1.12, H); g.lineTo(-W*.12, H); g.fill();
   g.strokeStyle = '#e9e7de'; g.lineWidth = 3; g.setLineDash([9, 12]); g.lineDashOffset = -t*150; for(const x of [.36, .64]){ g.beginPath(); g.moveTo(W*(.5 + (x - .5)*.24), H*.44); g.lineTo(W*(.5 + (x - .5)*1.6), H); g.stroke(); }
-  const w = a ? (a.warn > 0 ? a.warn/2 : 0) : (sp.warn > 0 ? sp.warn/1.4 : 0), k = 1 - clamp(w, 0, 1), s = 22 + k*k*78, dx = a ? (a.x - S.player.x) : 0, x = W/2 - dx*(8 + k*16), y = H*.46 + k*H*.36; const im2 = img(a ? 'mir_ambulance' : 'mir_speeder'); if(im2.complete && im2.naturalWidth) g.drawImage(im2, x - s*.75, y - s*.95, s*1.5, s*1.5);
+  const w = a ? (a.warn > 0 ? a.warn/2 : 0) : (sp.warn > 0 ? sp.warn/1.4 : 0), k = 1 - clamp(w, 0, 1), s = 22 + k*k*78, dx = a ? (a.x - S.player.x) : 0, x = W/2 - dx*(5 + k*9), y = H*.46 + k*H*.36; const im2 = img(a ? 'mir_ambulance' : 'mir_speeder'); if(im2.complete && im2.naturalWidth) g.drawImage(im2, x - s*.75, y - s*.95, s*1.5, s*1.5);
   if(a){ const b = Math.floor(t*8) % 2; for(const q of [-1, 1]){ const gr = g.createRadialGradient(x + q*s*.3, y - s*.5, 0, x + q*s*.3, y - s*.5, s*.6); gr.addColorStop(0, (q > 0) === !!b ? 'rgba(90,150,255,.95)' : 'rgba(90,150,255,.15)'); gr.addColorStop(1, 'rgba(90,150,255,0)'); g.fillStyle = gr; g.fillRect(x - s*2, y - s*1.5, s*4, s*2); } } else if(Math.floor(t*9) % 2){ for(const q of [-1, 1]){ const gr = g.createRadialGradient(x + q*s*.32, y - s*.1, 0, x + q*s*.32, y - s*.1, s*.4); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(1, 'rgba(255,255,230,0)'); g.fillStyle = gr; g.fillRect(x - s, y - s, s*2, s*2); } } g.restore();
 }
 
@@ -218,6 +219,7 @@ export function step(dt){
   audio.tick(S, dt, D().car, S.sky === 'pluie'); if(!menuOpaque) R.draw(dt);
 }
 export function start(){
-  store.load(); const nav = (navigator.language || 'fr').slice(0, 2).toLowerCase(); setLang(D().lang || (LANGS[nav] ? nav : 'fr')); R.setSignText(signText); R.view.calm = D().calm; audio.setVolumes(D().music, D().sound); applyCar(); R.setQuality(D().quality); tour = nextStage().tour; title(); addEventListener('resize', R.resize); document.addEventListener('pointerdown', audio.unlock, { once:false, passive:true }); prev = performance.now(); requestAnimationFrame(loop); document.body.classList.add('ready');
+  store.load(); const nav = (navigator.language || 'fr').slice(0, 2).toLowerCase(); setLang(D().lang || (LANGS[nav] ? nav : 'fr')); R.setSignText(signText); R.view.calm = D().calm; audio.setVolumes(D().music, D().sound); applyCar(); R.setQuality(D().quality); tour = nextStage().tour; title(); addEventListener('resize', R.resize); document.addEventListener('pointerdown', audio.unlock, { once:false, passive:true }); prev = performance.now(); requestAnimationFrame(loop); document.body.classList.add('ready'); setTimeout(preload, 600);
 }
+export const hudShot = dt => { hud(); mirror(dt); }, brP = pause;
 export const dev = { A, goStage, goEndless, goBonus, show, levelDone, over, bonusDone, get last(){ return last; }, set last(v){ last = v; }, get screen(){ return screen; }, set tour(v){ tour = v; } };
