@@ -14,6 +14,8 @@ def attendre(motif, delai=70):
     while time.time() < f:
         try: vu = lire()
         except Exception as e: vu = [(str(e)[:80], 0, 0, 0)]
+        w = [v for v in vu if v[0] == 'Wait']                         # un programme du téléphone virtuel (pas le jeu) est lent : on patiente
+        if w and not any('Belgian' in v[0] for v in vu): print('  (', vu[0][0][:50], ')'); toucher(w[0]); continue
         k = [v for v in vu if re.search(motif, v[0])]
         if k: print('  vu :', k[0][0][:60]); return k[0]
         time.sleep(2)
