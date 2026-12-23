@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Belgian Roads</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Le jeu de voiture 100 % belge : nids-de-poule, travaux éternels, frites et folklore.">
+<meta name="theme-color" content="#11151d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preload" href="fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="pad" aria-hidden="true"></div>
+<div id="pops" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div class="h-top">
+    <button class="round" id="bP" aria-label="Pause"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button>
+    <div id="prog"><i></i><span id="ticks"><b></b><b></b></span><em id="dest"></em></div>
+    <div id="lives"></div>
+  </div>
+  <div class="h-sub">
+    <div class="sc"><b id="score">0</b><span id="multB"><b id="mult">×1</b></span></div>
+    <span class="cubs"><img id="hudItem" src="img/cub.webp" alt=""><b id="nCub">0</b></span>
+  </div>
+  <canvas id="mirror" width="300" height="96" aria-hidden="true"></canvas>
+  <div id="boss" hidden><b id="bossN"></b><div><i></i></div><span id="bossH"></span></div>
+  <div id="radio"><svg class="ic" viewBox="0 0 24 24"><path d="m17.500 2 .8 1.900L10 7h10v13H4V8.300L17.500 2zM8 11a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm6 1v2h4v-2zm0 4v2h4v-2z"/></svg><p><b></b><span></span></p></div>
+  <div id="intro"></div>
+  <div id="msgs" aria-live="polite"></div>
+  <div id="tut"></div>
+  <div id="bau"><i></i></div>
+  <div class="h-bot">
+    <div id="gear"><span class="chev"><i></i><i></i><i></i></span><b id="speed">0</b><small>km/h</small><em id="gname"></em></div>
+    <div id="btns" hidden><button id="bL" aria-label="←"><svg class="ic" viewBox="0 0 24 24"><path d="M15.500 3.500 7 12l8.500 8.500 2-2L11 12l6.500-6.500z"/></svg></button><span><button id="bU" aria-label="+"><svg class="ic" viewBox="0 0 24 24"><path d="M3.500 15.500 12 7l8.500 8.500-2 2L12 11l-6.500 6.500z"/></svg></button><button id="bD" aria-label="−"><svg class="ic" viewBox="0 0 24 24"><path d="M3.500 8.500 12 17l8.500-8.500-2-2L12 13 5.500 6.500z"/></svg></button></span><button id="bR" aria-label="→"><svg class="ic" viewBox="0 0 24 24"><path d="m8.500 3.500 8.500 8.500-8.500 8.500-2-2L13 12 6.500 5.500z"/></svg></button></div>
+    <div id="skills"><button id="kR" class="skill" aria-label="Roadstar"><img src="img/roadstar.webp" alt=""><b id="nR">0</b></button><button id="kC" class="skill" aria-label="Frites"><img src="img/frite.webp" alt=""><b id="nC">0</b><i></i></button></div>
+  </div>
+  <div id="power" hidden><img id="powerI" src="img/praline.webp" alt=""></div>
+</div>
+
+<main id="screen" hidden></main>
+<div id="sheet" hidden></div>
+<div id="toast" role="status"></div>
+<div id="boot"><div class="sign"><span class="plate">E40</span><strong>Belgian<br>Roads</strong></div></div>
+<script src="game.js" defer></script>
+</body>
+</html>

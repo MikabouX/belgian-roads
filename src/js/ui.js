@@ -1,0 +1,223 @@
+// Belgian Roads – interface : écrans, compteurs, messages, réglages et commandes tactiles.
+import { S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, move, shift, useCornets, useRoadstar, doContinue, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
+import { LEVELS, BONUS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES } from './data.js';
+import * as store from './store.js';
+import * as audio from './audio.js';
+import * as R from './render.js';
+import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
+
+export const VERSION = '2.0.0';
+export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
+const LANGS = { fr, nl, en };
+export let L = fr;
+const $ = id => document.getElementById(id), D = () => store.D;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const fill = (t, p) => p ? t.replace(/\{(\w+)\}/g, (_, k) => p[k] === undefined ? '' : p[k]) : t;
+const num = n => Math.round(n).toLocaleString(L.code === 'en' ? 'en-GB' : L.code === 'nl' ? 'nl-BE' : 'fr-BE').replace(/\u202f/g, '\u00a0');
+const native = window.BRNative;                                        // présent uniquement dans l'appli Android
+
+// ---------- icônes ----------
+const I = {
+  pause:'<path d="M7 4h4v16H7zM13 4h4v16h-4z"/>', back:'<path d="M15.5 3.5 7 12l8.5 8.5 2-2L11 12l6.5-6.5z"/>', gear:'<path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>',
+  car:'<path d="M5 11 6.7 6.6A2.5 2.5 0 0 1 9 5h6a2.5 2.5 0 0 1 2.3 1.6L19 11a2 2 0 0 1 2 2v5h-2v2h-3v-2H8v2H5v-2H3v-5a2 2 0 0 1 2-2zm2.2 0h9.6l-1.3-3.4a.8.8 0 0 0-.7-.6H9.2a.8.8 0 0 0-.7.6zM6.5 16a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/>', book:'<path d="M4 4h6a3 3 0 0 1 2 .8A3 3 0 0 1 14 4h6v15h-6a2 2 0 0 0-2 1.5A2 2 0 0 0 10 19H4zm2 2v11h4c.4 0 .7 0 1 .2V7a1 1 0 0 0-1-1zm12 0h-4a1 1 0 0 0-1 1v10.200c.3-.2.6-.2 1-.2h4z"/>',
+  map:'<path d="M9 3 3 5.500v15.500l6-2.500 6 2.500 6-2.500V3l-6 2.500zm1 2.600 4 1.700v11.100l-4-1.700zM5 6.800l3-1.300v11.200l-3 1.300zm14 10.400-3 1.300V7.300l3-1.300z"/>', lock:'<path d="M7 10V8a5 5 0 0 1 10 0v2h1.500v11h-13V10zm2.200 0h5.600V8a2.800 2.800 0 0 0-5.600 0z"/>',
+  star:'<path d="m12 2 3 6.600 7.100.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400 9 8.600z"/>', wheel:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.200a5.800 5.800 0 1 1 0 11.600 5.800 5.800 0 0 1 0-11.600zm0 2.300a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/>', left:'<path d="M15.500 3.500 7 12l8.500 8.500 2-2L11 12l6.500-6.500z"/>', right:'<path d="m8.500 3.500 8.500 8.500-8.500 8.500-2-2L13 12 6.500 5.500z"/>', check:'<path d="m9.500 18.500-6-6 2.200-2.200 3.800 3.800L18.300 5.300l2.200 2.200z"/>', radio:'<path d="m17.500 2 .8 1.900L10 7h10v13H4V8.300L17.500 2zM8 11a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm6 1v2h4v-2zm0 4v2h4v-2z"/>', loop:'<path d="M12 5V2l5 4-5 4V7a5 5 0 1 0 5 5h2.200A7.200 7.200 0 1 1 12 5z"/>', up:'<path d="M3.500 15.500 12 7l8.500 8.500-2 2L12 11l-6.500 6.500z"/>',
+};
+const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const im = (n, c = '') => `<img class="${c}" src="img/${n}.webp" alt="" draggable="false">`;
+const starRow = (a, c = '') => `<span class="stars ${c}" role="img" aria-label="${store.nStars(a)}/3">${[0, 1, 2].map(i => ic('star', a[i] ? 'on' : '')).join('')}</span>`;
+const btn = (a, label, c = '', icon = '') => `<button class="btn ${c}" data-a="${a}">${icon ? ic(icon) : ''}<span>${label}</span></button>`;
+const plate = lv => `<span class="plate ${lv.ring ? 'ring' : ''}">${lv.route}</span>`;
+const cubs = n => `<span class="cubs">${im('cub')}<b>${num(n)}</b></span>`;
+const objTxt = o => o.k === 'crash' ? L.obj.crash[o.n] : fill(L.obj[o.k], { n:o.n });
+
+// ---------- écrans ----------
+let screen = null, sheet = null, tab = 0, tour = 0, garageI = 0, runCubs = 0, last = null, newWords = [], newFolk = [], menuOpaque = false;
+export const opaque = () => menuOpaque;
+function show(name, html, o = {}){
+  const same = screen === name; screen = name; menuOpaque = !!o.opaque; $('screen').className = 'scr-' + name + (o.opaque ? ' opaque' : ''); $('screen').innerHTML = html; $('screen').hidden = !name; $('hud').hidden = !!name; if(!same) $('screen').scrollTop = 0; closeSheet();
+  const f = $('screen').querySelector('[data-focus]'); if(f && matchMedia('(hover:hover)').matches) f.focus({ preventScroll:true });
+}
+function openSheet(html){ sheet = true; const s = $('sheet'); s.innerHTML = `<div class="card">${html}</div>`; s.hidden = false; }
+function closeSheet(){ sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; }
+const head = (title, right = '', a = 'home') => `<header class="bar"><button class="round" data-a="${a}" aria-label="${L.ui.back}">${ic('back')}</button><h2>${title}</h2>${right}</header>`;
+
+function title(){
+  if(S.mode !== 'title') startTitle(pick(['mons', 'val', 'anv', 'bxl'])); R.view.mode = 'game'; applyCar(); audio.setDim(false); audio.music('accueil');
+  const n = nextStage(), started = store.totalStars() > 0;
+  show('title', `<div class="logo"><div class="posts"></div><div class="sign"><span class="plate">E40</span><h1>Belgian<br>Roads</h1><p>${L.ui.tagline}</p></div></div><div class="grow"></div>
+   <div class="menu"><div class="langs" role="group" aria-label="${L.ui.language}">${Object.keys(LANGS).map(k => `<button data-a="lang:${k}" class="${L.code === k ? 'on' : ''}" lang="${k}">${k.toUpperCase()}</button>`).join('')}</div>
+   <button class="btn go" data-a="map" data-focus><span>${L.ui.play}</span><small>${started ? L.ui[n.tour ? 'tour2' : 'tour1'] + ' · ' + L.levels[LEVELS[n.level].id].from + ' → ' + L.levels[LEVELS[n.level].id].to : L.levels.bxl.name}</small></button>
+   <div class="row3">${btn('garage', L.ui.garage, 'blue', 'car')}${btn('album', L.ui.album, 'blue', 'book')}${btn('settings', L.ui.settings, 'blue', 'gear')}</div>
+   <div class="foot">${cubs(D().cubs)}<span class="cubs">${ic('star', 'on')}<b>${store.totalStars()}</b></span><span>${L.ui.best} <b>${num(D().best)}</b></span></div></div>`);
+}
+function nextStage(){ for(const t of [0, 1]) for(let i = 0; i < 6; i++) if(store.open(i, t) && !store.starsOf(i, t)[0]) return { level:i, tour:t }; return { level:0, tour:store.open(0, 1) ? 1 : 0 }; }
+function map(){
+  if(S.mode !== 'title') startTitle('mons'); R.view.mode = 'game'; audio.setDim(false); audio.music('accueil');
+  const t2 = store.open(0, 1), nx = nextStage(), eo = store.endlessOpen();
+  const item = i => { const lv = LEVELS[i], T = L.levels[lv.id], op = store.open(i, tour), st = store.starsOf(i, tour), cur = nx.level === i && nx.tour === tour; return `<button class="stage ${op ? '' : 'off'} ${cur ? 'cur' : ''}" data-a="stage:${i}" style="--sky:url(img/sky_${lv.id}${tour ? '2' : ''}.webp)"><i class="dot"></i><span class="pan"><span class="top">${plate(lv)}<b>${T.from} → ${T.to}</b></span><small>${T.name}</small>${op ? starRow(st) : `<span class="lk">${ic('lock')}</span>`}</span></button>`; };
+  show('map', head(L.ui.map, `<span class="cubs">${ic('star', 'on')}<b>${store.totalStars()}</b></span>`) + `<div class="tabs"><button data-a="tour:0" class="${tour ? '' : 'on'}">${L.ui.tour1}</button><button data-a="tour:1" class="${tour ? 'on' : ''} ${t2 ? '' : 'off'}">${t2 ? '' : ic('lock')}${L.ui.tour2}</button></div>
+   <div class="route">${[0, 1, 2, 3, 4, 5].map(item).join('')}</div>
+   <button class="stage end ${eo ? '' : 'off'}" data-a="endless" style="--sky:url(img/sky_bxl.webp)"><span class="pan"><span class="top">${ic('loop')}<b>${L.ui.endless}</b></span><small>${eo ? L.ui.endlessSub : L.ui.needEndless}</small>${eo ? (D().bestEndless ? `<span class="rec">${L.ui.best} ${num(D().bestEndless)}</span>` : '') : `<span class="lk">${ic('lock')}</span>`}</span></button>`, { opaque:true });
+}
+function stageSheet(i){
+  if(!store.open(i, tour)){ audio.sfx('no'); toast(L.ui.needStage); return; }
+  const lv = LEVELS[i], T = L.levels[lv.id], st = store.starsOf(i, tour), o = objectives(i, tour), news = tour === 0 && L.news[i];
+  openSheet(`<div class="hero" style="background-image:url(img/sky_${lv.id}${tour ? '2' : ''}.webp)"><div class="mini">${plate(lv)}<b>${T.to}</b><em>${lv.km}</em></div></div><h3>${T.name}</h3><p>${T.sub}</p>
+   <ul class="objs">${[L.obj.finish, objTxt(o[0]), objTxt(o[1])].map((t, k) => `<li class="${st[k] ? 'on' : ''}">${ic('star')}${t}</li>`).join('')}</ul>${news ? `<p class="news">${ic('radio')}<span>${news}</span></p>` : ''}
+   <div class="two">${btn('close', L.ui.back, 'ghost')}${btn('go:' + i, L.ui.play, 'yellow')}</div>`);
+}
+function garage(){
+  if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('accueil'); R.view.mode = 'garage'; if(screen !== 'garage') garageI = Math.max(0, VEHICLES.findIndex(v => v.id === D().car));
+  const v = VEHICLES[garageI], T = L.veh[v.id], own = D().cars.includes(v.id), p = paintOf(v); R.view.vehicle = v.id; R.view.paint = PAINTS[p]; const miss = v.price - D().cubs;
+  show('garage', head(L.ui.garage, cubs(D().cubs)) + `<div class="grow"></div><button class="round arrow l" data-a="gar:-1" aria-label="←">${ic('left')}</button><button class="round arrow r" data-a="gar:1" aria-label="→">${ic('right')}</button>
+   <div class="panel"><div class="dots">${VEHICLES.map((x, i) => `<i class="${i === garageI ? 'on' : ''}"></i>`).join('')}</div><h3>${T.n}</h3><p>${T.d}</p><p class="perk">${ic('check')}${T.p}</p>
+   ${own ? `<div class="paints" role="group" aria-label="${L.ui.color}">${PAINTS.map((c, i) => `<button data-a="paint:${i}" style="--c:${c}" class="${i === p ? 'on' : ''}" aria-label="${L.ui.color} ${i + 1}"></button>`).join('')}</div>${D().car === v.id ? btn('home', L.ui.used, 'green', 'check') : btn('drive', L.ui.use, 'yellow')}`
+     : `<button class="btn ${miss > 0 ? 'dis' : 'yellow'}" data-a="buy"><span>${L.ui.buy}</span>${im('cub')}<b>${num(v.price)}</b></button>${miss > 0 ? `<p class="sub">${fill(L.ui.missing, { n:num(miss) })}</p>` : ''}`}</div>`);
+}
+const paintOf = v => D().paint[v.id] === undefined ? v.paint : D().paint[v.id];
+export function applyCar(){ const v = VEHICLES.find(x => x.id === D().car); R.view.vehicle = v.id; R.view.paint = PAINTS[paintOf(v)]; return v; }
+function album(){
+  if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('accueil'); const W = L.words, f = D().folk, w = D().words;
+  show('album', head(L.ui.album) + `<div class="tabs"><button data-a="tab:0" class="${tab ? '' : 'on'}">${L.ui.albumFolk} <small>${f.length}/${FOLK_IDS.length}</small></button><button data-a="tab:1" class="${tab ? 'on' : ''}">${L.ui.albumWords} <small>${w.length}/${WORDS}</small></button></div>` +
+   (tab ? `<div class="words">${W.map((x, i) => w.includes(i) ? `<article><h4>${x[0]}</h4><p>${x[1]}</p><p class="ex">${x[2]}</p></article>` : `<article class="off"><h4>${'•'.repeat(Math.min(9, x[0].length))}</h4><p>${L.ui.wordHint}</p></article>`).join('')}</div>`
+     : `<div class="folk">${FOLK_IDS.map(id => { const ok = f.includes(id); return `<button class="${ok ? '' : 'off'}" data-a="folk:${id}">${im('folk_' + id)}<b>${ok ? L.folk[id].n : '?'}</b></button>`; }).join('')}</div>`), { opaque:true });
+}
+function folkSheet(id){ if(!D().folk.includes(id)){ toast(L.ui.folkHint); return; } const F = L.folk[id]; openSheet(`<div class="fig">${im('folk_' + id)}</div><h3>${F.n}</h3><p>${F.d}</p>${btn('close', L.ui.close, 'yellow')}`); }
+
+let setFrom = 'title';
+function settings(){
+  const d = D(), seg = (k, v, opts) => `<div class="seg">${opts.map(([val, t]) => `<button data-a="set:${k}:${val}" class="${String(v) === String(val) ? 'on' : ''}" aria-pressed="${String(v) === String(val)}">${t}</button>`).join('')}</div>`, yn = [['1', L.ui.on], ['0', L.ui.off]], row = (t, c, s = '') => `<div class="line"><span>${t}${s ? `<small>${s}</small>` : ''}</span>${c}</div>`, sl = (k, v, t) => `<label class="line"><span>${t}</span><input type="range" min="0" max="1" step=".05" value="${v}" data-k="${k}" style="--v:${v*100}%"></label>`;
+  show('settings', head(L.ui.settings, '', 'setback') + `<div class="list">${row(L.ui.language, seg('lang', L.code, Object.values(LANGS).map(x => [x.code, x.label])))}${sl('music', d.music, L.ui.music)}${sl('sound', d.sound, L.ui.sounds)}
+   ${row(L.ui.vibration, seg('vib', d.vib ? 1 : 0, yn))}${row(L.ui.quality, seg('quality', d.quality, [['auto', L.ui.qAuto], ['low', L.ui.qLow], ['medium', L.ui.qMedium], ['high', L.ui.qHigh]]))}${row(L.ui.calm, seg('calm', d.calm ? 1 : 0, yn), L.ui.calmSub)}${row(L.ui.buttons, seg('buttons', d.buttons ? 1 : 0, yn), L.ui.buttonsSub)}
+   <div class="col">${btn('how', L.ui.howto, 'blue')}${setFrom === 'title' ? btn('tuto', L.ui.tutorial, 'blue') : ''}${btn('about', L.ui.about, 'blue')}${setFrom === 'title' ? btn('reset', L.ui.reset, 'ghost red') : ''}</div></div>`, { opaque:true });
+}
+function how(){ const li = (id, a) => `<li>${id === 'bau' ? '<span class="bau"></span>' : im(id)}<span><b>${a[0]}</b>${a[1]}</span></li>`; show('how', head(L.ui.howto, '', 'settings') + `<div class="list"><div class="swipes"><div><i class="h"></i><span>← →</span></div><div><i class="v"></i><span>↑ ↓</span></div></div><h3>${L.ui.objects}</h3><ul class="items">${Object.entries(L.items).map(([k, a]) => li(k, a)).join('')}</ul><h3>${L.ui.dangers}</h3><ul class="items">${Object.entries(L.dangers).map(([k, a]) => li(k, a)).join('')}</ul></div>`, { opaque:true }); }
+function about(){ show('about', head(L.ui.about, '', 'settings') + `<div class="list text"><p>${L.ui.aboutText}</p><h3>${L.ui.privacy}</h3><p>${L.ui.privacyText}</p><p>${native ? SITE : `<a href="confidentialite.html" target="_blank" rel="noopener">${L.ui.privacyLink}</a>`}</p><h3>${L.ui.editor}</h3><p>${WHO}, ${L.ui.country}<br>${MAIL}</p><h3>${L.ui.creditsT}</h3><p>${fill(L.ui.credits, { who:WHO })}</p><p class="sub">${L.ui.version} ${VERSION}</p></div>`, { opaque:true }); }
+
+// ---------- pendant la partie ----------
+let endMode = null;
+function begin(f){ audio.unlock(); audio.sfx('tap'); runCubs = 0; newWords = []; newFolk = []; endMode = null; R.view.mode = 'game'; const v = applyCar(); show('', ''); f(v); $('screen').hidden = true; $('hud').hidden = false; audio.setDim(false); toastHide(); $('msgs').innerHTML = ''; hudAll(); }
+function goStage(i, tu = tour){ last = { level:i, tour:tu }; begin(v => startLevel({ level:i, tour:tu, perk:v.perk, tutorial:!D().tut && i === 0 && tu === 0 })); audio.music('route'); if(S.sky === 'pluie') learn(0); if(!S.tut) roadSign(); else tutShow('right'); }
+function roadSign(){ const T = L.levels[S.lv.id], el = $('intro'); el.innerHTML = `<div class="mini">${plate(S.lv)}<b>${S.endless ? L.ui.endless : T.to}</b>${S.endless ? '' : `<em>${S.lv.km}</em>`}</div>${S.endless ? '' : `<ul>${objectives(S.level, S.tour).map(o => `<li>${ic('star')}${objTxt(o)}</li>`).join('')}</ul>`}`; el.className = ''; void el.offsetWidth; el.className = 'on'; }
+function goEndless(){ if(!store.endlessOpen()){ audio.sfx('no'); toast(L.ui.needEndless); return; } last = { endless:true }; begin(v => startEndless({ perk:v.perk })); audio.music('route'); roadSign(); }
+function goBonus(){ const k = LEVELS[last.level].bonus; begin(() => startBonus(k)); audio.music('kermesse'); const B = L.bonus[k], el = $('intro'); el.innerHTML = `<div class="mini green"><span class="plate">${BONUS[k].route}</span><b>${B.name}</b></div><p>${B.sub}</p>`; el.className = ''; void el.offsetWidth; el.className = 'on'; }
+let bubbleT = 0;
+export function pause(){
+  if(S.mode !== 'play') return; setMode('pause'); R.view.mode = 'aire'; audio.setDim(true); setFrom = 'pause'; pauseScreen();
+}
+function pauseScreen(){ R.view.mode = 'aire'; show('pause', `<div class="bubble" id="bubble">${L.guy[0]}</div><div class="grow"></div><div class="panel"><h2>${L.ui.pause}</h2>${!S.bonus && !S.endless ? `<ul class="objs small">${objectives(S.level, S.tour).map(o => { const live = o.k === 'crash' || o.k === 'holes' || o.k === 'flash', ok = objMet(o); return `<li class="${ok ? 'on' : ''}">${ic('star')}${objTxt(o)}<em>${live ? (ok ? '' : S.st[o.k]) : Math.min(o.n, Math.floor(S.st[o.k])) + '/' + o.n}</em></li>`; }).join('')}</ul>` : ''}${btn('resume', L.ui.resume, 'yellow')}<div class="two">${btn('settings', L.ui.settings, 'blue', 'gear')}${btn('restart', L.ui.restart, 'blue', 'loop')}</div>${btn('map', L.ui.quit, 'ghost')}<p class="sub">${L.ui.beer}</p></div>`); }
+function resume(){ R.view.mode = 'game'; show('', ''); $('screen').hidden = true; $('hud').hidden = false; audio.setDim(false); audio.resume(); setMode('play'); S.player.inv = Math.max(S.player.inv, 1.2); hudAll(); }
+
+function learn(i){ const w = D().words; if(i === undefined){ const f = [...Array(WORDS).keys()].filter(k => !w.includes(k)); if(!f.length) return; i = pick(f); } if(w.includes(i)) return; w.push(i); newWords.push(i); store.save(); }
+function count(el, to, d = 700){ if(!el) return; const t0 = performance.now(); (function k(){ const f = clamp((performance.now() - t0)/d, 0, 1); el.textContent = num(to*(1 - (1 - f)**3)); if(f < 1 && el.isConnected) requestAnimationFrame(k); })(); }
+const extras = () => newFolk.map(id => `<div class="gift">${im('folk_' + id)}<span><small>${L.ui.newFolk}</small><b>${L.folk[id].n}</b></span></div>`).join('') + newWords.map(i => `<div class="gift word"><span><small>${L.ui.newWord}</small><b>${L.words[i][0]}</b>${L.words[i][1]}</span></div>`).join('');
+function levelDone(){
+  const { level, tour:tu } = last, lv = LEVELS[level], o = objectives(level, tu), got = [1, objMet(o[0]) ? 1 : 0, objMet(o[1]) ? 1 : 0], old = store.starsOf(level, tu), k = store.starKey(level, tu); let bonus = 0;
+  got.forEach((g, i) => { if(g && !old[i]) bonus += tu ? 80 : 50; }); D().stars[k] = got.map((g, i) => g || old[i] ? 1 : 0); learn(); const won = runCubs + bonus; D().cubs += won; const sc = Math.round(S.score), rec = sc > (D().score[k] || 0) && (D().score[k] || 0) > 0; D().score[k] = Math.max(sc, D().score[k] || 0); D().best = Math.max(D().best, sc); store.save();
+  audio.music(null); audio.music('gagne'); R.burst(0, 6, 24, 'confetti', 90); emit('vib', [80, 60, 80]); const fin = level === 5 && tu === 0 && !old[0], c = lv.country, hasNext = level < 5 || store.open(0, 1) && tu === 0;
+  show('result', `<div class="grow"></div><div class="panel"><p class="kick">${L.levels[lv.id].from} → ${L.levels[lv.id].to}</p><h2>${fin ? L.ui.final : c ? L.ui.border : L.ui.done}</h2><p>${fin ? L.ui.finalSub : pick(L.end[c || 'none'])}</p><div class="big">${[0, 1, 2].map(i => `<i class="${got[i] ? 'on' : old[i] ? 'old' : ''}" style="--d:${.25 + i*.32}s">${ic('star')}</i>`).join('')}</div>
+   <ul class="objs small">${o.map((x, i) => `<li class="${got[i + 1] ? 'on' : ''}">${ic('star')}${objTxt(x)}</li>`).join('')}</ul><div class="sums"><div><small>${L.ui.score}${rec ? ' · ' + L.ui.newBest : ''}</small><b id="cs">0</b></div><div><small>${L.ui.cub}</small><b><span id="cc">0</span>${im('cub')}</b></div></div>${extras()}
+   ${lv.bonus ? btn('bonus', L.ui.bonusGo + (L.code === 'fr' ? '\u00a0: ' : ': ') + L.bonus[lv.bonus].name, 'yellow') : hasNext ? btn('next', L.ui.next, 'yellow') : btn('map', L.ui.toMap, 'yellow')}<div class="two">${btn('restart', L.ui.again, 'blue', 'loop')}${btn('map', L.ui.map, 'blue', 'map')}</div></div>`);
+  count($('cs'), sc); count($('cc'), won); got.forEach((g, i) => { if(g) setTimeout(() => screen === 'result' && audio.sfx('star'), 260 + i*320); });
+}
+function bonusDone(){
+  const b = S.bonus, B = L.bonus[b.kind], won = b.n*2; D().cubs += won; learn(); store.save(); audio.music(null); audio.music('gagne'); const hasNext = last.level < 5 || (last.tour === 0 && store.open(0, 1));
+  show('result', `<div class="grow"></div><div class="panel"><h2>${L.ui.bonusDone}</h2><p>${fill(L.ui.bonusEarn, { n:b.n, item:B.item })}</p><div class="haul">${im(BONUS[b.kind].item)}<b>×${b.n}</b><span>=</span>${im('cub')}<b id="cc">0</b></div>${extras()}${hasNext ? btn('next', L.ui.next, 'yellow') : btn('map', L.ui.toMap, 'yellow')}<div class="two">${btn('bonusagain', L.ui.again, 'blue', 'loop')}${btn('map', L.ui.map, 'blue', 'map')}</div></div>`); count($('cc'), won);
+}
+let banked = false;
+function over(){
+  const can = !S.continued, sc = Math.round(S.score); let rec = false; if(S.endless){ if(sc > D().bestEndless){ rec = D().bestEndless > 0; D().bestEndless = sc; } } D().best = Math.max(D().best, sc); if(!can) bank(); store.save(); audio.music(null); audio.music('perdu'); emit('vib', [60, 60, 200]);
+  show('over', `<div class="grow"></div><div class="panel"><h2>${L.ui.over}</h2><p>${pick(L.over)}</p><div class="sums"><div><small>${rec ? L.ui.newBest : L.ui.score}</small><b id="cs">0</b></div><div><small>${S.endless ? L.ui.distance : L.ui.cub}</small><b>${S.endless ? num(S.dist) + ' m' : num(runCubs) + im('cub')}</b></div></div>${can ? '' : extras()}
+   ${can ? btn('continue', L.ui.contFree, 'yellow') + `<p class="sub">${L.ui.contOnce}</p>` : btn('restart', L.ui.again, 'yellow', 'loop')}<div class="two">${can ? btn('restart', L.ui.restart, 'blue', 'loop') : btn('garage', L.ui.garage, 'blue', 'car')}${btn('map', L.ui.giveUp, 'blue')}</div></div>`); count($('cs'), sc);
+}
+function bank(){ if(banked) return; banked = true; D().cubs += runCubs; runCubs = 0; store.save(); }   // les cuberdons ramassés sont toujours gardés
+
+// ---------- compteurs ----------
+const cacheT = {}; const put = (id, v) => { if(cacheT[id] !== v){ cacheT[id] = v; $(id).textContent = v; } }; const cls = (id, c, onn) => { const k = id + c; if(cacheT[k] !== onn){ cacheT[k] = onn; $(id).classList.toggle(c, onn); } }; const sty = (id, p, v) => { const k = id + p; if(cacheT[k] !== v){ cacheT[k] = v; $(id).style.setProperty(p, v); } };
+function hudAll(){ for(const k in cacheT) delete cacheT[k]; banked = false; lives(); skills(); const bo = S.bonus; $('hud').classList.toggle('bonus', !!bo); $('dest').textContent = bo ? '' : S.endless ? '' : L.levels[S.lv.id].to; $('hudItem').src = 'img/' + (bo ? BONUS[bo.kind].item : 'cub') + '.webp'; $('ticks').hidden = !!bo || S.endless; $('radio').className = ''; $('boss').hidden = true; $('btns').hidden = !D().buttons; $('gear').setAttribute('aria-label', L.ui.kmh); hud(); }
+function lives(){ $('lives').innerHTML = S.bonus ? '' : [...Array(Math.max(S.maxLives, S.lives))].map((_, i) => ic('wheel', i < S.lives ? 'on' : '')).join(''); }
+function skills(){ const c = S.cornets; $('kC').dataset.n = Math.min(3, c); $('nC').textContent = c; $('kC').classList.toggle('ready', c >= 3); $('nR').textContent = S.roadstars; $('kR').classList.toggle('ready', S.roadstars > 0); $('kC').classList.toggle('has', c > 0); $('skills').hidden = !!S.bonus; }
+function hud(){
+  put('score', num(S.score)); put('mult', '×' + S.mult); cls('mult', 'hot', S.mult > 1); sty('multB', '--p', Math.round((S.mult >= 5 ? 6 : S.multP)/6*100) + '%'); put('nCub', S.bonus ? S.bonus.n : S.st.cub); sty('prog', '--p', (clamp(progress(), 0, 1)*100).toFixed(1) + '%'); put('speed', kmh()); cls('gear', 'g0', S.gear === 0); cls('gear', 'g1', S.gear === 1); cls('gear', 'g2', S.gear === 2); put('gname', L.ui.gears[S.gear]);
+  const P = S.star > 0 ? ['praline', S.star/5] : S.slow > 0 ? ['speculoos', S.slow/4.5] : S.mayo > 0 ? ['mayo', S.mayo/8] : S.fly > 0 ? ['roadstar', S.fly/S.flyMax] : null; const id = P ? P[0] : ''; if(cacheT.pw !== id){ cacheT.pw = id; $('power').hidden = !P; if(P) $('powerI').src = 'img/' + id + '.webp'; } if(P) sty('power', '--p', Math.round(P[1]*360) + 'deg');
+  const b = S.boss; if((!!b && b.st !== 'dead') === $('boss').hidden) $('boss').hidden = !(b && b.st !== 'dead'); if(b) sty('boss', '--p', Math.round(b.hp/b.max*100) + '%');
+  if(S.bau > .8) cls('bau', 'on', true); else cls('bau', 'on', false); sty('bau', '--p', Math.round(clamp(S.bau/3.4, 0, 1)*100) + '%');
+}
+// rétroviseur : ce qui arrive par derrière
+const mc = () => $('mirror').getContext('2d'); let mirA = 0, imgs = {}; const img = n => imgs[n] || (imgs[n] = Object.assign(new Image(), { src:'img/' + n + '.webp' }));
+function mirror(dt){
+  const a = S.amb && (S.amb.warn > 0 || S.amb.s < PPOS() - 1) ? S.amb : null, sp = !a && S.objs.find(o => o.type === 'speeder' && !o.dead && (o.warn > 0 || o.s < PPOS() - 1)), on = S.mode === 'play' && !!(a || sp); mirA += ((on ? 1 : 0) - mirA)*Math.min(1, dt*9); const el = $('mirror'); el.style.opacity = mirA; el.style.transform = `translateX(-50%) translateY(${(1 - mirA)*-34}px)`; if(!on) return;
+  const g = mc(), W = 300, H = 96, t = performance.now()/1000; g.save(); g.clearRect(0, 0, W, H); const sk = g.createLinearGradient(0, 0, 0, H*.45), T = R.skyColors(); sk.addColorStop(0, T[1]); sk.addColorStop(1, T[3]); g.fillStyle = sk; g.fillRect(0, 0, W, H*.45); g.fillStyle = R.grass(); g.fillRect(0, H*.42, W, H); g.fillStyle = '#4a4e57'; g.beginPath(); g.moveTo(W*.44, H*.42); g.lineTo(W*.56, H*.42); g.lineTo(W*1.12, H); g.lineTo(-W*.12, H); g.fill();
+  g.strokeStyle = '#e9e7de'; g.lineWidth = 3; g.setLineDash([9, 12]); g.lineDashOffset = -t*150; for(const x of [.36, .64]){ g.beginPath(); g.moveTo(W*(.5 + (x - .5)*.24), H*.44); g.lineTo(W*(.5 + (x - .5)*1.6), H); g.stroke(); }
+  const w = a ? (a.warn > 0 ? a.warn/2 : 0) : (sp.warn > 0 ? sp.warn/1.4 : 0), k = 1 - clamp(w, 0, 1), s = 22 + k*k*78, dx = a ? (a.x - S.player.x) : 0, x = W/2 - dx*(8 + k*16), y = H*.46 + k*H*.36; const im2 = img(a ? 'mir_ambulance' : 'mir_speeder'); if(im2.complete && im2.naturalWidth) g.drawImage(im2, x - s*.75, y - s*.95, s*1.5, s*1.5);
+  if(a){ const b = Math.floor(t*8) % 2; for(const q of [-1, 1]){ const gr = g.createRadialGradient(x + q*s*.3, y - s*.5, 0, x + q*s*.3, y - s*.5, s*.6); gr.addColorStop(0, (q > 0) === !!b ? 'rgba(90,150,255,.95)' : 'rgba(90,150,255,.15)'); gr.addColorStop(1, 'rgba(90,150,255,0)'); g.fillStyle = gr; g.fillRect(x - s*2, y - s*1.5, s*4, s*2); } } else if(Math.floor(t*9) % 2){ for(const q of [-1, 1]){ const gr = g.createRadialGradient(x + q*s*.32, y - s*.1, 0, x + q*s*.32, y - s*.1, s*.4); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(1, 'rgba(255,255,230,0)'); g.fillStyle = gr; g.fillRect(x - s, y - s, s*2, s*2); } } g.restore();
+}
+
+// ---------- messages ----------
+let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2 };
+on('msg', (key, tone, p) => {
+  const base = key.split('.')[0], pr = PRIO[base] || 1; let t; if(base === 'folk') t = L.folk[key.slice(5)].m; else { const a = L.msg[key]; if(!a) return; const q = { ...p }; if(q.item) q.item = L.items[q.item] ? L.items[q.item][0] : L.bonus[S.bonus.kind].item; if(q.city) q.city = cityName(q.city); if(q.n) q.n = num(q.n); t = fill(pick(a), q); }
+  if(performance.now() < msgT && pr < msgPrio) return; msgT = performance.now() + 900; msgPrio = pr; const m = $('msgs'); while(m.children.length > 1) m.firstChild.remove(); if(m.firstChild) m.firstChild.classList.add('out'); const e = document.createElement('div'); e.className = 'm ' + tone; e.textContent = t; m.append(e); setTimeout(() => e.remove(), 1900);
+});
+const cityName = c => { const T = L.levels[S.lv.id]; return c === 'to' ? T.to : c === 'mid0' ? T.mid[0] : T.mid[1]; };
+let pops = 0; on('pop', (txt, tone) => { if(pops > 5) return; pops++; const e = document.createElement('div'); e.className = 'p ' + (tone || ''); e.textContent = txt; const [x, y] = R.screenPos(S.player.x, 1.8 + S.player.lift*5, PPOS() + 1); e.style.left = clamp(x, 40, innerWidth - 40) + 'px'; e.style.top = y + 'px'; $('pops').append(e); setTimeout(() => { e.remove(); pops--; }, 850); });
+let radioTm; on('radio', (k, a) => { const el = $('radio'); el.querySelector('span').textContent = k === 'news' ? L.news[a] : pick([...L.radio.all, ...(L.radio[a] || []), ...(L.radio[a] || [])]); el.querySelector('b').textContent = L.radioName; el.className = 'on'; clearTimeout(radioTm); radioTm = setTimeout(() => el.className = '', 6200); });
+let toastTm; export function toast(t){ const e = $('toast'); e.textContent = t; e.className = 'on'; clearTimeout(toastTm); toastTm = setTimeout(toastHide, 2200); } function toastHide(){ $('toast').className = ''; }
+on('skills', skills); on('lives', () => { lives(); }); on('impact', () => { $('intro').className = ''; requestAnimationFrame(() => { lives(); const l = $('lives'); l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); }); });
+on('cub', () => { runCubs++; }); on('mult', () => { const m = $('multB'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); });
+on('folk', id => { if(!D().folk.includes(id)){ D().folk.push(id); newFolk.push(id); store.save(); setTimeout(() => toast(L.folk[id].n), 900); } }); on('word', i => learn(i));
+on('boss', w => { if(w === 'start'){ audio.music('boss'); $('bossN').textContent = L.bossName; $('bossH').textContent = L.bossHint; $('bossH').className = 'on'; setTimeout(() => $('bossH').className = '', 5200); } else { audio.music('route'); } });
+on('leg', () => { const T = L.levels[S.lv.id]; toast(T.name); if(S.sky === 'pluie') learn(0); });
+on('vib', p => { if(!D().vib) return; try{ if(native && native.vibrate) native.vibrate(JSON.stringify([].concat(p))); else if(navigator.vibrate) navigator.vibrate(p); }catch(e){} });
+on('mode', m => { if(m === 'leveldone' || m === 'bonusdone') endMode = [m, performance.now() + 900]; }); on('dying', () => { endMode = ['dying', performance.now() + 1500]; audio.music(null); });
+const TUTI = { right:'h r', left:'h l', up:'v u', down:'v d', cub:'' };
+function tutShow(k){ const el = $('tut'); if(k === 'done'){ D().tut = true; store.save(); el.innerHTML = `<p>${L.tut.done}</p>`; setTimeout(() => { el.className = ''; if(S.mode === 'play') roadSign(); }, 1900); return; } el.innerHTML = `${TUTI[k] ? `<i class="hand ${TUTI[k]}"></i>` : im('cub')}<p>${L.tut[k]}</p>`; el.className = 'on'; }
+on('tut', tutShow);
+
+// ---------- actions ----------
+const A = {
+  home:title, map, close:closeSheet, resume, garage(){ garage(); }, album, how, about, next(){ const n = last.level < 5 ? last.level + 1 : 0; if(last.level === 5) tour = 1; else tour = last.tour; goStage(n, tour); }, bonus:goBonus, bonusagain:goBonus,
+  settings(){ if(screen === 'title') setFrom = 'title'; if(screen === 'pause') setFrom = 'pause'; settings(); }, setback(){ setFrom === 'pause' ? pauseScreen() : title(); }, stage(i){ stageSheet(+i); }, go(i){ goStage(+i); }, endless:goEndless, tour(t){ if(+t && !store.open(0, 1)){ audio.sfx('no'); toast(L.ui.tour2Lock); return; } tour = +t; map(); }, tab(t){ tab = +t; album(); }, folk:folkSheet,
+  restart(){ bank(); if(last.endless) goEndless(); else goStage(last.level, last.tour); }, continue(){ R.view.mode = 'game'; show('', ''); $('screen').hidden = true; $('hud').hidden = false; endMode = null; doContinue(); hudAll(); audio.music(S.boss ? 'boss' : 'route'); },
+  gar(d){ garageI = (garageI + +d + VEHICLES.length) % VEHICLES.length; R.view.orbit = .5; garage(); }, paint(i){ D().paint[VEHICLES[garageI].id] = +i; store.save(); garage(); }, drive(){ D().car = VEHICLES[garageI].id; store.save(); audio.sfx('good'); garage(); }, buy(){ const v = VEHICLES[garageI]; if(D().cubs < v.price){ audio.sfx('no'); toast(L.ui.notEnough); return; } D().cubs -= v.price; D().cars.push(v.id); D().car = v.id; store.save(); audio.sfx('buy'); R.burst(S.player.x, 3, 11, 'confetti', 70); garage(); toast(L.ui.newCar); },
+  lang(k){ setLang(k); D().lang = k; store.save(); title(); }, tuto(){ D().tut = false; tour = 0; goStage(0, 0); }, reset(){ openSheet(`<p>${L.ui.resetAsk}</p><div class="two">${btn('close', L.ui.no, 'blue')}${btn('wipe', L.ui.yes, 'red')}</div>`); }, wipe(){ store.wipe(); tour = 0; applyCar(); title(); },
+  set(k, v){ if(k === 'lang'){ setLang(v); D().lang = v; } else if(k === 'quality'){ D().quality = v; R.setQuality(v); } else { D()[k] = v === '1'; if(k === 'calm') R.view.calm = D().calm; if(k === 'vib' && D().vib) emit('vib', 60); } store.save(); settings(); },
+};
+const nb = v => typeof v === 'string' ? v.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : Array.isArray(v) ? v.map(nb) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, nb(b)])) : v; LANGS.fr = L = nb(fr);   // espaces insécables du français
+export function setLang(k){ L = LANGS[k] || LANGS.fr; document.documentElement.lang = L.code; R.clearSigns(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(!b){ if(sheet && e.target.id === 'sheet') closeSheet(); return; } audio.unlock(); const [a, ...r] = b.dataset.a.split(':'); if(a !== 'go' && a !== 'buy' && a !== 'gar') audio.sfx('tap'); if(['map', 'garage', 'home'].includes(a) && ['over', 'pause', 'result'].includes(screen)) bank(); A[a] && A[a](...r); });
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if(!k) return; D()[k] = +e.target.value; e.target.style.setProperty('--v', D()[k]*100 + '%'); audio.unlock(); audio.setVolumes(D().music, D().sound); }); document.addEventListener('change', e => { if(e.target.dataset && e.target.dataset.k){ store.save(); if(e.target.dataset.k === 'sound') audio.sfx('coin'); } });
+// touche « retour » d'Android : vrai = géré ici, faux = l'appli peut se fermer
+window.brBack = () => { if(sheet){ closeSheet(); return true; } if(!screen){ pause(); return true; } if(screen === 'title') return false; if(screen === 'pause'){ resume(); return true; } if(screen === 'how' || screen === 'about'){ settings(); return true; } if(screen === 'settings'){ A.setback(); return true; } bank(); if(screen === 'over' || screen === 'result') map(); else title(); return true; };
+window.brInsets = (t, r, b, l) => { const e = document.documentElement.style; e.setProperty('--st', t + 'px'); e.setProperty('--sr', r + 'px'); e.setProperty('--sb', b + 'px'); e.setProperty('--sl', l + 'px'); };
+window.brPause = () => { pause(); audio.suspend(); }; window.brResume = () => audio.resume();
+
+// ---------- commandes ----------
+let tp = null; const pad = $('pad');
+pad.addEventListener('pointerdown', e => { audio.unlock(); tp = { id:e.pointerId, x:e.clientX, y:e.clientY, done:false }; }, { passive:true });
+pad.addEventListener('pointermove', e => { if(!tp || tp.id !== e.pointerId) return; const dx = e.clientX - tp.x, dy = e.clientY - tp.y, T = 26; if(Math.abs(dx) > T && Math.abs(dx) > Math.abs(dy)*1.1){ move(Math.sign(dx)); tp.x = e.clientX; tp.y = e.clientY; tp.done = true; tp.h = 1; } else if(Math.abs(dy) > T*1.35 && Math.abs(dy) > Math.abs(dx)*1.2 && !tp.v){ shift(-Math.sign(dy)); tp.x = e.clientX; tp.y = e.clientY; tp.done = tp.v = true; } }, { passive:true });
+const end = e => { if(tp && tp.id === e.pointerId){ if(!tp.done && e.type === 'pointerup' && !S.tut && Math.abs(e.clientX - tp.x) < 12 && Math.abs(e.clientY - tp.y) < 12) move(e.clientX < innerWidth/2 ? -1 : 1); tp = null; } }; pad.addEventListener('pointerup', end, { passive:true }); pad.addEventListener('pointercancel', end, { passive:true });
+$('bP').addEventListener('click', () => { audio.sfx('tap'); pause(); }); const press = (id, f) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.unlock(); f(); }); press('kC', () => { if(!useCornets()){ audio.sfx('no'); if(S.cornets < 3) toast(L.items.frite[1]); } }); press('kR', () => { if(!useRoadstar()) audio.sfx('no'); }); press('bL', () => move(-1)); press('bR', () => move(1)); press('bU', () => shift(1)); press('bD', () => shift(-1));
+document.addEventListener('keydown', e => { const k = e.key; if(!screen){ const m = { ArrowLeft:() => move(-1), ArrowRight:() => move(1), ArrowUp:() => shift(1), ArrowDown:() => shift(-1), q:() => move(-1), a:() => move(-1), d:() => move(1), z:() => shift(1), w:() => shift(1), s:() => shift(-1), ' ':useCornets, Enter:useRoadstar, f:useRoadstar, Escape:pause, p:pause }[k]; if(m && !e.repeat){ e.preventDefault(); audio.unlock(); m(); } } else if(k === 'Escape'){ e.preventDefault(); window.brBack(); } });
+document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); }); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
+
+// ---------- panneaux de la route (dessinés dans la 3D) ----------
+const SIGN = { bxl:{ to:['RING OUEST', 'RING WEST'], mid0:['ZAVENTEM'], mid1:['UCCLE', 'UKKEL'] }, mons:{ to:['MONS', 'BERGEN'], mid0:['HALLE', 'HAL'], mid1:['SOIGNIES'] }, val:{ to:['VALENCIENNES'], mid0:['SAINT-GHISLAIN'], mid1:['QUIÉVRAIN'] }, liege:{ to:['AACHEN', 'AIX-LA-CHAPELLE'], mid0:['HERSTAL'], mid1:['WELKENRAEDT'] }, ard:{ to:['ARLON'], mid0:['MARCHE-EN-FAMENNE'], mid1:['NEUFCHÂTEAU'] }, anv:{ to:['BREDA'], mid0:['BRECHT'], mid1:['MEER'] } }, LAND = { fr:'FRANCE', de:'DEUTSCHLAND', lux:'LUXEMBOURG', nl:'NEDERLAND' };
+function signText(b){ const lv = S.lv; if(b.kind === 'vms'){ const p = b.bonus ? L.vms[b.bonus] : [...L.vms.all, ...(L.vms[lv.id] || []), ...(L.vms[lv.id] || [])]; return { kind:'vms', lines:pick(p) }; } if(b.bonusEnd) return { kind:'blue', green:1, route:BONUS[S.bonus.kind].route, lines:[({ fr:'ARRIVÉE', de:'ZIEL', lux:'ARRIVÉE', nl:'FINISH' })[S.bonus.kind]] }; if(b.final && b.country) return { kind:'border', lines:[LAND[b.country]] }; const s = SIGN[lv.id] || SIGN.bxl; return { kind:'blue', route:lv.route, ring:lv.ring ? 1 : 0, lines:s[b.city] || s.to, km:b.final ? 0 : b.km }; }
+
+// ---------- boucle ----------
+let prev = 0, bub = 0;
+export function loop(now){
+  requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(.001, (now - prev)/1000)); prev = now; step(dt);
+}
+export function step(dt){
+  const m = S.mode; if(m === 'play' || m === 'dying' || m === 'title' || m === 'pause') frame(dt); else { S.t += dt; if(m === 'leveldone' || m === 'bonusdone'){ S.pos += S.speed*.8*dt; for(const o of S.opp) o.s += o.spd*dt; } }
+  if(endMode && performance.now() > endMode[1]){ const e = endMode[0]; endMode = null; if(e === 'leveldone') levelDone(); else if(e === 'bonusdone') bonusDone(); else over(); }
+  if(!screen){ hud(); mirror(dt); } if(screen === 'pause' && (bub += dt) > 4.6){ bub = 0; const b = $('bubble'); if(b){ b.textContent = pick(L.guy); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); } }
+  audio.tick(S, dt, D().car, S.sky === 'pluie'); if(!menuOpaque) R.draw(dt);
+}
+export function start(){
+  store.load(); const nav = (navigator.language || 'fr').slice(0, 2).toLowerCase(); setLang(D().lang || (LANGS[nav] ? nav : 'fr')); R.setSignText(signText); R.view.calm = D().calm; audio.setVolumes(D().music, D().sound); applyCar(); R.setQuality(D().quality); tour = nextStage().tour; title(); addEventListener('resize', R.resize); document.addEventListener('pointerdown', audio.unlock, { once:false, passive:true }); prev = performance.now(); requestAnimationFrame(loop); document.body.classList.add('ready');
+}
+export const dev = { A, goStage, goEndless, goBonus, show, levelDone, over, bonusDone, get last(){ return last; }, set last(v){ last = v; }, get screen(){ return screen; }, set tour(v){ tour = v; } };

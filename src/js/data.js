@@ -1,0 +1,73 @@
+// Belgian Roads – réglages du jeu (aucun texte ici : les textes sont dans src/js/lang/).
+// Monde en mètres : x = latéral (0 = axe des 3 bandes), y = hauteur, s = position le long de la route.
+export const ZP = 10;            // l'arrière de la voiture du joueur est à S.pos + ZP
+export const ZFAR = 330;         // distance d'affichage
+export const ZBACK = 16;         // on garde ce qui est encore visible derrière la voiture
+export const ARR = 520;          // distance à laquelle les rangées d'obstacles sont préparées
+export const LANE_X = [-5.25, -1.75, 1.75, 5.2];   // gauche, centrale, droite, bande d'arrêt d'urgence (BAU)
+export const OPP_X = [-12.2, -15.7, -19.2];        // chaussée d'en face
+export const GEAR_SPEED = [0.75, 1, 1.3];
+export const GEAR_SCORE = [0.7, 1, 1.7];
+export const BOSS_X = [-3.5, 0, 3.45];             // le boss couvre toujours deux bandes
+
+// Ciels : dégradé du haut vers l'horizon, soleil (x, y entre 0 et 1), lumière, brume, éclairage des phares (0 à 1).
+export const SKY = {
+  aube:  { g:['#26346c','#8a5c99','#f08c7c','#ffd59c'], sun:{x:.74,y:.86,r:19,c:'#fff3d6',h:'#ffc48c'}, key:'#ffc9a0', keyI:2.5, amb:'#8f86c8', gnd:'#8a6a62', ambI:1.55, haze:'#f3bfa0', cloud:['#ffdccd','#e3a0a4'], sil:['#b393ad','#7a648f'], lights:.45 },
+  jour:  { g:['#2374cf','#5aa9ee','#a9daf6','#dff1f8'], sun:{x:.24,y:.32,r:15,c:'#fffbe8',h:'#fffadc'}, key:'#fff1d2', keyI:3.1, amb:'#b8dcff', gnd:'#8fa56a', ambI:1.5, haze:'#cfe8f2', cloud:['#ffffff','#d3e5f2'], sil:['#a3c6d6','#7aa7bb'], lights:0 },
+  dore:  { g:['#35579b','#d98f76','#ffc169','#ffe3a4'], sun:{x:.3,y:.78,r:23,c:'#fff6cf',h:'#ffd682'}, key:'#ffcf8a', keyI:3.1, amb:'#b09acb', gnd:'#a07a4a', ambI:1.35, haze:'#ffd08c', cloud:['#ffe3b5','#f2a878'], sil:['#cf9565','#96615a'], lights:.2 },
+  pluie: { g:['#27304f','#4b5273','#7b7a90','#a9a0a8'], sun:null, key:'#b9c4e2', keyI:1.25, amb:'#8d9ac4', gnd:'#4b5060', ambI:1.75, haze:'#8f909f', cloud:['#5f6480','#3f4664'], sil:['#646884','#454a69'], lights:.8, rain:1, wet:1 },
+  nuit:  { g:['#050919','#0e1838','#1b2c5a','#31457a'], sun:{x:.24,y:.3,r:13,c:'#f4f1dc',h:'#becdff',moon:1}, key:'#9db4ff', keyI:.95, amb:'#4c60a8', gnd:'#232c4a', ambI:1.35, haze:'#2a3c69', cloud:['#22305c','#172148'], sil:['#17244d','#0d1736'], lights:1, stars:1, wet:.35 },
+  lever: { g:['#15385f','#3d7996','#f3a25c','#ffe1a6'], sun:{x:.62,y:.9,r:26,c:'#fff0c0',h:'#ffbe6e'}, key:'#ffc387', keyI:2.6, amb:'#86a6c6', gnd:'#7d7a5a', ambI:1.5, haze:'#f0bd8c', cloud:['#ffca9a','#cb8b8b'], sil:['#6a8799','#415f77'], lights:.4 },
+};
+// Paysages : relief, herbe, champs, objets du bord de route (poids).
+export const THEMES = {
+  bxl:  { sky:'aube',  hill:.35, grass:'#7fae66', fields:['#7fae66','#8ab56c','#6fa05e'], deco:{tree:5,house:6,tower:4,bush:3,poplar:1,frit:.6} },
+  mons: { sky:'jour',  hill:.7,  grass:'#78bb52', fields:['#86c458','#e3d252','#6bb050','#c1a068','#9bd066'], deco:{tree:5,poplar:5,cow:3,house:2,turbine:1.4,bush:3,frit:.7} },
+  val:  { sky:'dore',  hill:.6,  grass:'#a9b554', fields:['#ecc956','#ddb547','#bdbd59','#cf9048'], deco:{poplar:4,hay:5,tree:3,house:1.5,pylon:1,bush:2,frit:.6} },
+  liege:{ sky:'pluie', hill:1.1, grass:'#6b9a56', fields:['#6b9a56','#5c8a4f','#78a25c'], deco:{tree:6,fir:3,pylon:1.5,house:2.5,bush:3,frit:.5} },
+  ard:  { sky:'nuit',  hill:1.7, grass:'#55915a', fields:['#477f4e','#528c56'], deco:{fir:12,tree:2,bush:2,house:.7,frit:.2} },
+  anv:  { sky:'lever', hill:.2,  grass:'#8cc165', fields:['#8cc165','#a5d06c','#7ab45a','#d0cb62'], deco:{poplar:5,cow:4,windmill:1.2,turbine:1.4,tree:2,house:1.5,bush:2,frit:.6} },
+  bfr:  { sky:'jour',  sk:'val',  hill:.8, grass:'#9ac658', fields:['#ecc956','#9ac658','#ddb547','#b9ca59'], deco:{poplar:4,hay:5,tree:3,house:1,bush:2} },
+  bde:  { sky:'jour',  sk:'mons', hill:1,  grass:'#68b04e', fields:['#68b04e','#86c658','#589c45'], deco:{fir:5,tree:4,turbine:2,bush:2,house:.6} },
+  blux: { sky:'dore',  sk:'liege',hill:1.3,grass:'#84aa53', fields:['#84aa53','#abb855','#6c9c55'], deco:{fir:6,tree:4,house:1,bush:2} },
+  bnl:  { sky:'jour',  sk:'anv',  hill:.05,grass:'#8cc165', fields:['#ea4b46','#f6da46','#8cc165','#f488b4','#a5d06c'], deco:{windmill:2,poplar:4,cow:4,turbine:1,bush:2,house:1}, red:1 },
+};
+// Étapes. len en mètres. obj = les étoiles 2 et 3 (la 1re : arriver au bout).
+// sched = événements garantis (part du trajet, type), pour que chaque objectif soit toujours faisable.
+export const LEVELS = [
+  { id:'bxl',  route:'R0', ring:true, km:14,  len:2200, jam:4,  works:6,  folk:['manneken'],         theme:'bxl', obj:[{k:'cub',n:60},{k:'crash',n:1}], sched:[] },
+  { id:'mons', route:'E19',           km:55,  len:3000, jam:8,  works:12, folk:['gilles','giants'],  theme:'mons', obj:[{k:'amb',n:2},{k:'holes',n:0}], sched:[[.24,'amb'],[.5,'amb'],[.74,'amb']] },
+  { id:'val',  route:'E19',           km:35,  len:3600, country:'fr',  jam:9,  works:12, folk:['dragon','gilles'], theme:'val', bonus:'fr', obj:[{k:'near',n:5},{k:'flash',n:0}], sched:[[.3,'cam'],[.62,'cam']] },
+  { id:'liege',route:'E40',           km:45,  len:4200, country:'de',  jam:11, works:14, folk:['tchantches','moussis'], theme:'liege', bonus:'de', obj:[{k:'cub',n:130},{k:'crash',n:1}], sched:[] },
+  { id:'ard',  route:'E411',          km:130, len:4800, country:'lux', jam:7,  works:16, folk:['stilts','moussis'], theme:'ard', bonus:'lux', obj:[{k:'fast',n:1200},{k:'holes',n:0}], sched:[] },
+  { id:'anv',  route:'E19',           km:50,  len:5400, country:'nl',  jam:12, works:12, folk:['brabo','giants'], theme:'anv', bonus:'nl', boss:true, obj:[{k:'near',n:8},{k:'crash',n:2}], sched:[] },
+];
+// Tour 2 : mêmes routes, autres exigences, autres ciels.
+export const OBJ2 = [
+  [{k:'cub',n:90},{k:'crash',n:0}], [{k:'near',n:6},{k:'crash',n:0}], [{k:'cub',n:120},{k:'holes',n:0}],
+  [{k:'fast',n:1500},{k:'crash',n:0}], [{k:'cub',n:170},{k:'crash',n:1}], [{k:'near',n:12},{k:'crash',n:1}],
+];
+export const SKY2 = ['nuit','dore','pluie','nuit','lever','nuit'];
+export const BONUS = {
+  fr:  { item:'croissant',   theme:'bfr',  len:1450, speed:31, route:'A2' },
+  de:  { item:'bretzel',     theme:'bde',  len:2800, speed:68, route:'A44' },
+  lux: { item:'jerrycan',    theme:'blux', len:1350, speed:31, route:'A6' },
+  nl:  { item:'stroopwafel', theme:'bnl',  len:1150, speed:27, route:'A16' },
+};
+// à partir de quelle étape (0 = Bruxelles) chaque nouveauté apparaît ; tout est débloqué au tour 2 et sur le Ring sans fin
+export const UNLOCK = { cam:1, pepe:1, tracteur:1, praline:1, speeder:2, speculoos:2, pistolet:2, caravan:3, choux:3, mayo:3, boar:4, ice:4, fog:4, convoi:5 };
+
+export const CAR_COLORS = ['#d9423f','#f2f2ee','#2f74c4','#2c3038','#9aa3b0','#eeb43a','#3f9a5d','#7d3f86','#dd6a34','#1f8f95'];
+export const PAINTS = ['#4fb0f0','#e8413a','#ffd02e','#3fae5f','#f07ab2','#f4f1e8','#2b3040','#8d5bd6'];
+
+// Garage. perk = avantage propre à la voiture (décrit dans les textes).
+export const VEHICLES = [
+  { id:'titine',   price:0,    paint:0, perk:null },
+  { id:'camion',   price:300,  paint:1, perk:'cornet' },    // démarre avec 1 cornet, en trouve plus
+  { id:'break',    price:700,  paint:3, perk:'life' },      // 4 vies
+  { id:'cuistax',  price:1200, paint:2, perk:'magnet' },    // attire les cuberdons
+  { id:'tracteur', price:1900, paint:3, perk:'holes' },     // insensible aux nids-de-poule
+  { id:'roadstar', price:2800, paint:1, perk:'rocket' },    // démarre avec une fusée, vole plus longtemps
+];
+export const FOLK_IDS = ['manneken','gilles','giants','dragon','tchantches','moussis','stilts','brabo'];
+export const WORDS = 20;             // mots du petit lexique belge (textes dans src/js/lang/)

@@ -1,0 +1,138 @@
+// Belgian Roads – ciels, silhouettes de villes, panneaux et grands ouvrages (dessinés par code).
+import * as THREE from 'three';
+import { Builder, DEFS, PAINT, GLASS, GLOW, METAL, MATTE } from './models.js';
+import { SKY } from './data.js';
+
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+let seed = 1; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647;
+
+// ---------- ciel (panorama à 360°, l'horizon est à HZ) ----------
+export const SKY_W = 4096, SKY_H = 768, HZ = .84;
+export function paintSky(c, k){
+  c = c || canvas(SKY_W, SKY_H); const x = c.getContext('2d'), T = SKY[k], hz = SKY_H*HZ;
+  seed = 7;
+  const g = x.createLinearGradient(0, 0, 0, hz); T.g.forEach((col, i) => g.addColorStop([.12, .5, .82, 1][i], col)); x.fillStyle = g; x.fillRect(0, 0, SKY_W, hz + 1);
+  x.fillStyle = T.haze; x.fillRect(0, hz, SKY_W, SKY_H - hz);
+  if(T.stars) for(let i = 0; i < 900; i++){ x.fillStyle = `rgba(255,255,255,${.25 + rnd()*.75})`; const r = rnd() < .06 ? 1.6 : .8; x.fillRect(rnd()*SKY_W, Math.pow(rnd(), 1.3)*hz*.92, r, r); }
+  if(T.sun){                                                          // le centre de l'image est droit devant la voiture
+    const sx = SKY_W*(.5 + (T.sun.x - .5)*.13), sy = hz*(.36 + T.sun.y*.62), r = T.sun.r*.9;
+    const gl = x.createRadialGradient(sx, sy, r*.6, sx, sy, r*11); gl.addColorStop(0, rgba(T.sun.h, .85)); gl.addColorStop(.25, rgba(T.sun.h, .35)); gl.addColorStop(1, rgba(T.sun.h, 0)); x.fillStyle = gl; x.fillRect(sx - r*11, 0, r*22, hz);
+    x.fillStyle = T.sun.c; x.beginPath(); x.arc(sx, sy, r, 0, 7); x.fill();
+    if(T.sun.moon){ x.fillStyle = 'rgba(150,160,190,.35)'; for(const [a, b, q] of [[-.3, -.2, .22], [.25, .1, .16], [-.05, .4, .13]]){ x.beginPath(); x.arc(sx + a*r, sy + b*r, q*r, 0, 7); x.fill(); } }
+  }
+  const n = T.rain ? 70 : T.stars ? 16 : 34;                          // nuages
+  for(let i = 0; i < n; i++){
+    const cy = hz*(T.rain ? .06 + rnd()*.8 : .26 + rnd()*.64), w = (170 + rnd()*330)*(.34 + (1 - cy/hz)*.95)*(T.rain ? 1.7 : 1), cx = rnd()*SKY_W, sd = rnd()*1e6 | 0;
+    for(const off of [0, -SKY_W, SKY_W]) cloud(x, cx + off, cy, w, T.cloud, sd, T.rain || T.stars ? .55 : .95);
+  }
+  return c;
+}
+let tmpC;
+function cloud(x, cx, cy, w, col, sd, al){
+  if(cx < -w || cx > SKY_W + w) return;
+  let s = sd + 11; const r = () => (s = (s*16807 + 7) % 2147483647)/2147483647, h = w*.2, cw = Math.ceil(w*1.5), ch = Math.ceil(h*3.6);
+  tmpC = tmpC || canvas(8, 8); tmpC.width = cw; tmpC.height = ch; const t = tmpC.getContext('2d'), X = cw/2, Y = ch*.72;
+  const puff = (px, py, R, c, a) => { const g = t.createRadialGradient(px, py, R*.35, px, py, R); g.addColorStop(0, rgba(c, a)); g.addColorStop(.6, rgba(c, a*.8)); g.addColorStop(1, rgba(c, 0)); t.fillStyle = g; t.beginPath(); t.ellipse(px, py, R*1.25, R, 0, 0, 7); t.fill(); };
+  const P = []; for(let k = 0; k < 30; k++){ const u = r()*2 - 1, e = 1 - u*u; P.push([X + u*w*.5, Y - e*h*(.1 + r()*1.15), h*(.22 + e*.46)*(.7 + r()*.6)]); }
+  for(const p of P) puff(p[0], p[1], p[2], col[0], 1);
+  t.globalCompositeOperation = 'source-atop'; const b = t.createLinearGradient(0, Y - h*1.1, 0, Y + h*.35); b.addColorStop(0, rgba(col[1], 0)); b.addColorStop(1, rgba(col[1], 1)); t.fillStyle = b; t.fillRect(0, 0, cw, ch);
+  for(const p of P.slice(0, 14)) puff(p[0] - p[2]*.2, p[1] - p[2]*.45, p[2]*.75, col[0], .55);   // lumière sur le dessus des boules
+  t.globalCompositeOperation = 'source-over'; x.globalAlpha = al; x.drawImage(tmpC, cx - X, cy - Y); x.globalAlpha = 1;
+}
+
+// ---------- silhouettes de villes, une par région ----------
+export const SIL_W = 4096, SIL_H = 256;
+export function paintSkyline(c, theme, sky){
+  c = c || canvas(SIL_W, SIL_H); const x = c.getContext('2d'), T = SKY[sky], [far, near] = T.sil, B = SIL_H;
+  x.clearRect(0, 0, SIL_W, SIL_H); seed = 21;
+  const lit = T.lights > .4, hills = { bxl:.35, mons:.5, val:.55, liege:1, ard:1.35, anv:.12 }[theme];
+  const ridge = (base, amp, col, f) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, B); for(let i = 0; i <= SIL_W; i += 8){ const a = i/SIL_W*Math.PI*2; x.lineTo(i, B - base - amp*(.5 + .28*Math.sin(a*f + 1) + .16*Math.sin(a*(f*2 + 1) + 2) + .08*Math.sin(a*(f*5) + 4))); } x.lineTo(SIL_W, B); x.fill(); };
+  ridge(12, 74*hills, far, 5);
+  const P = (px, col, pts) => { x.fillStyle = col; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(px + p[0], B - p[1]) : x.moveTo(px + p[0], B - p[1])); x.closePath(); x.fill(); };
+  const R = (px, w, h, col, y = 0) => { x.fillStyle = col; x.fillRect(px, B - y - h, w, h); };
+  const win = (px, w, y0, y1) => { if(!lit) return; x.fillStyle = 'rgba(255,214,140,.8)'; for(let a = px + 4; a < px + w - 4; a += 8) for(let b = y0; b < y1; b += 9) if(rnd() < .4) x.fillRect(a, B - b, 3, 4); };
+  const row = (n, hMin, hMax, col, tall) => { for(let i = 0; i < n; i++){ const w = 18 + rnd()*34, h = hMin + rnd()*(hMax - hMin), px = rnd()*SIL_W; R(px, w, h, col); if(!tall) P(px, col, [[0, h], [w/2, h + 10], [w, h]]); win(px, w, 12, h - 4); } };
+  const trees = (n, col, fir) => { for(let i = 0; i < n; i++){ const px = rnd()*SIL_W, h = 14 + rnd()*18; if(fir) P(px, col, [[-7, 0], [0, h*1.7], [7, 0]]); else { x.fillStyle = col; x.beginPath(); x.ellipse(px, B - h*.6, 13, h*.6, 0, 0, 7); x.fill(); } } };
+  const at = (f, fn) => { for(const k of [0, .5]) fn(((f + k) % 1)*SIL_W); };
+  if(theme === 'bxl'){
+    row(90, 22, 58, far); row(26, 60, 118, near, true); row(80, 14, 34, near);
+    at(.235, px => { R(px, 26, 118, near); R(px + 4, 18, 128, near); win(px, 26, 16, 116); });                                  // tours de bureaux
+    at(.262, px => { R(px, 30, 92, near); win(px, 30, 16, 90); });
+    at(.21, px => { R(px - 46, 92, 40, near); for(const s of [-30, 0, 30]){ x.clearRect(px + s - 9, B - 30, 18, 30); x.fillStyle = near; } for(const s of [-30, 0, 30]){ x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(px + s, B - 30, 9, Math.PI, 0); x.fill(); x.restore(); } R(px - 46, 92, 12, near, 40); R(px - 12, 24, 12, near, 52); P(px, near, [[-9, 62], [-4, 74], [4, 74], [9, 62]]); });   // arcades monumentales
+    at(.29, px => { R(px - 40, 80, 36, near); R(px - 22, 44, 24, near, 36); x.fillStyle = near; x.beginPath(); x.ellipse(px, B - 60, 19, 24, 0, Math.PI, 0); x.fill(); R(px - 2, 4, 20, near, 80); });                     // grand dôme
+    at(.18, px => { R(px - 8, 16, 78, near); P(px, near, [[-9, 78], [0, 124], [9, 78]]); R(px - 30, 60, 26, near); });          // beffroi de l'hôtel de ville
+  } else if(theme === 'mons' || theme === 'val'){
+    for(const f of [.13, .16, .39]) at(f, px => { x.fillStyle = far; x.beginPath(); x.moveTo(px - 92, B); x.quadraticCurveTo(px - 30, B - 62, px, B - 82); x.quadraticCurveTo(px + 34, B - 60, px + 96, B); x.fill(); });   // terrils
+    row(60, 12, 30, near); trees(120, near);
+    at(.25, px => { R(px - 12, 24, 86, near); P(px, near, [[-15, 86], [-10, 100], [-13, 108], [0, 136], [13, 108], [10, 100], [15, 86]]); for(const s of [-14, 14]) P(px + s, near, [[-4, 84], [0, 104], [4, 84]]); });     // beffroi baroque
+    if(theme === 'mons') at(.29, px => { R(px - 40, 80, 38, near); P(px, near, [[-42, 38], [-30, 58], [30, 58], [42, 38]]); for(let i = -3; i <= 3; i++) P(px + i*12, near, [[-3, 40], [0, 66], [3, 40]]); });                     // collégiale
+    else at(.31, px => { P(px, near, [[-16, 0], [-7, 74], [7, 74], [16, 0]]); R(px - 14, 28, 6, near, 74); x.strokeStyle = near; x.lineWidth = 3; x.beginPath(); x.arc(px, B - 86, 9, 0, 7); x.stroke(); });                         // chevalement
+  } else if(theme === 'liege'){
+    ridge(6, 60, near, 7); row(90, 16, 44, near); row(10, 70, 96, near, true);
+    at(.25, px => { for(let i = 0; i < 26; i++) R(px - 30 + i*2.4, 3, 20 + i*3.2, near); });                                       // les escaliers de la colline
+    at(.3, px => { R(px - 9, 18, 84, near); P(px, near, [[-11, 84], [0, 118], [11, 84]]); R(px + 14, 40, 34, near); });
+    at(.2, px => { x.strokeStyle = near; x.lineWidth = 4; for(let i = 0; i < 9; i++){ x.beginPath(); x.ellipse(px, B - 6, 88 - i*3, 52 - i*4, 0, Math.PI, 0); x.stroke(); } });                                                          // grande verrière
+    at(.41, px => { R(px, 14, 100, near); R(px + 22, 12, 84, near); P(px + 60, near, [[-18, 0], [-9, 60], [9, 60], [18, 0]]); });      // industrie
+  } else if(theme === 'ard'){
+    trees(420, near, true);
+    at(.27, px => { P(px, near, [[-90, 0], [-52, 48], [52, 48], [90, 0]]); R(px - 40, 80, 26, near, 46); for(const s of [-40, -8, 30]){ R(px + s - 8, 17, 48, near, 46); P(px + s, near, [[-11, 94], [0, 122], [11, 94]]); } win(px - 38, 76, 52, 78); });   // château fort
+  } else {
+    row(100, 12, 32, near); trees(60, near);
+    at(.24, px => { R(px - 9, 18, 96, near); P(px, near, [[-9, 96], [-5, 124], [0, 158], [5, 124], [9, 96]]); R(px - 9, 80, 40, near); P(px + 30, near, [[-40, 40], [-34, 56], [34, 56], [40, 40]]); R(px + 24, 8, 62, near); win(px - 8, 16, 20, 94); });    // cathédrale
+    for(const f of [.31, .335, .36, .39]) at(f, px => { x.strokeStyle = near; x.lineWidth = 4; const L = (a, b, c2, d) => { x.beginPath(); x.moveTo(px + a, B - b); x.lineTo(px + c2, B - d); x.stroke(); }; L(-12, 0, -12, 56); L(12, 0, 12, 56); L(-50, 56, 34, 56); L(12, 56, 6, 82); L(6, 82, -46, 57); L(6, 82, 32, 57); });   // grues du port
+    at(.19, px => { R(px - 24, 48, 70, near); R(px - 14, 28, 24, near, 70); win(px - 24, 48, 14, 68); });
+  }
+  const g = x.createLinearGradient(0, B*.45, 0, B); g.addColorStop(0, rgba(T.haze, 0)); g.addColorStop(1, rgba(T.haze, .85)); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(0, 0, SIL_W, B); x.globalCompositeOperation = 'source-over';
+  return c;
+}
+
+// ---------- panneaux ----------
+export const FONT = '"Overpass", "Arial Narrow", Arial, sans-serif';
+function fit(x, txt, max, size, w = 800){ do { x.font = `${w} ${size}px ${FONT}`; size -= 2; } while(x.measureText(txt).width > max && size > 12); return size + 2; }
+function rr(x, a, b, w, h, r){ x.beginPath(); x.roundRect(a, b, w, h, r); }
+export function drawSign(d){
+  const c = canvas(1024, d.kind === 'border' ? 448 : 288), x = c.getContext('2d'), Wd = c.width, H = c.height; x.textBaseline = 'middle';
+  if(d.kind === 'vms'){                                               // panneau lumineux
+    x.fillStyle = '#0c0e13'; rr(x, 0, 0, Wd, H, 18); x.fill(); x.strokeStyle = '#4b515d'; x.lineWidth = 10; x.stroke(); x.textAlign = 'center'; x.fillStyle = '#ffb52e'; x.shadowColor = '#ff9a1f'; x.shadowBlur = 14;
+    d.lines.forEach((t, i) => { const y = H*(d.lines.length === 1 ? .5 : .3 + i*.4); fit(x, t, Wd - 110, 92, 800); x.fillText(t, Wd/2, y + 6); }); x.shadowBlur = 0;
+    x.fillStyle = 'rgba(12,14,19,.34)'; for(let i = 0; i < Wd; i += 7) x.fillRect(i, 0, 2, H); for(let i = 0; i < H; i += 7) x.fillRect(0, i, Wd, 2);
+  } else if(d.kind === 'border'){                                     // panneau de frontière
+    x.fillStyle = '#0a3fa0'; rr(x, 0, 0, Wd, H, 26); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 10; rr(x, 14, 14, Wd - 28, H - 28, 18); x.stroke(); x.fillStyle = '#ffd42a';
+    for(let i = 0; i < 12; i++){ const a = i/12*Math.PI*2, px = Wd/2 + Math.sin(a)*380, py = H/2 - Math.cos(a)*158; x.beginPath(); for(let k = 0; k < 10; k++){ const b = k/10*Math.PI*2 - Math.PI/2, r = k % 2 ? 11 : 26; x.lineTo(px + Math.cos(b)*r, py + Math.sin(b)*r); } x.fill(); }
+    x.fillStyle = '#fff'; x.textAlign = 'center'; fit(x, d.lines[0], 620, 118, 900); x.fillText(d.lines[0], Wd/2, H/2 + 8);
+  } else {                                                            // portique bleu belge
+    x.fillStyle = d.green ? '#0d7a4a' : '#0b53b0'; rr(x, 0, 0, Wd, H, 22); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 9; rr(x, 12, 12, Wd - 24, H - 24, 15); x.stroke();
+    if(d.route){ x.fillStyle = d.ring ? '#fff' : '#0d8a4c'; rr(x, 44, 42, 150, 74, 12); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 5; x.stroke(); x.fillStyle = d.ring ? '#14161a' : '#fff'; x.textAlign = 'center'; fit(x, d.route, 130, 56, 900); x.fillText(d.route, 119, 82); }
+    x.fillStyle = '#fff'; x.textAlign = 'left'; const X = d.route ? 224 : 56, right = d.km ? 210 : 50;
+    d.lines.forEach((t, i) => { fit(x, t, Wd - X - right, d.lines.length > 1 ? 88 : 108, 800); x.fillText(t, X, H*(d.lines.length === 1 ? .52 : .3 + i*.42)); });
+    if(d.km){ x.textAlign = 'right'; fit(x, String(d.km), 170, 96, 800); x.fillText(String(d.km), Wd - 48, H*.53); }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+// ---------- grands ouvrages ----------
+const G = {};
+G.gantry = B => {        // portique au-dessus de la chaussée (de x = -8,2 à 8,4)
+  const c = '#8f98a5'; for(const X of [-8.6, 8.4]){ B.rbox(.42, 8.6, .42, X, 0, 0, c, METAL, .06); B.box(1.0, .5, 1.0, X, 0, 0, '#b9b5ac', MATTE); }
+  for(const y of [7.5, 8.5]) for(const z of [-.32, .32]) B.box(17.2, .12, .12, -.1, y, z, c, METAL); for(let i = 0; i < 12; i++) B.box(1.72, .08, .08, -7.9 + i*1.42, 8.0, .32, c, METAL, { rz:i % 2 ? .6 : -.6 });
+  for(const X of [-6.4, 6.2]) B.box(.5, .16, .5, X, 7.3, .5, '#ffe9b8', GLOW);
+};
+G.signback = B => B.rbox(9.6, 2.9, .16, 0, 0, 0, '#7d8590', MATTE, .05);
+G.bridge = B => {        // pont de la commune, piles et garde-corps
+  const c = '#b5b0a6', c2 = '#9c968b'; for(let i = 0; i < 15; i++) B.box(6.0, 1.05, 6.2, -51 + i*6, 6.5, 0, i % 2 ? c : '#b1aca2', MATTE);
+  for(const z of [-3.1, 3.1]){ for(let i = 0; i < 12; i++) B.box(6.0, .45, .22, -45 + i*6, 7.5, z, '#c9c4b9', MATTE); for(let i = 0; i < 48; i++) B.box(.07, .85, .07, -47 + i*1.5, 7.9, z, '#7d8590', METAL); for(let i = 0; i < 12; i++) B.box(6.0, .07, .09, -45 + i*6, 8.72, z, '#7d8590', METAL); }
+  for(const X of [-8.7, 10.2, -23.2]){ for(const z of [-2, 2]) B.cyl(.5, .5, 6.6, X, 0, z, c2, MATTE, { seg:12 }); B.box(1.3, .5, 5.6, X, 6.1, 0, c2, MATTE); }
+  for(const [X, d] of [[17, 1], [-33, -1]]){ const q = new THREE.Shape(); q.moveTo(0, -1); q.lineTo(d*30, -1); q.lineTo(d*30, 6.5); q.lineTo(d*9, 6.5); q.closePath(); const g = new THREE.ExtrudeGeometry(q, { depth:7.4, bevelEnabled:false }); g.translate(0, 0, -3.7); B.geo(g, '#7fa05c', MATTE, X, 0, 0); }   // talus
+};
+G.tag = B => { B.box(3.2, .5, .02, 2, 6.75, 3.13, '#ffd02e', MATTE); B.box(3.0, .1, .03, 2, 6.95, 3.14, '#d9352b', MATTE); };
+G.tunnel = B => {        // tronçon de 20 m : murs carrelés, plafond, néons (la chaussée d'en face a son propre tube)
+  for(let j = 0; j < 4; j++){ const z = -2.5 - j*5; for(const X of [-7.9, 7.9]){ B.box(.5, 8.2, 5, X, 0, z, '#cfc8b6', MATTE); B.box(.56, .9, 5, X, 0, z, '#3f6f9a', MATTE); B.box(.56, .16, 5, X, 3.4, z, '#f2c23a', GLOW); B.box(.6, 8.2, .22, X, 0, z + 2.4, '#b3ac9b', MATTE); } B.box(16.4, .8, 5, 0, 8.2, z, '#77736d', MATTE); for(const X of [-3.6, 3.6]) B.box(.42, .12, 3.0, X, 8.05, z, '#fff1cf', GLOW); }
+  for(let i = 0; i < 2; i++) B.box(1.2, .5, .06, 7.62, 1.5, -5 - i*10, '#1f9a55', GLOW, { ry:Math.PI/2 });
+};
+G.portal = B => { for(const X of [-9.2, 9.2]) B.box(3.2, 9.6, 1.2, X, 0, 0, '#a59f92', MATTE); B.box(21.6, 2.4, 1.2, 0, 8.2, 0, '#b5b0a4', MATTE); for(let i = 0; i < 18; i++) B.box(1.2, .3, .06, -10.2 + i*1.2, 8.3, .62, i % 2 ? '#1d2027' : '#ffd02e', MATTE); for(const s of [-1, 1]) B.box(26, 9, 1.2, s*23.7, 0, -.4, '#7f9f5e', MATTE); };
+G.tollroof = B => { B.rbox(22, .8, 7, -.5, 6.4, 0, '#f4f4f0', MATTE, .12); B.box(22.1, .36, 7.1, -.5, 6.5, 0, '#2f74c4', GLOW); for(const X of [-7.6, -3.5, 0, 3.5, 7.4]){ B.box(.35, 6.4, .5, X, 0, 0, '#c9ced6', METAL); if(Math.abs(X) < 7){ B.rbox(.9, 2.4, 2.4, X, .2, .2, '#e8e2d2', MATTE, .08); B.box(.94, .9, 1.6, X, 1.3, .2, '#23303d', GLASS); } B.box(1.0, .22, 7, X, 0, .8, '#ffd02e', MATTE); } };
+G.arm = B => { for(let i = 0; i < 6; i++) B.box(.5, .14, .08, -1.3 + i*.5, 1.0, 0, i % 2 ? '#ffffff' : '#e03a26', i % 2 ? MATTE : GLOW); };
+G.arrow = B => { const s = new THREE.Shape(); s.moveTo(0, -.6); s.lineTo(-.55, .05); s.lineTo(-.2, .05); s.lineTo(-.2, .6); s.lineTo(.2, .6); s.lineTo(.2, .05); s.lineTo(.55, .05); s.closePath(); B.box(1.5, 1.5, .1, 0, -.75, -.06, '#14161a', MATTE); B.geo(new THREE.ShapeGeometry(s), '#3dff7a', GLOW, 0, 0, .02); };
+G.cross = B => { B.box(1.5, 1.5, .1, 0, -.75, -.06, '#14161a', MATTE); for(const a of [-1, 1]) B.geo(new THREE.BoxGeometry(1.3, .22, .02), '#ff3b30', GLOW, 0, 0, .02, { rz:a*Math.PI/4 }); };
+Object.assign(DEFS, G);
