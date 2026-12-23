@@ -122,6 +122,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    @SuppressLint("GestureBackNavigation")                                       // Android 12 et avant ; ensuite, voir onCreate
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         retour();

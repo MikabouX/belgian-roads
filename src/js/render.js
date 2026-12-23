@@ -327,14 +327,14 @@ function camera(dt, garage, v){
   if(garage){
     view.orbit += dt*.35; const a = view.orbit, d = port ? 9.6 : 8.4, cx = p.x, cz = -ZP - 1.8; cam.position.set(cx + Math.sin(a)*d, 2.7, cz + Math.cos(a)*d); cam.fov = port ? 56 : 36; cam.setViewOffset(W, H, port ? 0 : W*.16, H*(port ? .16 : 0), W, H); cam.lookAt(cx, 1.15, cz); cam.updateProjectionMatrix(); camS.fov = 0; return;
   }
-  if(view.mode === 'aire'){ const y = .03; cam.position.set(AX + 4.3, y + 1.9, AZ + 2.7); cam.fov = port ? 50 : 32; cam.setViewOffset(W, H, 0, port ? H*.2 : 0, W, H); cam.lookAt(AX - .3, y + 1.12, AZ - .1); cam.updateProjectionMatrix(); return; }
+  if(view.mode === 'aire'){ const y = .03; cam.position.set(AX + 4.3, y + 1.9, AZ + 2.7); cam.fov = port ? 50 : 32; cam.setViewOffset(W, H, port ? 0 : W*.17, port ? H*.2 : 0, W, H); cam.lookAt(AX - .3, y + 1.12, AZ - .1); cam.updateProjectionMatrix(); return; }
   const title = S.mode === 'title';
   const tx = p.x*(port ? .74 : .5), ty = (port ? 6.6 : 4.7) + fl*2.6*(1 - view.tun) - view.tun*.9 - (title ? 1.2 : 0), tz = port ? -1.3 : -.6;
   camS.x += (tx - camS.x)*k; camS.y += (ty - camS.y)*Math.min(1, dt*4); camS.z += (tz - camS.z)*k; camS.roll += (-(p.vx || 0)*.0035 - camS.roll)*Math.min(1, dt*5);
   const boost = S.mode === 'play' ? [0, 2.5, 9][S.gear] + (S.fly > 0 ? 9 : 0) - 6*Math.min(1, S.drag || 0) : 2.5; camS.fov += (boost - camS.fov)*Math.min(1, dt*3);
   const hf = (port ? 58 : 0) + (port ? camS.fov : 0); let vf = port ? THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(hf/2))/(W/H))) : 52 + camS.fov*.8; vf = Math.min(vf, 104);
   cam.fov = vf; cam.position.set(camS.x + (sh ? rand(-1, 1)*sh*.45 : 0), camS.y + (sh ? rand(-1, 1)*sh*.4 : 0) + (v > 30 ? Math.sin(time*31)*.012 : 0), camS.z);
-  _q.setFromEuler(_e.set(port ? -.262 - fl*.05 : -.17 - fl*.06, 0, camS.roll)); cam.quaternion.copy(_q); cam.setViewOffset(W, H, 0, port ? -H*.04 : 0, W, H); cam.updateProjectionMatrix();
+  _q.setFromEuler(_e.set(port ? -.262 - fl*.05 : -.17 - fl*.06, 0, camS.roll)); cam.quaternion.copy(_q); cam.setViewOffset(W, H, title && !port ? W*.17 : 0, port ? -H*.04 : 0, W, H); cam.updateProjectionMatrix();
 }
 // ---------- écran de pause : le gars de l'aire d'autoroute ----------
 let aireT = 0; const _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), AX = 15.4, AZ = -14;

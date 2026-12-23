@@ -66,7 +66,7 @@ export function startLevel(o){
   resetRun();
   setTheme(lv.theme, S.tour ? SKY2[S.level] : null);
   fillWorld();
-  S.marks = [{ at:95, kind:'gantry', city:'to', km:lv.km }, { at:lv.len/3, kind:'gantry', city:'mid0', km:Math.round(lv.km*2/3), cp:1 },
+  S.marks = [{ at:165, kind:'gantry', city:'to', km:lv.km }, { at:lv.len/3, kind:'gantry', city:'mid0', km:Math.round(lv.km*2/3), cp:1 },
     { at:lv.len*2/3, kind:'gantry', city:'mid1', km:Math.max(1, Math.round(lv.km/3)), cp:2 }, { at:lv.len, kind:'gantry', city:'to', final:true, country:lv.country }];
   if(lv.id === 'bxl') S.marks.push({ at:lv.len*.47, kind:'tunnel', len:170 });
   S.marks.sort((a, b) => a.at - b.at);
