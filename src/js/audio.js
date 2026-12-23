@@ -72,8 +72,13 @@ const FX = {
   beep(){ tone(1100, .11, { type:'square', v:.14, lp:3000 }); },
   drop(){ tone(500, .16, { to:140, v:.18 }); },
   bosshit(){ tone(170, .4, { type:'square', to:60, v:.35, lp:900 }); noise(.35, { f:1800, to:500, v:.4 }); for(const f of [523, 1174, 1700]) tone(f, .4, { type:'triangle', v:.09 }); },
+  canon(){ tone(210, .16, { to:62, v:.5 }); noise(.1, { f:900, to:300, v:.42, q:.7 }); tone(620, .09, { type:'triangle', to:1240, v:.1, t:.02 }); },
+  derape(){ noise(2, { f:2700, to:1300, v:.34, q:7, a:.05 }); noise(1.9, { f:900, to:500, v:.2, q:2, a:.1 }); tone(1650, 1.8, { type:'sawtooth', to:820, v:.055, a:.08 }); },
+  porte(f){ noise(.07, { f:f ? 420 : 1500, v:f ? .6 : .3 }); tone(f ? 120 : 340, .12, { to:f ? 55 : 220, v:f ? .5 : .16 }); if(!f) tone(700, .25, { type:'sawtooth', to:980, v:.03, t:.05, lp:1800 }); },
+  canette(){ noise(.03, { f:3800, v:.6 }); tone(1500, .04, { type:'square', to:2600, v:.12 }); noise(.85, { f:7200, to:4200, v:.42, q:.6, t:.04, a:.01 }); noise(.3, { f:2600, to:1200, v:.16, t:.05 }); },
+  glou(){ for(let i = 0; i < 4; i++) tone(230 + i*18, .13, { to:420 + i*22, v:.24, t:i*.2 }); },
   bossroar(){ tone(70, 1.5, { type:'sawtooth', to:48, v:.5, a:.1, lp:500 }); tone(93, 1.5, { type:'square', to:60, v:.25, a:.15, lp:420 }); noise(1.4, { f:240, v:.4, a:.2 }); for(const t of [0, .5, 1]) tone(1000, .22, { type:'square', v:.07, t, lp:3000 }); },
-  boom(){ noise(1.6, { f:500, to:60, v:.9, q:.4, type:'lowpass' }); tone(90, 1.1, { to:28, v:.7 }); for(let i = 0; i < 10; i++) tone(700 + Math.random()*2600, .3, { type:'triangle', v:.05, t:.1 + Math.random()*.9 }); },
+  boom(k = 1){ k = Math.min(1.2, k); noise(1.6, { f:500, to:60, v:.9*k, q:.4, type:'lowpass' }); tone(90, 1.1, { to:28, v:.7*k }); for(let i = 0; i < 10; i++) tone(700 + Math.random()*2600, .3, { type:'triangle', v:.05, t:.1 + Math.random()*.9 }); },
   siren(){}, star(){ tone(1047, .1, { type:'triangle', v:.2 }); tone(1568, .35, { type:'triangle', v:.24, t:.08 }); noise(.4, { f:7000, v:.08, t:.05 }); },
   tap(){ noise(.03, { f:2200, v:.14 }); tone(740, .05, { type:'triangle', v:.1 }); }, buy(){ [0, 4, 7, 11, 12].forEach((n, i) => tone(523*Math.pow(2, n/12), .25, { type:'triangle', v:.18, t:i*.07 })); noise(.12, { f:6000, v:.2 }); noise(.12, { f:7500, v:.2, t:.1 }); },
   no(){ tone(196, .2, { type:'square', v:.13, lp:900 }); }, bell(){ for(const t of [0, .16]) { tone(2093, .4, { v:.14, t }); tone(4186*1.01, .25, { v:.05, t }); } },
@@ -101,7 +106,7 @@ export function tick(S, dt, car, rainy){
   if(play && S.star > 0){ zapT -= dt; if(zapT <= 0){ zapT = .12 + Math.random()*.3; sfx('zap', .6 + Math.random()*.6); } }
   if(play && car === 'cuistax'){ bellT -= dt; if(bellT <= 0){ bellT = 5 + Math.random()*7; sfx('bell'); } }
 }
-on('sfx', sfx); on('boss', w => { sfx(w === 'start' ? 'bossroar' : 'boom'); }); on('dying', () => { sfx('crash', 1); });
+on('sfx', sfx); on('boss', w => { if(w === 'start') sfx('bossroar'); }); on('dying', () => { sfx('crash', 1); });
 
 on('strike', () => sfx('zap', 2));
 

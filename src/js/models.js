@@ -431,6 +431,35 @@ F.guybody = B => {       // jogging bleu, marcel blanc, petit ventre
   for(const s of [-1, 1]) B.ball(.1, s*.27, 1.14, -.01, '#e9b98f', MATTE);
 };
 F.guyhead = B => { B.ball(.185, 0, .17, .02, '#e9b98f', MATTE, { seg:14, seg2:10 }); B.ball(.2, 0, .22, -.03, '#3b2a20', MATTE, { sy:.78 }); B.ball(.05, 0, .15, .2, '#e2a27a', MATTE); B.rbox(.2, .05, .06, 0, .075, .18, '#3b2a20', MATTE, .02); for(const s of [-1, 1]){ B.ball(.024, s*.07, .2, .185, '#14161a', MATTE); B.box(.075, .018, .03, s*.07, .245, .185, '#3b2a20', MATTE, { rz:s*-.15 }); B.ball(.045, s*.185, .16, 0, '#e2a27a', MATTE); } };
+F.baraki = B => {        // le même, debout : jogging, marcel, chaussettes blanches et claquettes (origine aux pieds, face à +z)
+  for(const s of [-1, 1]){ B.geo(new THREE.CylinderGeometry(.145, .1, .74, 10), '#2e4f9a', MATTE, s*.135, .47, 0); B.torus(.095, .03, s*.135, .13, 0, '#27437f', MATTE, { rx:Math.PI/2 }); B.box(.02, .6, .05, s*.262, .18, 0, '#ffffff', MATTE, { rz:s*-.06 }); B.rbox(.14, .12, .2, s*.15, .05, .02, '#f7f7f4', MATTE, .04); B.rbox(.17, .06, .36, s*.15, 0, .06, '#1d2027', MATTE, .025); B.rbox(.18, .05, .12, s*.15, .09, .1, '#e8413a', MATTE, .02); }
+  B.rbox(.42, .22, .29, 0, .7, 0, '#2e4f9a', MATTE, .08); B.blob(.24, 0, .93, .1, '#e9b98f', MATTE, { d:2 }); B.blob(.31, 0, 1.04, .06, '#f7f5ee', MATTE, { d:2, sy:.86, sz:.95 }); B.rbox(.5, .4, .28, 0, 1.0, -.02, '#f7f5ee', MATTE, .1); B.ball(.1, 0, 1.4, 0, '#e9b98f', MATTE); for(let i = 0; i < 9; i++) B.geo(new THREE.TorusGeometry(.15, .058, 6, 4, Math.PI*2/9 + .06), ['#1d2027', '#ffd02e', '#d9282e'][i % 3], MATTE, 0, 1.4, .01, { rx:-Math.PI/2 + .12, rz:i*Math.PI*2/9 }); ['#1d2027', '#ffd02e', '#d9282e', '#1d2027'].forEach((c, i) => B.rbox(.14, .115, .05, .1, 1.24 - i*.11, .2 + (i < 2 ? .06 + i*.05 : .1), c, MATTE, .02, { rx:-.12 }));
+  for(const s of [-1, 1]) B.ball(.1, s*.27, 1.33, -.01, '#e9b98f', MATTE);
+};
+// ---------- canon à babeluttes ----------
+F.canon = B => {         // posé sur le toit, pointé vers l'avant (-z)
+  B.cyl(.42, .34, .14, 0, 0, 0, '#2a2f38', METAL, { seg:16 }); for(const s of [-1, 1]) B.rbox(.1, .5, .42, s*.3, .1, 0, '#c8102e', PAINT, .04); const r = -Math.PI/2 + .16;
+  B.geo(new THREE.CylinderGeometry(.21, .28, 1.5, 16, 1, true), '#c98a2b', METAL, 0, .56, -.5, { rx:r }); B.ball(.28, 0, .45, .24, '#c98a2b', METAL); B.geo(new THREE.CylinderGeometry(.17, .17, .06, 14), '#14161a', MATTE, 0, .67, -1.16, { rx:r });
+  for(const [z, y, R] of [[-1.2, .68, .22], [-.6, .58, .25], [0, .48, .28]]) B.geo(new THREE.TorusGeometry(R, .045, 6, 18), '#f1c55a', METAL, 0, y, z, { rx:.16 }); B.cyl(.03, .03, .22, 0, .68, .26, '#efe7d3', MATTE);
+  B.rbox(.5, .34, .34, 0, .1, .5, '#f4e6c4', PAINT, .06); for(let i = 0; i < 5; i++) B.rbox(.13, .13, .2, -.16 + (i % 3)*.16, .4 + (i > 2 ? .1 : 0), .44 + (i % 2)*.12, i % 2 ? '#b8722a' : '#f7f0dc', PAINT, .04, { ry:i });
+};
+F.babelutte = B => {      // caramel de la Côte, dans son papier torsadé
+  B.rbox(.42, .42, .66, 0, -.21, 0, '#c07a2e', GLASS, .13); B.rbox(.45, .45, .34, 0, -.225, 0, '#fbf4df', PAINT, .14); B.rbox(.46, .46, .08, 0, -.23, 0, '#2f74c4', PAINT, .03);
+  for(const s of [-1, 1]) B.geo(new THREE.ConeGeometry(.3, .42, 8, 1, true), '#fbf4df', PAINT, 0, 0, s*.5, { rx:s > 0 ? -Math.PI/2 : Math.PI/2 });
+};
+F.splat = B => {          // caramel collé sur le boss (face à +z)
+  B.blob(.42, 0, 0, 0, '#b86f22', GLASS, { d:2, sz:.35 }); B.blob(.26, -.06, .08, .08, '#dc9a45', GLASS, { d:2, sz:.35 }); for(let i = 0; i < 6; i++){ const a = i*1.05 + .3, d = .42 + (i % 3)*.09; B.blob(.13 + (i % 2)*.05, Math.cos(a)*d, Math.sin(a)*d, 0, '#b86f22', GLASS, { sz:.4 }); }
+  for(const x of [-.2, .05, .24]) B.rbox(.09, .5 + x, .07, x, -.75 - x*.5, 0, '#b86f22', GLASS, .03);
+};
+F.trace = B => B.quad(.21, 1, 0, 0, -.5, '#212228', MATTE, { rx:-Math.PI/2 });
+F.portiere = B => {       // portière (origine à la charnière, vers l'arrière)
+  B.rbox(.07, .56, .98, 0, .34, .5, W, PAINT, .03); B.box(.05, .44, .06, 0, .9, .06, W, PAINT, { rx:.35 }); B.box(.05, .5, .06, 0, .88, .94, W, PAINT); B.box(.05, .06, .8, 0, 1.36, .56, W, PAINT); B.box(.02, .42, .8, 0, .92, .5, GL, GLASS); B.box(.05, .04, .16, -.05, .78, .8, CH, METAL);
+};
+F.barakihead = B => {    // bonnet noir, gros nez, barbe de trois jours et grand sourire
+  B.ball(.185, 0, .17, .02, '#e9b98f', MATTE, { seg:14, seg2:10 }); B.ball(.17, 0, .11, .045, '#c9a288', MATTE, { seg:12, seg2:8, sy:.75 }); B.ball(.062, 0, .15, .215, '#e08d6c', MATTE); for(const s of [-1, 1]){ B.ball(.045, s*.075, .215, .16, '#ffffff', MATTE); B.ball(.02, s*.068, .212, .2, '#14161a', MATTE); B.box(.085, .022, .03, s*.08, .272, .175, '#3b2a20', MATTE, { rz:s*-.32 }); B.ball(.048, s*.185, .16, 0, '#e2a27a', MATTE); B.ball(.07, s*.15, .17, -.09, '#3b2a20', MATTE); }
+  B.geo(new THREE.CircleGeometry(.085, 14, Math.PI, Math.PI), '#5b1f1a', MATTE, 0, .105, .213, { rx:.25 }); B.box(.145, .026, .012, 0, .092, .216, '#ffffff', MATTE, { rx:.25 });
+  B.geo(new THREE.SphereGeometry(.205, 14, 8, 0, Math.PI*2, 0, Math.PI*.5), '#262a32', MATTE, 0, .235, 0, { sy:1.02 }); B.torus(.195, .036, 0, .25, 0, '#343a45', MATTE, { rx:Math.PI/2, seg2:18 });
+};
 F.limb = B => B.geo(new THREE.CylinderGeometry(.052, .064, 1, 9), '#e9b98f', MATTE, 0, .5, 0);
 F.can = B => { B.cyl(.062, .062, .2, 0, 0, 0, '#c8102e', PAINT, { seg:14 }); B.geo(new THREE.CylinderGeometry(.063, .063, .07, 14, 1, true), '#ffffff', PAINT, 0, .1, 0); for(const y of [.0, .195]) B.cyl(.058, .058, .012, 0, y, 0, '#d4a531', METAL, { seg:14 }); };
 

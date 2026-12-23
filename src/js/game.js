@@ -1,6 +1,6 @@
 // Belgian Roads – règles du jeu. Aucun affichage ni son ici : le jeu envoie des événements (emit)
 // que l'image (render.js), le son (audio.js) et l'interface (ui.js) écoutent.
-import { ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, HOG } from './data.js';
+import { ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, HOG, FINAL } from './data.js';
 
 // ---------- événements ----------
 const handlers = {};
@@ -34,7 +34,7 @@ export function initState(){
     nextSpawn:0, objs:[], deco:[], bridges:[], opp:[], amb:null, bau:0, shake:0, flash:0, stop:0, drag:0, continued:false,
     t:0, sirenT:0, gear:1, cornets:0, roadstars:0, fly:0, decoNext:0, oppNext:0, bridgeNext:200, vibT:2, camBeep:0,
     mult:1, multP:0, laneEnd:[0,0,0,0], smoothFrom:1e9, bonus:null, star:0, slow:0, slowOn:false, ts:1, mayo:0, grease:0, lock:0, fog:0, fogT:0, fogNext:0,
-    radioNext:0, newsT:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0,
+    radioNext:0, newsT:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, ravito:null, shots:[], tir:0, recul:0, fin:null,
     theme:'bxl', sky:'aube', tunnel:0, legN:0, perk:null });
   S.player = { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 };
 }
@@ -49,7 +49,7 @@ function fillWorld(){
 function resetRun(){
   S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
   S.star = 0; S.slow = 0; S.slowOn = false; S.ts = 1; S.mayo = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
-  S.boss = null; S.bossDone = false; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.tunnel = 0;
+  S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
 }
@@ -149,7 +149,7 @@ function addBridge(){
 // Chaque rangée est placée pour croiser le joueur au même endroit (« meet »), quelle que soit sa vitesse propre.
 function spawnRow(arr){
   if(S.bonus) return spawnBonusRow(arr);
-  if(S.boss && S.boss.st !== 'dead') return 12;
+  if(S.bossDone || (S.lv.boss && S.dist + arr > S.lv.len*FINAL.at)) return 12;   // route dégagée pour le ravitaillement et le boss
   const d = S.d, b = S.speed, lv = S.lv, P = PPOS(), meet = P + arr;
   // trois temps : départ calme, milieu de plus en plus chargé, sprint final dense
   const pr = S.endless ? .3 + .5*progress() : (S.dist + arr)/lv.len;
@@ -335,7 +335,7 @@ export function useCornets(){
   S.objs = S.objs.filter(o => !o.gone);
   if(S.amb && S.amb.warn <= 0) S.amb = null;
   S.shake = .35; S.flash = .2; gain(n*40, 'gold');
-  if(S.boss && S.boss.st !== 'dead') bossHit(3);
+  if(S.boss && S.boss.st !== 'dead'){ bossHit(2); if(S.mode !== 'play') return true; }
   emit('burst', S.player.x, 2, ZP + 4, 'fries', 60); emit('skills');
   msg('storm', 'gold'); sfx('storm'); emit('vib', [60,40,60,40,120]);
   return true;
@@ -425,59 +425,96 @@ export function stepWorld(dt, v){
 
 // ---------- boss final : le Chantier Éternel ----------
 const BOFF = 18;
+// Dernière friterie avant travaux : route vide, tout est aspiré, on fait le plein.
+function startRavito(){
+  const P = PPOS(), s0 = P + 60, L = vel()*FINAL.ravito, menu = shuffle(['pistolet','pistolet','pistolet','frite','frite','frite','frite','roadstar','roadstar','gaufre','gaufre']);
+  S.bossDist = S.dist; S.ravito = { s0:P, end:s0 + L + 4 }; S.objs = S.objs.filter(o => o.s < P + 90 || o.bonus);
+  menu.forEach((type, i) => { const l = i % 2 ? pick([0, 1]) : pick([1, 2]); S.objs.push({ type, lane:l, x:LANE_X[l], s:s0 + (i + .5)*L/menu.length, w:1.9, l:1.9, spd:0, bonus:true, seed:Math.random() }); });
+  for(let i = 0; i < L/6; i++){ const l = Math.round(1 + 1.2*Math.sin(i*.42)); S.objs.push({ type:'cub', lane:l, x:LANE_X[l], s:s0 + i*6, w:2, l:1.4, spd:0, bonus:true, seed:i }); }
+  S.deco = S.deco.filter(o => !(o.x > 9 && o.x < 26 && o.s > s0)); for(const k of [.12, .45, .8]) S.deco.push({ kind:'frit', x:15, s:s0 + L*k, sc:1, seed:0, v:0 }); S.deco.sort((a, b) => a.s - b.s);
+  msg('ravito', 'gold'); sfx('checkpoint'); emit('ravito'); emit('vib', [40, 40, 40]);
+}
 function startBoss(){
-  const hp = 9 + S.tour*4;
-  S.boss = { off:ZFAR, x:0, tx:0, hp, max:hp, st:'arrive', t:0, atk:2.2, weak:3, chargeNext:6, moveT:3, hitT:0, beep:0 };
-  S.bossDist = S.dist;
-  S.objs = S.objs.filter(o => o.s - S.pos < 70); S.amb = null;
-  emit('boss', 'start'); emit('vib', [200,100,200,100,400]);
+  S.boss = { off:ZFAR, x:0, tx:0, hp:FINAL.hp, max:FINAL.hp, st:'arrive', t:0, atk:1.6, chargeNext:2.5, moveT:2.4, hitT:0, beep:0, splats:[] };
+  S.objs = S.objs.filter(o => o.s - S.pos < 70); S.amb = null; S.tir = 1.6; S.shots = [];
+  msg('canon', 'gold'); emit('boss', 'start'); emit('vib', [200,100,200,100,400]);
 }
 const bossCovers = (l, x) => Math.abs(LANE_X[l] - x) < 3;
 function bossDrop(){
   const b = S.boss, P = PPOS(), lanes = [0,1,2,3].filter(l => bossCovers(l, b.tx));
-  shuffle(lanes).slice(0, Math.random() < .45 + (1 - b.hp/b.max)*.4 ? 2 : 1).forEach(l => {
+  shuffle(lanes).slice(0, Math.random() < .3 + (1 - b.hp/b.max)*.35 ? 2 : 1).forEach(l => {
     const k = pick(['bcone','bcone','hole','baril']), s = P + b.off - 1.5, spd = vel()*.66;
     S.objs.push({ type:k, lane:l, x:LANE_X[l] + rand(-.4, .4), s, w:k === 'hole' ? 2.3 : 1.5, l:k === 'hole' ? 2.2 : 1, spd, drop:true, free:true, hit:true, seed:Math.random()*10 });
   });
   sfx('drop');
 }
-function bossHit(n){
+function bossHit(n, x){
   const b = S.boss; if(!b || b.st === 'dead') return;
-  b.hp = Math.max(0, b.hp - n); b.hitT = .45; S.shake = .3;
-  emit('burst', b.x, 3, b.off + ZP, 'spark', 24); sfx('bosshit'); emit('vib', 90);
-  if(b.hp <= 0){
-    b.st = 'dead'; S.flash = .45; S.shake = .8; S.stop = .16;
-    const pts = 5000*(1 + S.tour); S.score += pts;
-    emit('burst', b.x, 4, b.off + ZP, 'confetti', 120); emit('burst', b.x, 3, b.off + ZP, 'smoke', 30);
-    msg('boss.dead', 'gold', { n:pts }); emit('boss', 'dead'); emit('vib', [100,50,100,50,500]);
-  } else msg(n > 1 ? 'boss.storm' : 'boss.hit', 'gold');
+  b.hp = Math.max(0, b.hp - n); b.hitT = .3; S.shake = Math.max(S.shake, .14); S.score += 150*S.mult;
+  b.splats.push({ x:clamp((x === undefined ? b.x : x) - b.x + rand(-.5, .5), -2.2, 2.2), y:rand(1.9, 4.5), r:rand(.75, 1.2), a:rand(0, 6) });
+  emit('burst', b.x, 3, b.off + ZP, 'spark', 14); emit('burst', b.x, 3, b.off + ZP, 'caramel', 14); sfx('bosshit'); emit('vib', 50);
+  pop(b.max - b.hp + '/' + b.max, 'gold');
+  if(b.hp <= 0) startFinale(); else if(n > 1) msg('boss.storm', 'gold'); else if(b.hp === 5) msg('boss.half', 'gold');
 }
 function updateBoss(dt, v){
-  const b = S.boss, p = S.player, P = PPOS(), rage = 1 - b.hp/b.max;
+  const b = S.boss, p = S.player, P = PPOS(), rage = 1 - b.hp/b.max, vite = S.tour*.25;
   b.t += dt; b.hitT = Math.max(0, b.hitT - dt);
   switch(b.st){
-    case 'arrive': b.off += (BOFF - b.off)*Math.min(1, dt*1.1); if(b.off < BOFF + 3) b.st = 'fight'; break;
+    case 'arrive': b.off += (BOFF - b.off)*Math.min(1, dt*2); if(b.off < BOFF + 3) b.st = 'fight'; break;
     case 'fight':
-      b.moveT -= dt; if(b.moveT <= 0){ b.moveT = rand(2, 3.4) - rage*.8; b.tx = pick(BOSS_X.filter(x => x !== b.tx)); }
-      b.atk -= dt; if(b.atk <= 0){ b.atk = rand(1.1, 1.8) - rage*.5; bossDrop(); }
-      b.weak -= dt;
-      if(b.weak <= 0){                                                // il perd un panneau « Fin de chantier » sur une bande libre
-        b.weak = rand(3, 4.4); const l = pick([0,1,2,3].filter(l => !bossCovers(l, b.tx)));
-        S.objs.push({ type:'finchantier', lane:l, x:LANE_X[l], s:P + b.off + rand(-2, 4), w:2, l:1.8, spd:vel()*.66, drop:true, free:true, bonus:true, seed:0 });
-      }
-      if(b.hp <= b.max*.6){ b.chargeNext -= dt; if(b.chargeNext <= 0){ b.st = 'warn'; b.warn = 1.5; b.tx = b.x; msg('boss.back', 'bad'); } }
+      b.moveT -= dt; if(b.moveT <= 0){ b.moveT = rand(1.5, 2.5) - rage*.5 - vite; b.tx = pick(BOSS_X.filter(x => x !== b.tx)); }
+      b.atk -= dt; if(b.atk <= 0){ b.atk = rand(1.1, 1.7) - rage*.35 - vite; bossDrop(); }
+      if(b.hp <= b.max*.6){ b.chargeNext -= dt; if(b.chargeNext <= 0){ b.st = 'warn'; b.warn = 1.3; b.tx = b.x; msg('boss.back', 'bad'); } }
       break;
-    case 'warn': b.warn -= dt; b.beep -= dt; if(b.beep <= 0){ b.beep = .24; sfx('beep'); } if(b.warn <= 0){ b.st = 'charge'; b.rammed = false; } break;
+    case 'warn': b.warn -= dt; b.beep -= dt; if(b.beep <= 0){ b.beep = .22; sfx('beep'); } if(b.warn <= 0){ b.st = 'charge'; b.rammed = false; } break;
     case 'charge': b.off -= 40*dt; if(b.off <= 1.5) b.st = 'back'; break;
-    case 'back': b.off += 22*dt; if(b.off >= BOFF){ b.off = BOFF; b.st = 'fight'; b.chargeNext = rand(5.5, 8.5) - rage*2.5; } break;
-    case 'dead': b.off += 14*dt; b.x += (b.x >= 0 ? 1 : -1)*8*dt; if(b.off > 90) S.boss = null; return;
+    case 'back': b.off += 26*dt; if(b.off >= BOFF){ b.off = BOFF; b.st = 'fight'; b.chargeNext = rand(6, 8) - vite*4; } break;
   }
   b.x += (b.tx - b.x)*Math.min(1, dt*1.6);
+  // le canon tire tout seul, droit devant : à toi de te mettre derrière lui
+  S.tir -= dt; if(S.tir <= 0 && b.off < 60){ S.tir = FINAL.tir; S.recul = 1; S.shots.push({ x:p.x, y:2.1 + p.lift*5.4, d:3, t:0 }); sfx('canon'); }
+  for(const o of S.shots){
+    o.t += dt; o.d += 36*dt;
+    if(o.d >= b.off - .5 && !o.fini){ if(Math.abs(o.x - b.x) < 3.5){ o.fini = true; bossHit(1, o.x); if(S.mode !== 'play') return; } else if(o.d > b.off + 40) o.fini = true; }
+  }
+  S.shots = S.shots.filter(o => !o.fini);
   if(b.off < 3 && !b.rammed && Math.abs(p.x - b.x) < 3.9 && S.fly <= 0){
     b.rammed = true;
-    if(S.star > 0){ msg('boss.star', 'gold'); bossHit(2); } else crash('boss');
+    if(S.star > 0){ bossHit(2); if(S.mode === 'play') msg('boss.star', 'gold'); } else crash('boss');
   }
 }
+
+// ---------- scène finale : il explose, on dérape, et le baraki s'ouvre une canette ----------
+function boom(k){
+  const b = S.boss, z = b.off + ZP, x = b.x + rand(-2, 2)*Math.min(1, k + .3);
+  S.shake = Math.max(S.shake, .5*k); sfx('boom', k); emit('burst', x, rand(2, 4.5), z + rand(0, 3), 'fire', 30*k); emit('burst', x, 3.5, z + 1, 'smoke', 14*k); emit('burst', x, 3, z, 'spark', 30*k); emit('burst', x, 3, z, 'caramel', 24*k); emit('boum', x, 3.2, z, k);
+}
+const SCENE = [
+  [0, () => { boom(1.4); emit('burst', S.boss.x, 5, S.boss.off + ZP, 'confetti', 110); emit('vib', [100,50,100,50,500]); }], [.3, () => sfx('derape')], [.45, () => boom(.8)], [1, () => boom(.9)], [1.55, () => boom(.6)],
+  [2.45, () => { sfx('porte'); emit('vib', 30); }], [3.35, () => sfx('porte', 1)], [4.3, () => { sfx('canette'); emit('mousse'); emit('vib', 40); }], [4.75, () => msg('fin.sante', 'gold')], [5.35, () => sfx('glou')], [6.5, () => boom(.7)],
+  [FINAL.fin, () => { S.dist = S.lv.len; setMode('leveldone'); }],
+];
+function startFinale(){
+  const p = S.player, pts = 5000*(1 + S.tour), v = vel();
+  S.score += pts; S.boss.st = 'dead'; S.flash = .45; S.shake = .8;
+  S.objs = S.objs.filter(o => o.ko); S.shots = []; S.star = 0; S.fly = 0; S.slow = 0; S.slowOn = false; S.mayo = 0; S.ts = 1; S.drag = 0; S.bau = 0; S.lock = 0; S.buf = null; S.nearC = null; S.fog = 0; S.fogT = 0; p.inv = 0; p.hop = 0;
+  S.bridges = S.bridges.filter(b => b.s < PPOS() - 4); S.marks = [];
+  pushMark({ at:S.dist + v*FINAL.stop/2 + 11, kind:'gantry', city:'to', final:true, country:S.lv.country });   // on s'arrête juste sous le panneau de la frontière
+  S.fin = { t:0, v0:v, v, yaw:0, ev:0, stop:.16 };
+  setMode('finale'); emit('boss', 'dead'); msg('boss.dead', 'gold', { n:pts });
+}
+const doux = u => u*u*(3 - 2*u);
+function updateFinale(dt){
+  const f = S.fin, b = S.boss, p = S.player; S.flash = Math.max(0, S.flash - dt); S.shake = Math.max(0, S.shake - dt);
+  if(f.stop > 0){ f.stop -= dt; return; }                             // arrêt sur image à l'explosion
+  f.t += dt; const t = f.t, u = clamp((t - .15)/(FINAL.stop - .1), 0, 1);
+  f.v = f.v0*Math.max(0, 1 - t/FINAL.stop); stepWorld(dt, f.v);
+  f.yaw = u < .2 ? -.34*Math.sin(u/.2*Math.PI) : 2.62*doux((u - .2)/.8);   // un petit appel à droite, puis demi-tour au frein à main
+  p.x += (.7 - p.x)*Math.min(1, dt*1.9); p.vx = 0; p.lift = Math.max(0, p.lift - dt*2); b.x += (-2.3 - b.x)*Math.min(1, dt*1.4); b.off += (17 - b.off)*Math.min(1, dt*1.4);
+  if(f.v > 4 && u > .15 && Math.random() < dt*50) emit('burst', p.x + rand(-1.4, 1.4), .3, ZP + rand(-1, 3), 'dust', 2);
+  while(f.ev < SCENE.length && t >= SCENE[f.ev][0]) SCENE[f.ev++][1]();
+}
+export function skipFinale(){ const f = S.fin; if(S.mode === 'finale' && f.t > 3.6 && f.ev < SCENE.length){ f.ev = SCENE.length - 1; f.t = FINAL.fin; } }
 
 function checkpoint(br){
   const ok = S.st.cpCrash === 0; S.st.cpCrash = 0;
@@ -499,8 +536,9 @@ export function update(dt){
   const p = S.player, lv = S.lv, bo = S.bonus, len = bo ? bo.len : lv.len, pr = progress();
   if(S.stop > 0){ S.stop -= dt; return; }                              // arrêt sur image d'un centième au choc
   if(!bo) S.speed = S.base*(1 + .1*pr + (!S.endless && pr > .86 ? .06 : 0));   // ça accélère au fil de l'étape
-  if(!bo && lv.boss && !S.boss && !S.bossDone && pr >= .8){ S.bossDone = true; startBoss(); }
-  const fight = S.boss && S.boss.st !== 'dead';
+  if(!bo && lv.boss && !S.bossDone && pr >= FINAL.at){ S.bossDone = true; startRavito(); }
+  if(S.ravito && PPOS() > S.ravito.end){ S.ravito = null; startBoss(); }
+  const fight = !!(S.ravito || S.boss);
   S.drag = Math.max(0, S.drag - dt*.85);
   const v = vel();
   stepWorld(dt, v);
@@ -513,7 +551,7 @@ export function update(dt){
   p.inv = Math.max(0, p.inv - dt); p.hop = Math.max(0, p.hop - dt*2.4);
   if(S.fly > 0){ S.fly -= dt; if(S.fly <= 0){ S.fly = 0; p.inv = Math.max(p.inv, .9); sfx('land'); emit('burst', p.x, .2, ZP + 1.5, 'dust', 16); } }
   p.lift += ((S.fly > .25 ? 1 : 0) - p.lift)*Math.min(1, dt*6);
-  S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt);
+  S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt); S.recul = Math.max(0, S.recul - dt*5);
   if(!S.tut) S.dist += v*dt;
   if(fight) S.dist = Math.min(S.dist, S.bossDist);                     // la route n'avance pas tant que le boss est là
   if(!S.tut) S.score += v*dt*(1 + S.d*.2)*GEAR_SCORE[S.gear]*(bo ? .5 : S.mult);
@@ -555,7 +593,7 @@ export function update(dt){
   if(fogOK && S.fogNext <= 0){ S.fogT = rand(6, 10); S.fogNext = rand(18, 32); msg('fog', 'info'); }
   S.fog += ((S.fogT > 0 ? 1 : 0) - S.fog)*Math.min(1, dt*1.1);
 
-  const magnet = S.mayo > 0 ? 9 : S.perk === 'magnet' ? 5.2 : 0;
+  const magnet = S.ravito ? 14 : S.mayo > 0 ? 9 : S.perk === 'magnet' ? 5.2 : 0;
   for(const o of S.objs){
     if(o.ko) continue;
     if(o.drop) o.s += o.spd*dt;
@@ -611,7 +649,7 @@ export function update(dt){
         break;
     }
     if(S.st.flash >= 2) say('flash2', 'warn');
-    if(magnet && o.bonus && !o.taken && z > 0 && z < 45 && (S.mayo > 0 || o.type === 'cub' || o.type === 'item') && Math.abs(o.x - p.x) < magnet) o.x += (p.x - o.x)*Math.min(1, dt*3.5);
+    if(magnet && o.bonus && !o.taken && z > 0 && z < 45 && (S.ravito || S.mayo > 0 || o.type === 'cub' || o.type === 'item') && Math.abs(o.x - p.x) < magnet) o.x += (p.x - o.x)*Math.min(1, dt*(S.ravito ? 5.5 : 3.5));
     if(o.hit && overlap(o)){
       if(S.fly > 0) continue;
       if(o.type === 'ice'){
@@ -645,7 +683,7 @@ export function update(dt){
       if(a.s - S.pos > 220) S.amb = null;
     }
   }
-  if(p.lane === 3 && !S.fly && !S.tut && !bo){
+  if(p.lane === 3 && !S.fly && !S.tut && !bo && !S.ravito){
     S.bau += dt; if(S.bau > 3.4){ S.bau = 0; lose(150); pop('−150', 'bad'); msg('bau', 'warn'); sfx('bad'); emit('vib', 100); }
   } else S.bau = 0;
   if(!bo && lv.country && !S.endless && S.dist > lv.len*.72){ S.vibT -= dt; if(S.vibT <= 0){ S.vibT = rand(1.2, 2.8); emit('vib', 35); } }   // stress à l'approche de la frontière
@@ -664,7 +702,6 @@ function take(o){
     case 'speculoos': S.slow = SLOW.t; S.slowOn = true; msg('got.speculoos', 'gold'); break;
     case 'pistolet': if(S.lives < S.maxLives + 1){ S.lives++; msg('got.pistolet', 'good'); emit('lives'); } else gain(400, 'good'); break;
     case 'mayo': if(S.mayo) gain(300, 'gold'); S.mayo = 1; msg('got.mayo', 'gold'); break;
-    case 'finchantier': emit('burst', ...at, 'gold', 16); bossHit(1); emit('vib', 25); return;
   }
   emit('burst', ...at, 'gold', 18); sfx('power', o.type); emit('skills'); emit('vib', 25);
 }
@@ -678,7 +715,8 @@ export function frame(dt){
     if(S.tut){ S.tut.t += dt; if(S.tut.step === 4 && S.tut.t > 9){ tutDone('cub'); } }
     S.ts += ((S.slow > 0 ? SLOW.fort : S.slowOn ? SLOW.doux : 1) - S.ts)*Math.min(1, dt*7);
     update(dt*S.ts);
-  } else if(S.mode === 'dying'){
+  } else if(S.mode === 'finale') updateFinale(dt);
+  else if(S.mode === 'dying'){
     S.t += dt; S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt);
     S.drag = 1; const v = vel()*Math.max(0, S.dieV = (S.dieV === undefined ? 1 : S.dieV) - dt*1.1); S.pos += v*dt;
   } else if(S.mode === 'title'){                                       // vitrine : la voiture roule tranquillement

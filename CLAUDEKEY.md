@@ -1,12 +1,12 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 23/12/2026 (v2.1.0). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 23/12/2026 (v2.2.0). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, un boss (le Chantier Éternel, à 80 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 20 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
 
 ## Où
-- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (v2.1.0 en ligne depuis le 23/12/2026, dossier `www/`). Ancienne v1.2 : `/v1/`.
+- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (v2.2.0 en ligne depuis le 23/12/2026, dossier `www/`). Ancienne v1.2 : `/v1/`.
 - Page d'essai privée (artefact claude.ai) : https://claude.ai/artifact/7GAwoa9UYS2u6ifLFuBNTL
 - Mac mini : code dans `~/Claude/GitHub/belgian-roads`, compilation par « Menu Claude.command » (script `~/Claude/Outils/compiler-belgian.sh`).
 
@@ -26,6 +26,8 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 Bonus (v2.1) : speculoos (`S.slowOn`, ralenti `SLOW`) et mayonnaise (`S.mayo`) durent jusqu'au prochain choc (`crash()` les retire, événement `lost`), même si un cornet encaisse. Praline = mode ODIN (`S.star`, 5 s, événements `odin` et `strike`, éclairs dans `drawOdin`). La fusée reste temporaire : en vol, rien ne touche la voiture.
 
 Chauffard (v2.1) : il choisit sa bande dès son arrivée (`warn` 2,1 s) ; `headBeam()` éclaire cette bande sur la route, `mirror()` la dessine dans le rétroviseur (droite = droite). Graisse de friture : `useGrease()`, touche G, recharge 9 s, flaque sur sa bande et les deux voisines, à partir de Valenciennes (`greaseOpen`). L'ambulance passe toujours.
+
+Boss (v2.2, réglages `FINAL` dans data.js) : à 84 % de l'étape d'Anvers, `startRavito()` (8,5 s, route vide, tout est aspiré : vies, frites, fusées, cuberdons), puis `startBoss()`. Le canon à babeluttes tire tout seul droit devant (`S.shots`), 10 touches (tempête de frites = 2). À la 10e, `startFinale()` : mode `finale`, script `SCENE` dans game.js, dessin `drawFinale()` et caméra `finCam()` dans render.js. L'étape se termine là, sous le panneau de la frontière. Un toucher passe la scène après 3,6 s. `AP` (render.js) donne par véhicule la place du canon, du coude et de la portière : à compléter pour tout nouveau véhicule.
 
 Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.pos), le joueur est à z = -10 (`ZP`).
 

@@ -1,12 +1,12 @@
 // Belgian Roads – interface : écrans, compteurs, messages, réglages et commandes tactiles.
-import { S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, move, shift, useCornets, useRoadstar, useGrease, greaseOpen, doContinue, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
+import { S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, move, shift, useCornets, useRoadstar, useGrease, greaseOpen, skipFinale, doContinue, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
 import { LEVELS, BONUS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, GREASE, HOG } from './data.js';
 import * as store from './store.js';
 import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.1.0';
+export const VERSION = '2.2.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -140,7 +140,7 @@ function lives(){ $('lives').innerHTML = S.bonus ? '' : [...Array(Math.max(S.max
 function skills(){ const c = S.cornets; $('kC').dataset.n = Math.min(3, c); $('nC').textContent = c; $('kC').classList.toggle('ready', c >= 3); $('nR').textContent = S.roadstars; $('kR').classList.toggle('ready', S.roadstars > 0); $('kC').classList.toggle('has', c > 0); $('skills').hidden = !!S.bonus; }
 function hud(){
   put('score', num(S.score)); put('mult', '×' + S.mult); cls('mult', 'hot', S.mult > 1); sty('multB', '--p', Math.round((S.mult >= 5 ? 6 : S.multP)/6*100) + '%'); put('nCub', S.bonus ? S.bonus.n : S.st.cub); sty('prog', '--p', (clamp(progress(), 0, 1)*100).toFixed(1) + '%'); put('speed', kmh()); cls('gear', 'g0', S.gear === 0); cls('gear', 'g1', S.gear === 1); cls('gear', 'g2', S.gear === 2); put('gname', L.ui.gears[S.gear]);
-  const P = S.star > 0 ? ['praline', S.star/ODIN] : S.fly > 0 ? ['roadstar', S.fly/S.flyMax] : null; const id = P ? P[0] : ''; if(cacheT.pw !== id){ cacheT.pw = id; $('power').hidden = !P; if(P) $('powerI').src = 'img/' + id + '.webp'; } if(P) sty('power', '--p', Math.round(P[1]*360) + 'deg');
+  const P = S.star > 0 ? ['praline', S.star/ODIN] : S.fly > 0 ? ['roadstar', S.fly/S.flyMax] : S.ravito ? ['mayo', clamp((S.ravito.end - PPOS())/(S.ravito.end - S.ravito.s0), 0, 1)] : null; const id = P ? P[0] : ''; if(cacheT.pw !== id){ cacheT.pw = id; $('power').hidden = !P; if(P) $('powerI').src = 'img/' + id + '.webp'; } if(P) sty('power', '--p', Math.round(P[1]*360) + 'deg');
   cls('bS', 'on', S.slowOn); cls('bM', 'on', S.mayo > 0); cls('odin', 'on', S.star > 0 && S.mode === 'play');
   const go = greaseOpen(), pret = S.grease <= 0; if(cacheT.go !== go){ cacheT.go = go; $('kG').hidden = !go; $('skills').classList.toggle('trois', go); }
   if(go){ cls('kG', 'has', pret); cls('kG', 'ready', pret && !S.fly && S.objs.some(o => o.type === 'speeder' && !o.skid && !o.ko && !o.dead && o.s < PPOS() - 7 && Math.abs(o.lane - S.player.lane) < 2)); sty('kG', '--p', Math.round((1 - S.grease/GREASE.wait)*100) + '%'); }
@@ -171,7 +171,7 @@ function mirror(dt){
 }
 
 // ---------- messages ----------
-let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'grease':2 };
+let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'grease':2, 'ravito':3, 'canon':3, 'fin':3 };
 on('msg', (key, tone, p) => {
   const base = key.split('.')[0], pr = PRIO[base] || 1; let t; if(base === 'folk') t = L.folk[key.slice(5)].m; else { const a = L.msg[key]; if(!a) return; const q = { ...p }; if(q.item) q.item = L.items[q.item] ? L.items[q.item][0] : L.bonus[S.bonus.kind].item; if(q.city) q.city = cityName(q.city); if(q.n) q.n = num(q.n); t = fill(pick(a), q); }
   if(performance.now() < msgT && pr < msgPrio) return; msgT = performance.now() + 900; msgPrio = pr; const m = $('msgs'); while(m.children.length > 1) m.firstChild.remove(); if(m.firstChild) m.firstChild.classList.add('out'); const e = document.createElement('div'); e.className = 'm ' + tone; e.textContent = t; m.append(e); setTimeout(() => e.remove(), 1900);
@@ -183,10 +183,10 @@ let toastTm; export function toast(t){ const e = $('toast'); e.textContent = t; 
 on('skills', skills); on('lost', () => { for(const id of ['bS', 'bM']) if($(id).classList.contains('on')){ const e = $(id); e.classList.remove('lost'); void e.offsetWidth; e.classList.add('lost'); setTimeout(() => e.classList.remove('lost'), 700); } }); on('lives', () => { lives(); }); on('impact', () => { $('intro').className = ''; requestAnimationFrame(() => { lives(); const l = $('lives'); l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); }); });
 on('cub', () => { runCubs++; }); on('mult', () => { const m = $('multB'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); });
 on('folk', id => { if(!D().folk.includes(id)){ D().folk.push(id); newFolk.push(id); store.save(); setTimeout(() => toast(L.folk[id].n), 900); } }); on('word', i => learn(i));
-on('boss', w => { if(w === 'start'){ audio.music('boss'); $('bossN').textContent = L.bossName; $('bossH').textContent = L.bossHint; $('bossH').className = 'on'; setTimeout(() => $('bossH').className = '', 5200); } else { audio.music('route'); } });
+on('boss', w => { if(w === 'start'){ audio.music('boss'); $('bossN').textContent = L.bossName; $('bossH').textContent = L.bossHint; $('bossH').className = 'on'; setTimeout(() => $('bossH').className = '', 5200); } else audio.music(null); }); on('ravito', () => audio.music('kermesse'));
 on('leg', () => { const T = L.levels[S.lv.id]; toast(T.name); if(S.sky === 'pluie') learn(0); });
 on('vib', p => { if(!D().vib) return; try{ if(native && native.vibrate) native.vibrate(JSON.stringify([].concat(p))); else if(navigator.vibrate) navigator.vibrate(p); }catch(e){} });
-on('mode', m => { if(m === 'leveldone' || m === 'bonusdone') endMode = [m, performance.now() + 900]; }); on('dying', () => { endMode = ['dying', performance.now() + 1500]; audio.music(null); });
+on('mode', m => { document.body.classList.toggle('cine', m === 'finale'); if(m === 'leveldone' || m === 'bonusdone') endMode = [m, performance.now() + (S.fin ? 250 : 900)]; }); on('dying', () => { endMode = ['dying', performance.now() + 1500]; audio.music(null); });
 const TUTI = { right:'h r', left:'h l', up:'v u', down:'v d', cub:'' };
 function tutShow(k){ const el = $('tut'); if(k === 'done'){ D().tut = true; store.save(); el.innerHTML = `<p>${L.tut.done}</p>`; setTimeout(() => { el.className = ''; if(S.mode === 'play') roadSign(); }, 1900); return; } el.innerHTML = `${TUTI[k] ? `<i class="hand ${TUTI[k]}"></i>` : im('cub')}<p>${L.tut[k]}</p>`; el.className = 'on'; }
 on('tut', tutShow);
@@ -195,7 +195,7 @@ on('tut', tutShow);
 const A = {
   home:title, map, close:closeSheet, resume, garage(){ garage(); }, album, how, about, next(){ const n = last.level < 5 ? last.level + 1 : 0; if(last.level === 5) tour = 1; else tour = last.tour; goStage(n, tour); }, bonus:goBonus, bonusagain:goBonus,
   settings(){ if(screen === 'title') setFrom = 'title'; if(screen === 'pause') setFrom = 'pause'; settings(); }, setback(){ setFrom === 'pause' ? pauseScreen() : title(); }, stage(i){ stageSheet(+i); }, go(i){ goStage(+i); }, endless:goEndless, tour(t){ if(+t && !store.open(0, 1)){ audio.sfx('no'); toast(L.ui.tour2Lock); return; } tour = +t; map(); }, tab(t){ tab = +t; album(); }, folk:folkSheet,
-  restart(){ bank(); if(last.endless) goEndless(); else goStage(last.level, last.tour); }, continue(){ R.view.mode = 'game'; show('', ''); $('screen').hidden = true; $('hud').hidden = false; endMode = null; doContinue(); hudAll(); audio.music(S.boss ? 'boss' : 'route'); },
+  restart(){ bank(); if(last.endless) goEndless(); else goStage(last.level, last.tour); }, continue(){ R.view.mode = 'game'; show('', ''); $('screen').hidden = true; $('hud').hidden = false; endMode = null; doContinue(); hudAll(); audio.music(S.boss ? 'boss' : S.ravito ? 'kermesse' : 'route'); },
   gar(d){ garageI = (garageI + +d + VEHICLES.length) % VEHICLES.length; R.view.orbit = .5; garage(); }, paint(i){ D().paint[VEHICLES[garageI].id] = +i; store.save(); garage(); }, drive(){ D().car = VEHICLES[garageI].id; store.save(); audio.sfx('good'); garage(); }, buy(){ const v = VEHICLES[garageI]; if(D().cubs < v.price){ audio.sfx('no'); toast(L.ui.notEnough); return; } D().cubs -= v.price; D().cars.push(v.id); D().car = v.id; store.save(); audio.sfx('buy'); R.burst(S.player.x, 3, 11, 'confetti', 70); garage(); toast(L.ui.newCar); },
   lang(k){ setLang(k); D().lang = k; store.save(); title(); }, tuto(){ D().tut = false; tour = 0; goStage(0, 0); }, reset(){ openSheet(`<p>${L.ui.resetAsk}</p><div class="two">${btn('close', L.ui.no, 'blue')}${btn('wipe', L.ui.yes, 'red')}</div>`); }, wipe(){ store.wipe(); tour = 0; applyCar(); title(); },
   set(k, v){ if(k === 'lang'){ setLang(v); D().lang = v; } else if(k === 'quality'){ D().quality = v; R.setQuality(v); } else { D()[k] = v === '1'; if(k === 'calm') R.view.calm = D().calm; if(k === 'vib' && D().vib) emit('vib', 60); } store.save(); settings(); },
@@ -205,17 +205,17 @@ export function setLang(k){ L = LANGS[k] || LANGS.fr; document.documentElement.l
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(!b){ if(sheet && e.target.id === 'sheet') closeSheet(); return; } audio.unlock(); const [a, ...r] = b.dataset.a.split(':'); if(a !== 'go' && a !== 'buy' && a !== 'gar') audio.sfx('tap'); if(['map', 'garage', 'home'].includes(a) && ['over', 'pause', 'result'].includes(screen)) bank(); A[a] && A[a](...r); });
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if(!k) return; D()[k] = +e.target.value; e.target.style.setProperty('--v', D()[k]*100 + '%'); audio.unlock(); audio.setVolumes(D().music, D().sound); }); document.addEventListener('change', e => { if(e.target.dataset && e.target.dataset.k){ store.save(); if(e.target.dataset.k === 'sound') audio.sfx('coin'); } });
 // touche « retour » d'Android : vrai = géré ici, faux = l'appli peut se fermer
-window.brBack = () => { if(sheet){ closeSheet(); return true; } if(!screen){ pause(); return true; } if(screen === 'title') return false; if(screen === 'pause'){ resume(); return true; } if(screen === 'how' || screen === 'about'){ settings(); return true; } if(screen === 'settings'){ A.setback(); return true; } bank(); if(screen === 'over' || screen === 'result') map(); else title(); return true; };
+window.brBack = () => { if(sheet){ closeSheet(); return true; } if(!screen){ if(S.mode === 'finale') skipFinale(); else pause(); return true; } if(screen === 'title') return false; if(screen === 'pause'){ resume(); return true; } if(screen === 'how' || screen === 'about'){ settings(); return true; } if(screen === 'settings'){ A.setback(); return true; } bank(); if(screen === 'over' || screen === 'result') map(); else title(); return true; };
 window.brInsets = (t, r, b, l) => { const e = document.documentElement.style; e.setProperty('--st', t + 'px'); e.setProperty('--sr', r + 'px'); e.setProperty('--sb', b + 'px'); e.setProperty('--sl', l + 'px'); };
 window.brPause = () => { pause(); audio.suspend(); }; window.brResume = () => audio.resume();
 
 // ---------- commandes ----------
 let tp = null; const pad = $('pad');
-pad.addEventListener('pointerdown', e => { audio.unlock(); tp = { id:e.pointerId, x:e.clientX, y:e.clientY, done:false }; }, { passive:true });
+pad.addEventListener('pointerdown', e => { audio.unlock(); skipFinale(); tp = { id:e.pointerId, x:e.clientX, y:e.clientY, done:false }; }, { passive:true });
 pad.addEventListener('pointermove', e => { if(!tp || tp.id !== e.pointerId) return; const dx = e.clientX - tp.x, dy = e.clientY - tp.y, T = 26; if(Math.abs(dx) > T && Math.abs(dx) > Math.abs(dy)*1.1){ move(Math.sign(dx)); tp.x = e.clientX; tp.y = e.clientY; tp.done = true; tp.h = 1; } else if(Math.abs(dy) > T*1.35 && Math.abs(dy) > Math.abs(dx)*1.2 && !tp.v){ shift(-Math.sign(dy)); tp.x = e.clientX; tp.y = e.clientY; tp.done = tp.v = true; } }, { passive:true });
 const end = e => { if(tp && tp.id === e.pointerId){ if(!tp.done && e.type === 'pointerup' && !S.tut && Math.abs(e.clientX - tp.x) < 12 && Math.abs(e.clientY - tp.y) < 12) move(e.clientX < innerWidth/2 ? -1 : 1); tp = null; } }; pad.addEventListener('pointerup', end, { passive:true }); pad.addEventListener('pointercancel', end, { passive:true });
 $('bP').addEventListener('click', () => { audio.sfx('tap'); pause(); }); const press = (id, f) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.unlock(); f(); }); press('kC', () => { if(!useCornets()){ audio.sfx('no'); if(S.cornets < 3) toast(L.items.frite[1]); } }); press('kG', () => { if(!useGrease()) audio.sfx('no'); }); press('kR', () => { if(!useRoadstar()) audio.sfx('no'); }); press('bL', () => move(-1)); press('bR', () => move(1)); press('bU', () => shift(1)); press('bD', () => shift(-1));
-document.addEventListener('keydown', e => { const k = e.key; if(!screen){ const m = { ArrowLeft:() => move(-1), ArrowRight:() => move(1), ArrowUp:() => shift(1), ArrowDown:() => shift(-1), q:() => move(-1), a:() => move(-1), d:() => move(1), z:() => shift(1), w:() => shift(1), s:() => shift(-1), ' ':useCornets, Enter:useRoadstar, f:useRoadstar, g:useGrease, Escape:pause, p:pause }[k]; if(m && !e.repeat){ e.preventDefault(); audio.unlock(); m(); } } else if(k === 'Escape'){ e.preventDefault(); window.brBack(); } });
+document.addEventListener('keydown', e => { const k = e.key; if(!screen){ if(!e.repeat) skipFinale(); const m = { ArrowLeft:() => move(-1), ArrowRight:() => move(1), ArrowUp:() => shift(1), ArrowDown:() => shift(-1), q:() => move(-1), a:() => move(-1), d:() => move(1), z:() => shift(1), w:() => shift(1), s:() => shift(-1), ' ':useCornets, Enter:useRoadstar, f:useRoadstar, g:useGrease, Escape:pause, p:pause }[k]; if(m && !e.repeat){ e.preventDefault(); audio.unlock(); m(); } } else if(k === 'Escape'){ e.preventDefault(); window.brBack(); } });
 document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); }); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
 
 // ---------- panneaux de la route (dessinés dans la 3D) ----------
@@ -228,7 +228,7 @@ export function loop(now){
   requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(.001, (now - prev)/1000)); prev = now; step(dt);
 }
 export function step(dt){
-  const m = S.mode; if(m === 'play' || m === 'dying' || m === 'title' || m === 'pause') frame(dt); else { S.t += dt; if(m === 'leveldone' || m === 'bonusdone'){ S.pos += S.speed*.8*dt; for(const o of S.opp) o.s += o.spd*dt; } }
+  const m = S.mode; if(m === 'play' || m === 'dying' || m === 'title' || m === 'pause' || m === 'finale') frame(dt); else { S.t += dt; if(S.fin) S.fin.t += dt; else if(m === 'leveldone' || m === 'bonusdone'){ S.pos += S.speed*.8*dt; for(const o of S.opp) o.s += o.spd*dt; } }
   if(endMode && performance.now() > endMode[1]){ const e = endMode[0]; endMode = null; if(e === 'leveldone') levelDone(); else if(e === 'bonusdone') bonusDone(); else over(); }
   if(!screen){ hud(); mirror(dt); } if(screen === 'pause' && (bub += dt) > 4.6){ bub = 0; const b = $('bubble'); if(b){ b.textContent = pick(L.guy); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); } }
   audio.tick(S, dt, D().car, S.sky === 'pluie'); if(!menuOpaque) R.draw(dt);

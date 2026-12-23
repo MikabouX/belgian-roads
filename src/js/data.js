@@ -40,12 +40,12 @@ export const LEVELS = [
   { id:'val',  route:'E19',           km:35,  len:3600, country:'fr',  jam:9,  works:12, folk:['dragon','gilles'], theme:'val', bonus:'fr', obj:[{k:'near',n:5},{k:'flash',n:0}], sched:[[.3,'cam'],[.62,'cam']] },
   { id:'liege',route:'E40',           km:45,  len:4200, country:'de',  jam:11, works:14, folk:['tchantches','moussis'], theme:'liege', bonus:'de', obj:[{k:'cub',n:130},{k:'crash',n:1}], sched:[] },
   { id:'ard',  route:'E411',          km:130, len:4800, country:'lux', jam:7,  works:16, folk:['stilts','moussis'], theme:'ard', bonus:'lux', obj:[{k:'fast',n:1200},{k:'holes',n:0}], sched:[] },
-  { id:'anv',  route:'E19',           km:50,  len:5400, country:'nl',  jam:12, works:12, folk:['brabo','giants'], theme:'anv', bonus:'nl', boss:true, obj:[{k:'near',n:8},{k:'crash',n:2}], sched:[] },
+  { id:'anv',  route:'E19',           km:50,  len:5400, country:'nl',  jam:12, works:12, folk:['brabo','giants'], theme:'anv', bonus:'nl', boss:true, obj:[{k:'near',n:6},{k:'crash',n:2}], sched:[] },
 ];
 // Tour 2 : mêmes routes, autres exigences, autres ciels.
 export const OBJ2 = [
   [{k:'cub',n:90},{k:'crash',n:0}], [{k:'near',n:6},{k:'crash',n:0}], [{k:'cub',n:120},{k:'holes',n:0}],
-  [{k:'fast',n:1500},{k:'crash',n:0}], [{k:'cub',n:170},{k:'crash',n:1}], [{k:'near',n:12},{k:'crash',n:1}],
+  [{k:'fast',n:1500},{k:'crash',n:0}], [{k:'cub',n:170},{k:'crash',n:1}], [{k:'near',n:9},{k:'crash',n:1}],
 ];
 export const SKY2 = ['nuit','dore','pluie','nuit','lever','nuit'];
 export const BONUS = {
@@ -65,6 +65,9 @@ export const ODIN = 5;                                             // secondes d
 export const SLOW = { fort:.5, t:4.5, doux:.8 };                   // speculoos : gros ralenti au début, puis ralenti doux gardé jusqu'au choc
 export const GREASE = { wait:9, len:5 };                           // graisse de friture : secondes de recharge, longueur de la flaque
 export const HOG = { warn:2.1, back:14 };                          // chauffard : secondes derrière toi avant de doubler, distance
+
+// Boss final : à « at » du trajet, ravitaillement (secondes), puis canon à babeluttes (une toutes les « tir » secondes) ; « hp » touches et il explose.
+export const FINAL = { at:.84, ravito:8.5, hp:10, tir:1, stop:2.3, fin:7.4 };   // stop = durée du dérapage, fin = durée de la scène finale
 
 // Garage. perk = avantage propre à la voiture (décrit dans les textes).
 export const VEHICLES = [
