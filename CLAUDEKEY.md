@@ -6,7 +6,8 @@ Dernière mise à jour : 23/12/2026 (v2.0). Projet de Michaël (tutoiement, fran
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, un boss (le Chantier Éternel, à 80 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 20 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
 
 ## Où
-- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (dossier `www/`, publié à chaque push sur `main`). Ancienne v1.2 : `/v1/`.
+- Dépôt public MikabouX/belgian-roads. **La v2.0 est sur la branche `v2`, en attente de l'accord de Michaël ; `main` et le site sont encore en v1.2.** À son accord : fusionner `v2` dans `main`. Un push sur `main` publie `www/` sur https://mikaboux.github.io/belgian-roads/, et l'ancienne v1.2 reste sur `/v1/`.
+- Page d'essai privée (artefact claude.ai) : https://claude.ai/artifact/7GAwoa9UYS2u6ifLFuBNTL
 - Mac mini : code dans `~/Claude/GitHub/belgian-roads`, compilation par « Menu Claude.command » (script `~/Claude/Outils/compiler-belgian.sh`).
 
 ## Code (`src/js/`)
