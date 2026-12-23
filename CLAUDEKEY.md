@@ -32,7 +32,7 @@ Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.p
 - `python3 tools/icones.py` (vignettes), `tools/icones-appli.py` (icônes), `tools/captures.py` (images du Store ; il faut `/tmp/overpass.ttf`, la police en graisse 850), `tools/musique.py` (musiques, depuis les partitions du Prisme).
 
 ## Android (`android/`)
-Une WebView plein écran, sans permission internet (WebViewAssetLoader), vibrations par le pont `BRNative`. `com.mikaboux.belgianroads`, minSdk 24, targetSdk 36. GitHub Actions compile et essaie l'appli sur un téléphone virtuel à chaque push ; ces APK-là sont signés avec une clé d'essai. La version Google Play se compile sur le Mac avec la clé d'envoi de Michaël (la même que Time2Relax et Broke to Goat). Jamais de clé ni de mot de passe dans le dépôt.
+Une WebView plein écran, sans permission internet (WebViewAssetLoader), vibrations par le pont `BRNative`. `com.mikaboux.belgianroads`, minSdk 24, targetSdk 36. GitHub Actions compile l'appli à chaque push et l'essaie sur un téléphone virtuel (indicatif : sans carte graphique, l'émulateur s'arrête ou se bloque parfois ; parcours complet réussi deux fois le 23/12/2026) ; ces APK-là sont signés avec une clé d'essai. La version Google Play se compile sur le Mac avec la clé d'envoi de Michaël (la même que Time2Relax et Broke to Goat). Jamais de clé ni de mot de passe dans le dépôt.
 
 ## Pièges vécus
 - Le shell cloud ne peut pas joindre dl.google.com (pas d'Android ici), github.io, ni télécharger les artefacts d'Actions ou les fichiers d'ElevenLabs.

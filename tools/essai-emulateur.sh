@@ -3,6 +3,7 @@
 set -u; P=com.mikaboux.belgianroads; mkdir -p essai; A=android/app/build/outputs/apk/release/app-release.apk
 adb wait-for-device; adb install -r "$A" || exit 1
 photo() { adb exec-out screencap -p > "essai/$1.png"; }
+adb shell settings put global hide_error_dialogs 1                   # l'écran d'accueil du téléphone virtuel se bloque souvent
 adb logcat -c; adb shell am start -W -n $P/.MainActivity; sleep 25; photo 1-accueil
 python3 tools/essai_emulateur.py || { photo echec; exit 1; }
 photo 2-garage; adb shell input keyevent KEYCODE_HOME; sleep 2; adb shell am start -n $P/.MainActivity; sleep 5; photo 3-retour
