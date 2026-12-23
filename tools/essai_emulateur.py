@@ -9,13 +9,15 @@ def lire():
         g = dict(re.findall(r'([\w-]+)="([^"]*)"', n)); t = (g.get('text') or g.get('content-desc') or '').strip(); b = list(map(int, re.findall(r'-?\d+', g.get('bounds', '')))) or [0]*4
         if t: r.append((t, (b[0] + b[2])//2, (b[1] + b[3])//2, b[3] - b[1]))
     return r
-def attendre(motif, delai=70):
+def attendre(motif, delai=120):
     f = time.time() + delai; vu = []
     while time.time() < f:
         try: vu = lire()
         except Exception as e: vu = [(str(e)[:80], 0, 0, 0)]
         w = [v for v in vu if v[0] == 'Wait']                         # un programme du téléphone virtuel (pas le jeu) est lent : on patiente
         if w and not any('Belgian' in v[0] for v in vu): print('  (', vu[0][0][:50], ')'); toucher(w[0]); continue
+        g = [v for v in vu if v[0] == 'Got it']                       # message d'Android au premier plein écran
+        if g: print('  message « plein écran » accepté'); toucher(g[0]); continue
         k = [v for v in vu if re.search(motif, v[0])]
         if k: print('  vu :', k[0][0][:60]); return k[0]
         time.sleep(2)
@@ -24,9 +26,7 @@ def attendre(motif, delai=70):
     print('\n'.join(l[:260] for l in adb('logcat', '-d').split('\n') if re.search(r'lowmemorykiller|am_kill|has died|FATAL|ANR in|crash|render process|belgianroads.*(kill|died)|GONE', l))[-3500:]); sys.exit(1)
 def toucher(v): adb('shell', 'input', 'tap', str(v[1]), str(v[2])); time.sleep(3)
 def glisser(x1, y1, x2, y2): adb('shell', 'input', 'swipe', *[str(int(a*b/1000)) for a, b in ((x1, W), (y1, H), (x2, W), (y2, H))], '160'); time.sleep(2.2)
-print('1. accueil'); time.sleep(3); g = [v for v in lire() if v[0] == 'Got it']                       # message d'Android au premier plein écran
-if g: toucher(g[0]); print('  message « plein écran » accepté')
-attendre('^Settings$|^Garage$'); v = attendre(r'^Play')
+print('1. accueil'); attendre('^Settings$|^Garage$'); v = attendre(r'^Play')
 toucher(v); print('2. étapes'); attendre('^Tour 1$'); toucher(attendre('Brussels'))
 print('3. fiche de l’étape'); attendre('Collect 60'); toucher([v for v in lire() if re.match(r'^Play$', v[0])][-1])
 print('4. conduite, 45 secondes'); time.sleep(6)
