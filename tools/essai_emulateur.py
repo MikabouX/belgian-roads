@@ -19,7 +19,9 @@ def attendre(motif, delai=70):
     print('PAS TROUVÉ :', motif, '| à l’écran :', [v[0][:40] for v in vu][:25]); sys.exit(1)
 def toucher(v): adb('shell', 'input', 'tap', str(v[1]), str(v[2])); time.sleep(3)
 def glisser(x1, y1, x2, y2): adb('shell', 'input', 'swipe', *[str(int(a*b/1000)) for a, b in ((x1, W), (y1, H), (x2, W), (y2, H))], '160'); time.sleep(2.2)
-print('1. accueil'); attendre('^Settings$|^Garage$'); v = attendre(r'^Play')
+print('1. accueil'); time.sleep(3); g = [v for v in lire() if v[0] == 'Got it']                       # message d'Android au premier plein écran
+if g: toucher(g[0]); print('  message « plein écran » accepté')
+attendre('^Settings$|^Garage$'); v = attendre(r'^Play')
 toucher(v); print('2. étapes'); attendre('^Tour 1$'); toucher(attendre('Brussels'))
 print('3. fiche de l’étape'); attendre('Collect 60'); toucher([v for v in lire() if re.match(r'^Play$', v[0])][-1])
 print('4. conduite, 45 secondes'); time.sleep(6)
