@@ -14,4 +14,4 @@ font.then(() => {
   if(location.hash.includes('dev')) window.__br = { G, S, R, UI, store, audioState:etat };          // outils de test
   if(!location.hash.includes('stop')) UI.start();
 });
-if('serviceWorker' in navigator && location.protocol === 'https:' && !window.BRNative) navigator.serviceWorker.register('sw.js').catch(() => {});
+try{ if('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io') && !window.BRNative) navigator.serviceWorker.register('sw.js').catch(() => {}); }catch(e){}   // jeu hors ligne sur le web
