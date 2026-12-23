@@ -1,12 +1,12 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 23/12/2026 (v2.2.0). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 23/12/2026 (v2.2.1). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, un boss (le Chantier Éternel, à 80 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 20 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
 
 ## Où
-- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (v2.2.0 en ligne depuis le 23/12/2026, dossier `www/`). Ancienne v1.2 : `/v1/`.
+- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (v2.2.1 en ligne depuis le 23/12/2026, dossier `www/`). Ancienne v1.2 : `/v1/`.
 - Page d'essai privée (artefact claude.ai) : https://claude.ai/artifact/7GAwoa9UYS2u6ifLFuBNTL
 - Mac mini : code dans `~/Claude/GitHub/belgian-roads`, compilation par « Menu Claude.command » (script `~/Claude/Outils/compiler-belgian.sh`).
 
@@ -35,7 +35,7 @@ Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.p
 - `npm install` puis `npm run build` (esbuild) → `www/`. three est bloqué en 0.186.
 - `node tools/simule.mjs 8 1` : un pilote joue toutes les étapes sans affichage (2e nombre = adresse, 0,35 = joueur moyen).
 - Dans la page : `#dev` expose `window.__br` ; `#dev-stop` ne démarre pas la boucle (vignettes).
-- `python3 tools/icones.py` (vignettes), `tools/icones-appli.py` (icônes), `tools/captures.py` (images du Store ; il faut `/tmp/overpass.ttf`, la police en graisse 850), `tools/musique.py` (musiques, depuis les partitions du Prisme).
+- `python3 tools/icones.py` (vignettes), `tools/icones-appli.py` (icônes, à partir de `boutique/icone-source.png`, image de Michaël recadrée sans l'Atomium), `tools/captures.py` (images du Store ; il faut `/tmp/overpass.ttf`, la police en graisse 850), `tools/musique.py` (musiques, depuis les partitions du Prisme).
 
 ## Android (`android/`)
 Une WebView plein écran, sans permission internet (WebViewAssetLoader), vibrations par le pont `BRNative`. `com.mikaboux.belgianroads`, minSdk 24, targetSdk 36. GitHub Actions compile l'appli à chaque push et l'essaie sur un téléphone virtuel (indicatif : le 23/12/2026, le parcours complet a réussi une fois, et l'émulateur s'est arrêté pendant la conduite trois autres fois, avec son dessinateur logiciel SwiftShader 4.0 ; cause non établie, **à vérifier sur un vrai téléphone Android**) ; ces APK-là sont signés avec une clé d'essai. La version Google Play se compile sur le Mac avec la clé d'envoi de Michaël (la même que Time2Relax et Broke to Goat). Jamais de clé ni de mot de passe dans le dépôt.
