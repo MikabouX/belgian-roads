@@ -60,6 +60,12 @@ export const UNLOCK = { cam:1, pepe:1, tracteur:1, praline:1, speeder:2, speculo
 export const CAR_COLORS = ['#d9423f','#f2f2ee','#2f74c4','#2c3038','#9aa3b0','#eeb43a','#3f9a5d','#7d3f86','#dd6a34','#1f8f95'];
 export const PAINTS = ['#4fb0f0','#e8413a','#ffd02e','#3fae5f','#f07ab2','#f4f1e8','#2b3040','#8d5bd6'];
 
+// Bonus : le speculoos et la mayonnaise durent jusqu'au prochain choc. La praline (mode ODIN) et la fusée restent temporaires.
+export const ODIN = 5;                                             // secondes d'invincibilité
+export const SLOW = { fort:.5, t:4.5, doux:.8 };                   // speculoos : gros ralenti au début, puis ralenti doux gardé jusqu'au choc
+export const GREASE = { wait:9, len:5 };                           // graisse de friture : secondes de recharge, longueur de la flaque
+export const HOG = { warn:2.1, back:14 };                          // chauffard : secondes derrière toi avant de doubler, distance
+
 // Garage. perk = avantage propre à la voiture (décrit dans les textes).
 export const VEHICLES = [
   { id:'titine',   price:0,    paint:0, perk:null },

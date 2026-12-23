@@ -34,7 +34,9 @@ SUR LA ROUTE
 • Des cuberdons, la monnaie du jeu
 • Des cornets de frites : un bouclier, et à trois, la tempête de frites
 • Une fusée pour s'envoler au-dessus des bouchons
-• Pralines, speculoos, gaufres et mayonnaise, chacun avec son pouvoir
+• Une praline qui réveille Odin : cinq secondes d'éclairs et d'invincibilité
+• Speculoos et mayonnaise, dont le pouvoir dure jusqu'au prochain choc
+• De la graisse de friture à lâcher sous les roues des chauffards
 
 AU PROGRAMME
 • 12 étapes avec trois étoiles à gagner, et le Ring sans fin
@@ -71,7 +73,9 @@ OPRAPEN
 • Cuberdons, het geld van het spel
 • Puntzakken friet: een schild, en met drie een frietstorm
 • Een raket om over de file te vliegen
-• Pralines, speculoos, wafels en mayonaise, elk met een eigen kracht
+• Een praline die Odin wekt: vijf seconden bliksem en onkwetsbaarheid
+• Speculoos en mayonaise, die werken tot je volgende botsing
+• Frituurvet om onder de wielen van wegpiraten te lozen
 
 IN HET SPEL
 • 12 etappes met drie sterren, en de Eindeloze Ring
@@ -108,7 +112,9 @@ PICK UP
 • Cuberdons, the raspberry sweets that serve as money
 • Cones of fries: a shield, and with three of them, a storm of fries
 • A rocket to fly over the traffic
-• Pralines, speculoos, waffles and mayonnaise, each with its own power
+• A praline that wakes Odin: five seconds of lightning and invincibility
+• Speculoos and mayonnaise, whose powers last until your next crash
+• Frying fat to drop under the wheels of road hogs
 
 IN THE GAME
 • 12 stages with three stars each, plus the Endless Ring

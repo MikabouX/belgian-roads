@@ -1,6 +1,6 @@
 // Belgian Roads – règles du jeu. Aucun affichage ni son ici : le jeu envoie des événements (emit)
 // que l'image (render.js), le son (audio.js) et l'interface (ui.js) écoutent.
-import { ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS } from './data.js';
+import { ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, HOG } from './data.js';
 
 // ---------- événements ----------
 const handlers = {};
@@ -20,7 +20,7 @@ function weighted(t){ let s = 0; for(const x of t) s += x[1]; let r = Math.rando
 // ---------- état ----------
 export const S = { mode:'boot', player:{ lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 } };
 export const PPOS = () => S.pos + ZP;                              // arrière de la voiture du joueur
-const STAT0 = () => ({ cub:0, crash:0, holes:0, amb:0, near:0, flash:0, fast:0, mult:1, cpCrash:0, passed:0, said:{} });
+const STAT0 = () => ({ cub:0, crash:0, holes:0, amb:0, near:0, flash:0, fast:0, mult:1, cpCrash:0, passed:0, grease:0, said:{} });
 export const vel = () => S.speed * GEAR_SPEED[S.gear] * (S.fly > 0 ? 1.12 : 1) * (1 - .55*S.drag);
 export const kmh = () => S.bonus && S.bonus.kind === 'de' ? Math.round([220, 260, 300][S.gear]*(1 - .55*S.drag))
   : Math.round(120*GEAR_SPEED[S.gear]*(1 - .55*S.drag));
@@ -33,7 +33,7 @@ export function initState(){
   Object.assign(S, { mode:'title', level:0, tour:0, d:0, lv:LEVELS[0], endless:false, leg:1500, score:0, lives:3, maxLives:3, dist:0, speed:24, base:24, pos:0,
     nextSpawn:0, objs:[], deco:[], bridges:[], opp:[], amb:null, bau:0, shake:0, flash:0, stop:0, drag:0, continued:false,
     t:0, sirenT:0, gear:1, cornets:0, roadstars:0, fly:0, decoNext:0, oppNext:0, bridgeNext:200, vibT:2, camBeep:0,
-    mult:1, multP:0, laneEnd:[0,0,0,0], smoothFrom:1e9, bonus:null, star:0, slow:0, mayo:0, lock:0, fog:0, fogT:0, fogNext:0,
+    mult:1, multP:0, laneEnd:[0,0,0,0], smoothFrom:1e9, bonus:null, star:0, slow:0, slowOn:false, ts:1, mayo:0, grease:0, lock:0, fog:0, fogT:0, fogNext:0,
     radioNext:0, newsT:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0,
     theme:'bxl', sky:'aube', tunnel:0, legN:0, perk:null });
   S.player = { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 };
@@ -48,7 +48,7 @@ function fillWorld(){
 }
 function resetRun(){
   S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
-  S.star = 0; S.slow = 0; S.mayo = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
+  S.star = 0; S.slow = 0; S.slowOn = false; S.ts = 1; S.mayo = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
   S.boss = null; S.bossDone = false; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
@@ -165,23 +165,25 @@ function spawnRow(arr){
   let kind = weighted([
     ['traffic',28], ['hole',16], ['works',lv.works], ['acc',6], ['truck',9], ['panne',5],
     ['jam', d > 0 ? lv.jam : 3], ['frite', S.perk === 'cornet' ? 17 : 12], ['gaufre',5], ['roadstar',3.5], ['cam', U('cam') ? 5 : 0],
-    ['amb', S.amb || S.mode !== 'play' ? 0 : (d > 0 ? 6 : 3)],
+    ['amb', S.amb || hog() || S.mode !== 'play' ? 0 : (d > 0 ? 6 : 3)],
     ['pepe', U('pepe') ? 5 : 0], ['tracteur', U('tracteur') ? 4 : 0],
-    ['speeder', U('speeder') && S.mode === 'play' && !S.objs.some(o => o.type === 'speeder') ? 8 : 0],
+    ['speeder', U('speeder') && S.mode === 'play' && !S.amb && !hog() ? 13 : 0],
     ['caravan', U('caravan') ? 5 : 0], ['choux', U('choux') ? 4 : 0], ['convoi', U('convoi') ? 4 : 0],
     ['boar', U('boar') && ard ? 5 : 0], ['ice', U('ice') && ard ? 6 : 0],
-    ['praline', U('praline') ? 3 : 0], ['speculoos', U('speculoos') ? 3 : 0], ['pistolet', U('pistolet') ? (S.lives < S.maxLives ? 2.4 : .8) : 0], ['mayo', U('mayo') ? 3 : 0],
+    ['praline', U('praline') ? 3 : 0], ['speculoos', U('speculoos') ? 3 : 0], ['pistolet', U('pistolet') ? (S.lives < S.maxLives ? 2.4 : .8) : 0], ['mayo', U('mayo') && !S.mayo ? 3 : 0],
   ]);
-  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !(S.sched[0].kind === 'amb' && (S.amb || S.mode !== 'play'))) kind = S.sched.shift().kind;
+  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !(S.sched[0].kind === 'amb' && (S.amb || hog() || S.mode !== 'play'))) kind = S.sched.shift().kind;
   const push = o => { S.objs.push(o); return o; };
   const veh = (type, l, spd, w, len, extra) => { push({ type, lane:l, x:LANE_X[l], s:at(spd), w, l:len, spd, v0:spd, hit:true, solid:true, seed:Math.random(), ...extra }); take(l, len + 2); };
   const item = (type, l) => push({ type, lane:l, x:LANE_X[l], s:meet, w:1.9, l:1.9, spd:0, bonus:true, seed:Math.random() });
   switch(kind){
     case 'pepe': { const l = open.find(x => x < 2); if(l !== undefined && maxBlock > 0) veh('pepe', l, b*.24, 2, 3.4); break; }
     case 'tracteur': if(free(3)) veh('tracteur', 3, b*.16, 2.3, 4.2); break;
-    case 'speeder':
-      push({ type:'speeder', lane:-1, x:LANE_X[2], s:P - 14, w:2, l:3.6, spd:0, hit:false, solid:true, free:true, warn:1.4 });
-      sfx('horn2'); break;
+    case 'speeder': {                                                 // il choisit sa bande tout de suite : le rétro et ses phares la montrent
+      const pl = S.player.lane, l = [...shuffle([pl - 1, pl + 1]), ...shuffle([0,1,2,3])].find(x => x >= 0 && x <= 3 && x !== pl && laneClear(x, 45));
+      if(l === undefined) break;
+      push({ type:'speeder', lane:l, x:LANE_X[l], s:P - HOG.back, w:2, l:3.6, spd:0, hit:false, solid:true, free:true, warn:HOG.warn, wait:1.5, color:pick(['#16181d','#262a33','#4a0f12']) });
+      sfx('horn2'); if(S.grease <= 0) say('hog', 'warn'); break; }
     case 'caravan': { const l = open[0]; if(l !== undefined && maxBlock > 0){ veh('caravan', l, b*.38, 2.2, 9, { free:true, ph:Math.random()*6, color:pick(['#9aa3b0','#f2f2ee','#2f74c4']) }); gap += 4; } break; }
     case 'choux': { const l = open.find(x => x > 0); if(l !== undefined && maxBlock > 0){ veh('truck', l, b*.42, 2.5, 11, { choux:7, drop:0, color:'#3f9a5d' }); gap += 8; } break; }
     case 'convoi': {
@@ -225,6 +227,8 @@ function spawnRow(arr){
   }
   return gap;
 }
+const hog = () => S.objs.some(o => o.type === 'speeder' && !o.ko && !o.dead);
+function laneClear(l, ahead, me){ const P = PPOS(); return !S.objs.some(q => q !== me && q.solid && q.lane === l && q.s < P + ahead && q.s + q.l > P - 16); }
 function cubLine(l, s, n, ls){
   let zig = ls && Math.random() < .3 ? clamp(l + pick([-1, 1]), 0, 2) : l;
   if(S.laneEnd[zig] >= s) zig = l;
@@ -287,6 +291,7 @@ function crash(type, o){
     msg('crash.' + type, 'bad'); if(lost) pop('−' + lost, 'bad'); sfx('crash', .6); emit('vib', [120, 50, 120]); return;
   }
   S.mult = 1; S.multP = 0; emit('mult', 1);
+  if(S.slowOn || S.mayo){ S.slow = 0; S.slowOn = false; S.mayo = 0; emit('lost'); }   // les bonus tiennent jusqu'au choc
   if(S.cornets > 0){ S.cornets--; p.inv = 1.4; S.shake = .3; emit('skills'); msg('shield', 'gold'); sfx('shield'); emit('burst', p.x, 1, ZP + 2, 'fries', 26); emit('vib', 80); return; }
   S.st.crash++; S.st.cpCrash++;
   S.lives--; p.inv = 2; S.shake = .55; S.stop = .09; S.drag = 1;
@@ -340,6 +345,31 @@ export function useRoadstar(){
   S.roadstars--; S.flyMax = S.fly = S.perk === 'rocket' ? 5.4 : 3.8;
   msg('fly', 'gold'); sfx('rocket'); emit('skills'); emit('vib', 150);
   return true;
+}
+
+// Graisse de friture : une flaque derrière la voiture, sur sa bande et les deux voisines. Un chauffard qui passe dessus part dans le décor.
+export const greaseOpen = () => !S.bonus && !S.tut && unlocked('speeder');
+export function useGrease(){
+  if(S.mode !== 'play' || !greaseOpen() || S.grease > 0 || S.fly > 0) return false;
+  const p = S.player, P = PPOS(); S.grease = GREASE.wait;
+  for(let l = Math.max(0, p.lane - 1); l <= Math.min(3, p.lane + 1); l++) S.objs.push({ type:'grease', lane:l, x:LANE_X[l], s:P - GREASE.len - .4, w:3, l:GREASE.len, spd:0, seed:Math.random() });
+  sfx('grease'); emit('burst', p.x, .7, ZP - .6, 'fat', 34); emit('vib', 45);
+  if(S.amb && S.amb.s < P) msg('grease.amb', 'warn');                 // l'ambulance, elle, passe toujours
+  return true;
+}
+function skidOff(o){
+  const p = S.player;
+  o.skid = { t:0, r:0, dir:o.lane < p.lane ? -1 : o.lane > p.lane ? 1 : pick([-1, 1]) }; o.hit = false; o.solid = false; o.warn = 0;
+  S.st.grease++; gain(250, 'gold'); addMult(2); msg('grease.hit', 'gold'); sfx('skid'); emit('grease'); emit('vib', [40, 40, 110]);
+}
+function updateSkid(o, dt, v){                                        // il tournoie à côté de toi, puis passe par-dessus la glissière
+  const k = o.skid; k.t += dt; k.r += k.dir*(5 + k.t*9)*dt; o.s += (v + 17)*dt;
+  if(k.t > .3) o.x += k.dir*(k.t - .3)*13*dt;
+  const q = S.objs.find(q => q !== o && q.hit && q.solid && Math.abs(q.x - o.x) < (2 + q.w)/2 && q.s < o.s + o.l && q.s + q.l > o.s && o.s > PPOS());
+  if(!q && k.t < 1.15 && Math.abs(o.x) < 7.2) { if(Math.random() < dt*40) emit('burst', o.x, .3, o.s - S.pos, 'dust', 1); return; }
+  if(q && KNOCKABLE[q.type]) knock(q);
+  o.ko = { vx:k.dir*8, vy:9.5, y:0, r:k.r, vr:k.dir*9, t:0 }; const z = o.s - S.pos;
+  sfx('crash', .6); emit('burst', o.x, 1, z, 'spark', 22); emit('burst', o.x, 1, z, 'smoke', 6); emit('burst', o.x, 1.2, z, 'fat', 12);
 }
 
 // ---------- tutoriel (première partie) ----------
@@ -532,15 +562,15 @@ export function update(dt){
     const z = o.s - S.pos;
     switch(o.type){
       case 'speeder':
-        if(o.warn > 0){
-          o.warn -= dt; o.s = P - 14;
+        if(o.skid){ updateSkid(o, dt, v); break; }
+        if(o.warn > 0){                                               // il te colle au train, pleins phares sur la bande où il va passer
+          o.warn -= dt; o.s = P - HOG.back;
           if(o.warn <= 0){
-            const cand = shuffle([p.lane - 1, p.lane + 1].filter(l => l >= 0 && l <= 3));
-            const ok = cand.find(l => !S.objs.some(q => q !== o && q.solid && q.lane === l && q.s < P + 30 && q.s + q.l > P - 16));
-            if(ok === undefined) o.dead = true;
-            else { o.lane = ok; o.x = LANE_X[ok]; o.hit = true; o.right = ok > p.lane; o.color = pick(['#16181d','#262a33','#4a0f12']); sfx('whoosh'); }
+            if(laneClear(o.lane, 30, o)){ o.hit = true; o.right = o.lane > p.lane; sfx('whoosh'); }
+            else if((o.wait -= .3) > 0) o.warn = .3;                  // bande bouchée : il attend un peu, puis renonce
+            else { o.dead = true; break; }
           }
-        } else if(!o.dead){
+        } else {
           o.spd = v + 13; o.s += o.spd*dt;
           if(!o.cut && o.s > P + 4.5){
             o.cut = true; const tl = p.lane;
@@ -550,6 +580,7 @@ export function update(dt){
           o.cutT = Math.max(0, (o.cutT || 0) - dt);
           o.x += (LANE_X[o.lane] - o.x)*Math.min(1, dt*(o.cut ? 5 : 3));
         }
+        if(o.s < P && S.objs.some(q => q.type === 'grease' && q.lane === o.lane && o.s + o.l > q.s && o.s < q.s + q.l)) skidOff(o);
         break;
       case 'caravan': o.s += o.spd*dt; o.x = LANE_X[o.lane] + Math.sin(S.t*1.4 + o.ph)*1.9; break;
       case 'convoi': o.s += o.spd*dt; break;
@@ -588,7 +619,7 @@ export function update(dt){
         if(S.star <= 0){ p.lane = clamp(p.lane + (p.lane === 0 ? 1 : p.lane === 3 ? -1 : pick([-1, 1])), 0, 3); S.lock = .7; msg('ice', 'ice'); sfx('skid'); emit('vib', 60); }
         continue;
       }
-      if(S.star > 0){ emit('burst', o.x, 1, z, 'spark', 14); knock(o); gain(50, 'gold'); sfx('smash'); continue; }
+      if(S.star > 0){ emit('burst', o.x, 1, z, 'spark', 14); emit('strike', o.x, z + 1); knock(o); gain(50, 'gold'); sfx('smash'); continue; }
       if(o.type === 'hole' && S.perk === 'holes'){ o.hit = false; p.hop = 1; sfx('thump', .5); gain(20, 'good'); continue; }
       if(p.inv > 0){ if(o.type !== 'works' && o.type !== 'convoi') o.hit = o.type === 'hole' ? false : o.hit; continue; }
       o.hit = false;
@@ -629,24 +660,24 @@ function take(o){
     case 'frite': S.cornets++; msg(S.cornets === 3 ? 'got.frite3' : 'got.frite', 'gold', { n:S.cornets }); break;
     case 'gaufre': gain(300, 'gold'); msg('got.gaufre', 'gold'); break;
     case 'roadstar': S.roadstars++; msg('got.roadstar', 'gold'); break;
-    case 'praline': S.star = 5; msg('got.praline', 'gold'); break;
-    case 'speculoos': S.slow = 4.5; msg('got.speculoos', 'gold'); break;
+    case 'praline': S.star = ODIN; msg('got.praline', 'odin'); emit('odin'); sfx('thunder'); break;
+    case 'speculoos': S.slow = SLOW.t; S.slowOn = true; msg('got.speculoos', 'gold'); break;
     case 'pistolet': if(S.lives < S.maxLives + 1){ S.lives++; msg('got.pistolet', 'good'); emit('lives'); } else gain(400, 'good'); break;
-    case 'mayo': S.mayo = 8; msg('got.mayo', 'gold'); break;
+    case 'mayo': if(S.mayo) gain(300, 'gold'); S.mayo = 1; msg('got.mayo', 'gold'); break;
     case 'finchantier': emit('burst', ...at, 'gold', 16); bossHit(1); emit('vib', 25); return;
   }
   emit('burst', ...at, 'gold', 18); sfx('power', o.type); emit('skills'); emit('vib', 25);
 }
 
-// le temps réel : bonus temporaires décomptés hors ralenti
+// le temps réel : bonus temporaires et recharge décomptés hors ralenti
 export function frame(dt){
   if(S.mode === 'play'){
-    const star = S.star > 0, mayo = S.mayo > 0;
-    S.star = Math.max(0, S.star - dt); S.slow = Math.max(0, S.slow - dt); S.mayo = Math.max(0, S.mayo - dt);
+    const star = S.star > 0;
+    S.star = Math.max(0, S.star - dt); S.slow = Math.max(0, S.slow - dt); S.grease = Math.max(0, S.grease - dt);
     if(star && S.star <= 0) S.player.inv = Math.max(S.player.inv, .8);
-    if(mayo && S.mayo <= 0) msg('mayoend', 'info');
     if(S.tut){ S.tut.t += dt; if(S.tut.step === 4 && S.tut.t > 9){ tutDone('cub'); } }
-    update(dt*(S.slow > 0 ? .5 : 1));
+    S.ts += ((S.slow > 0 ? SLOW.fort : S.slowOn ? SLOW.doux : 1) - S.ts)*Math.min(1, dt*7);
+    update(dt*S.ts);
   } else if(S.mode === 'dying'){
     S.t += dt; S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt);
     S.drag = 1; const v = vel()*Math.max(0, S.dieV = (S.dieV === undefined ? 1 : S.dieV) - dt*1.1); S.pos += v*dt;

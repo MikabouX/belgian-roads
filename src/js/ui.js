@@ -1,12 +1,12 @@
 // Belgian Roads – interface : écrans, compteurs, messages, réglages et commandes tactiles.
-import { S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, move, shift, useCornets, useRoadstar, doContinue, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
-import { LEVELS, BONUS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES } from './data.js';
+import { S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, move, shift, useCornets, useRoadstar, useGrease, greaseOpen, doContinue, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
+import { LEVELS, BONUS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, GREASE, HOG } from './data.js';
 import * as store from './store.js';
 import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.0.2';
+export const VERSION = '2.1.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -140,23 +140,38 @@ function lives(){ $('lives').innerHTML = S.bonus ? '' : [...Array(Math.max(S.max
 function skills(){ const c = S.cornets; $('kC').dataset.n = Math.min(3, c); $('nC').textContent = c; $('kC').classList.toggle('ready', c >= 3); $('nR').textContent = S.roadstars; $('kR').classList.toggle('ready', S.roadstars > 0); $('kC').classList.toggle('has', c > 0); $('skills').hidden = !!S.bonus; }
 function hud(){
   put('score', num(S.score)); put('mult', '×' + S.mult); cls('mult', 'hot', S.mult > 1); sty('multB', '--p', Math.round((S.mult >= 5 ? 6 : S.multP)/6*100) + '%'); put('nCub', S.bonus ? S.bonus.n : S.st.cub); sty('prog', '--p', (clamp(progress(), 0, 1)*100).toFixed(1) + '%'); put('speed', kmh()); cls('gear', 'g0', S.gear === 0); cls('gear', 'g1', S.gear === 1); cls('gear', 'g2', S.gear === 2); put('gname', L.ui.gears[S.gear]);
-  const P = S.star > 0 ? ['praline', S.star/5] : S.slow > 0 ? ['speculoos', S.slow/4.5] : S.mayo > 0 ? ['mayo', S.mayo/8] : S.fly > 0 ? ['roadstar', S.fly/S.flyMax] : null; const id = P ? P[0] : ''; if(cacheT.pw !== id){ cacheT.pw = id; $('power').hidden = !P; if(P) $('powerI').src = 'img/' + id + '.webp'; } if(P) sty('power', '--p', Math.round(P[1]*360) + 'deg');
+  const P = S.star > 0 ? ['praline', S.star/ODIN] : S.fly > 0 ? ['roadstar', S.fly/S.flyMax] : null; const id = P ? P[0] : ''; if(cacheT.pw !== id){ cacheT.pw = id; $('power').hidden = !P; if(P) $('powerI').src = 'img/' + id + '.webp'; } if(P) sty('power', '--p', Math.round(P[1]*360) + 'deg');
+  cls('bS', 'on', S.slowOn); cls('bM', 'on', S.mayo > 0); cls('odin', 'on', S.star > 0 && S.mode === 'play');
+  const go = greaseOpen(), pret = S.grease <= 0; if(cacheT.go !== go){ cacheT.go = go; $('kG').hidden = !go; $('skills').classList.toggle('trois', go); }
+  if(go){ cls('kG', 'has', pret); cls('kG', 'ready', pret && !S.fly && S.objs.some(o => o.type === 'speeder' && !o.skid && !o.ko && !o.dead && o.s < PPOS() - 7 && Math.abs(o.lane - S.player.lane) < 2)); sty('kG', '--p', Math.round((1 - S.grease/GREASE.wait)*100) + '%'); }
   const b = S.boss; if((!!b && b.st !== 'dead') === $('boss').hidden) $('boss').hidden = !(b && b.st !== 'dead'); if(b) sty('boss', '--p', Math.round(b.hp/b.max*100) + '%');
   if(S.bau > .8) cls('bau', 'on', true); else cls('bau', 'on', false); sty('bau', '--p', Math.round(clamp(S.bau/3.4, 0, 1)*100) + '%');
 }
 // rétroviseur : ce qui arrive par derrière
-export const preload = () => Promise.all(['mir_ambulance', 'mir_speeder', 'cub', 'frite', 'roadstar', 'praline', 'speculoos', 'mayo'].map(n => img(n).decode().catch(() => {})));
+export const preload = () => Promise.all(['mir_ambulance', 'mir_speeder', 'cub', 'frite', 'roadstar', 'praline', 'speculoos', 'mayo', 'graisse'].map(n => img(n).decode().catch(() => {})));
 const mc = () => $('mirror').getContext('2d'); let mirA = 0, imgs = {}; const img = n => imgs[n] || (imgs[n] = Object.assign(new Image(), { src:'img/' + n + '.webp' }));
 function mirror(dt){
-  const a = S.amb && (S.amb.warn > 0 || S.amb.s < PPOS() - 1) ? S.amb : null, sp = !a && S.objs.find(o => o.type === 'speeder' && !o.dead && (o.warn > 0 || o.s < PPOS() - 1)), on = S.mode === 'play' && !!(a || sp); mirA += ((on ? 1 : 0) - mirA)*Math.min(1, dt*9); const el = $('mirror'); el.style.opacity = mirA; el.style.transform = `translateX(-50%) translateY(${(1 - mirA)*-34}px)`; if(!on) return;
-  const g = mc(), W = 300, H = 96, t = performance.now()/1000; g.save(); g.clearRect(0, 0, W, H); const sk = g.createLinearGradient(0, 0, 0, H*.45), T = R.skyColors(); sk.addColorStop(0, T[1]); sk.addColorStop(1, T[3]); g.fillStyle = sk; g.fillRect(0, 0, W, H*.45); g.fillStyle = R.grass(); g.fillRect(0, H*.42, W, H); g.fillStyle = '#4a4e57'; g.beginPath(); g.moveTo(W*.44, H*.42); g.lineTo(W*.56, H*.42); g.lineTo(W*1.12, H); g.lineTo(-W*.12, H); g.fill();
-  g.strokeStyle = '#e9e7de'; g.lineWidth = 3; g.setLineDash([9, 12]); g.lineDashOffset = -t*150; for(const x of [.36, .64]){ g.beginPath(); g.moveTo(W*(.5 + (x - .5)*.24), H*.44); g.lineTo(W*(.5 + (x - .5)*1.6), H); g.stroke(); }
-  const w = a ? (a.warn > 0 ? a.warn/2 : 0) : (sp.warn > 0 ? sp.warn/1.4 : 0), k = 1 - clamp(w, 0, 1), s = 22 + k*k*78, dx = a ? (a.x - S.player.x) : 0, x = W/2 - dx*(5 + k*9), y = H*.46 + k*H*.36; const im2 = img(a ? 'mir_ambulance' : 'mir_speeder'); if(im2.complete && im2.naturalWidth) g.drawImage(im2, x - s*.75, y - s*.95, s*1.5, s*1.5);
-  if(a){ const b = Math.floor(t*8) % 2; for(const q of [-1, 1]){ const gr = g.createRadialGradient(x + q*s*.3, y - s*.5, 0, x + q*s*.3, y - s*.5, s*.6); gr.addColorStop(0, (q > 0) === !!b ? 'rgba(90,150,255,.95)' : 'rgba(90,150,255,.15)'); gr.addColorStop(1, 'rgba(90,150,255,0)'); g.fillStyle = gr; g.fillRect(x - s*2, y - s*1.5, s*4, s*2); } } else if(Math.floor(t*9) % 2){ for(const q of [-1, 1]){ const gr = g.createRadialGradient(x + q*s*.32, y - s*.1, 0, x + q*s*.32, y - s*.1, s*.4); gr.addColorStop(0, 'rgba(255,255,230,1)'); gr.addColorStop(1, 'rgba(255,255,230,0)'); g.fillStyle = gr; g.fillRect(x - s, y - s, s*2, s*2); } } g.restore();
+  const P = PPOS(), a = S.amb && !S.amb.blocked && (S.amb.warn > 0 || S.amb.s < P - 1) ? S.amb : null, h = !a && S.objs.find(o => o.type === 'speeder' && !o.dead && !o.ko && (o.warn > 0 || o.s < P - 1)), o = a || h;
+  const on = S.mode === 'play' && !!o, el = $('mirror'); mirA += ((on ? 1 : 0) - mirA)*Math.min(1, dt*9); el.style.opacity = mirA; el.style.transform = `translateX(-50%) translateY(${(1 - mirA)*-34}px)`; if(!on) return;
+  const g = mc(), W = 320, H = 104, t = performance.now()/1000, px = S.player.x, y0 = H*.36, T = R.skyColors();
+  // vue vers l'arrière : k = 0 à l'horizon, 1 au pare-chocs ; la droite reste à droite, comme dans un vrai rétroviseur
+  const Y = k => y0 + (H*1.04 - y0)*k, X = (x, k) => W/2 + (x - px)*(1.5 + 25*k), K = d => 11/(Math.max(0, d) + 11);
+  const band = (x0, x1, k0, k1) => { g.beginPath(); g.moveTo(X(x0, k0), Y(k0)); g.lineTo(X(x1, k0), Y(k0)); g.lineTo(X(x1, k1), Y(k1)); g.lineTo(X(x0, k1), Y(k1)); g.closePath(); };
+  g.save(); g.scale(2, 2); g.clearRect(0, 0, W, H); const sk = g.createLinearGradient(0, 0, 0, y0); sk.addColorStop(0, T[1]); sk.addColorStop(1, T[3]); g.fillStyle = sk; g.fillRect(0, 0, W, y0 + 1); g.fillStyle = R.grass(); g.fillRect(0, y0, W, H);
+  g.fillStyle = '#474b54'; band(-7, 7, 0, 1); g.fill();
+  // la bande où il va passer, éclairée par ses phares
+  const w = o.warn > 0 ? o.warn/(a ? 2 : HOG.warn) : 0, d = o.warn > 0 ? 7 + w*30 : Math.max(0, (P - o.s)*(a ? 7/24 : 7/HOG.back)), k = K(d), lane = o.lane, lx = LANE_X[lane], pulse = .62 + .38*Math.sin(t*(a ? 17 : 13)), rgb = a ? '92,160,255' : '255,214,84';
+  if(!o.skid){ const lit = g.createLinearGradient(0, Y(k), 0, H); lit.addColorStop(0, `rgba(${rgb},${.55 + .45*pulse})`); lit.addColorStop(1, `rgba(${rgb},${.3 + .45*pulse})`); g.fillStyle = lit; band(lx - 1.65, lx + 1.65, k, 1); g.fill(); }
+  g.fillStyle = '#efece2'; for(const x of [-6.85, 3.48, 6.85]){ band(x - .1, x + .1, 0, 1); g.fill(); } for(const x of [-3.5, 0]) for(let i = 0; i < 7; i++){ const dd = ((i*9 - t*26) % 63 + 63) % 63; band(x - .09, x + .09, K(dd + 4), K(dd)); g.fill(); }
+  for(const q of S.objs) if(q.type === 'grease' && q.s < P){ const d0 = (P - q.s)*.5, k0 = K(d0), k1 = K(Math.max(0, d0 - q.l*.5)); g.fillStyle = '#eda91f'; g.beginPath(); g.ellipse(X(q.x, (k0 + k1)/2), (Y(k0) + Y(k1))/2, 1.75*(1.5 + 25*(k0 + k1)/2), Math.max(3, (Y(k1) - Y(k0))/2), 0, 0, 7); g.fill(); }
+  const s = 6.6*(1.5 + 25*k), x = X(o.x, k), y = Y(k), im2 = img(a ? 'mir_ambulance' : 'mir_speeder'); if(im2.complete && im2.naturalWidth){ g.save(); g.translate(x, y - s*.36); if(o.skid) g.rotate(o.skid.r); g.drawImage(im2, -s/2, -s/2, s, s); g.restore(); }
+  const halo = (hx, hy, r, c) => { const gr = g.createRadialGradient(hx, hy, 0, hx, hy, r); gr.addColorStop(0, `rgba(${c},1)`); gr.addColorStop(.3, `rgba(${c},.55)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(hx - r, hy - r, r*2, r*2); };
+  if(!o.skid) for(const q of [-1, 1]){ halo(x + q*s*.2, y - s*.24, s*(.16 + .1*pulse), '255,248,214'); if(a && (q > 0) === !!(Math.floor(t*8) % 2)) halo(x + q*s*.2, y - s*.62, s*.34, '70,140,255'); }
+  g.restore();
 }
 
 // ---------- messages ----------
-let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2 };
+let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'grease':2 };
 on('msg', (key, tone, p) => {
   const base = key.split('.')[0], pr = PRIO[base] || 1; let t; if(base === 'folk') t = L.folk[key.slice(5)].m; else { const a = L.msg[key]; if(!a) return; const q = { ...p }; if(q.item) q.item = L.items[q.item] ? L.items[q.item][0] : L.bonus[S.bonus.kind].item; if(q.city) q.city = cityName(q.city); if(q.n) q.n = num(q.n); t = fill(pick(a), q); }
   if(performance.now() < msgT && pr < msgPrio) return; msgT = performance.now() + 900; msgPrio = pr; const m = $('msgs'); while(m.children.length > 1) m.firstChild.remove(); if(m.firstChild) m.firstChild.classList.add('out'); const e = document.createElement('div'); e.className = 'm ' + tone; e.textContent = t; m.append(e); setTimeout(() => e.remove(), 1900);
@@ -165,7 +180,7 @@ const cityName = c => { const T = L.levels[S.lv.id]; return c === 'to' ? T.to : 
 let pops = 0; on('pop', (txt, tone) => { if(pops > 5) return; pops++; const e = document.createElement('div'); e.className = 'p ' + (tone || ''); e.textContent = txt; const [x, y] = R.screenPos(S.player.x, 1.8 + S.player.lift*5, PPOS() + 1); e.style.left = clamp(x, 40, innerWidth - 40) + 'px'; e.style.top = y + 'px'; $('pops').append(e); setTimeout(() => { e.remove(); pops--; }, 850); });
 let radioTm; on('radio', (k, a) => { const el = $('radio'); el.querySelector('span').textContent = k === 'news' ? L.news[a] : pick([...L.radio.all, ...(L.radio[a] || []), ...(L.radio[a] || [])]); el.querySelector('b').textContent = L.radioName; el.className = 'on'; clearTimeout(radioTm); radioTm = setTimeout(() => el.className = '', 6200); });
 let toastTm; export function toast(t){ const e = $('toast'); e.textContent = t; e.className = 'on'; clearTimeout(toastTm); toastTm = setTimeout(toastHide, 2200); } function toastHide(){ $('toast').className = ''; }
-on('skills', skills); on('lives', () => { lives(); }); on('impact', () => { $('intro').className = ''; requestAnimationFrame(() => { lives(); const l = $('lives'); l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); }); });
+on('skills', skills); on('lost', () => { for(const id of ['bS', 'bM']) if($(id).classList.contains('on')){ const e = $(id); e.classList.remove('lost'); void e.offsetWidth; e.classList.add('lost'); setTimeout(() => e.classList.remove('lost'), 700); } }); on('lives', () => { lives(); }); on('impact', () => { $('intro').className = ''; requestAnimationFrame(() => { lives(); const l = $('lives'); l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); }); });
 on('cub', () => { runCubs++; }); on('mult', () => { const m = $('multB'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); });
 on('folk', id => { if(!D().folk.includes(id)){ D().folk.push(id); newFolk.push(id); store.save(); setTimeout(() => toast(L.folk[id].n), 900); } }); on('word', i => learn(i));
 on('boss', w => { if(w === 'start'){ audio.music('boss'); $('bossN').textContent = L.bossName; $('bossH').textContent = L.bossHint; $('bossH').className = 'on'; setTimeout(() => $('bossH').className = '', 5200); } else { audio.music('route'); } });
@@ -199,8 +214,8 @@ let tp = null; const pad = $('pad');
 pad.addEventListener('pointerdown', e => { audio.unlock(); tp = { id:e.pointerId, x:e.clientX, y:e.clientY, done:false }; }, { passive:true });
 pad.addEventListener('pointermove', e => { if(!tp || tp.id !== e.pointerId) return; const dx = e.clientX - tp.x, dy = e.clientY - tp.y, T = 26; if(Math.abs(dx) > T && Math.abs(dx) > Math.abs(dy)*1.1){ move(Math.sign(dx)); tp.x = e.clientX; tp.y = e.clientY; tp.done = true; tp.h = 1; } else if(Math.abs(dy) > T*1.35 && Math.abs(dy) > Math.abs(dx)*1.2 && !tp.v){ shift(-Math.sign(dy)); tp.x = e.clientX; tp.y = e.clientY; tp.done = tp.v = true; } }, { passive:true });
 const end = e => { if(tp && tp.id === e.pointerId){ if(!tp.done && e.type === 'pointerup' && !S.tut && Math.abs(e.clientX - tp.x) < 12 && Math.abs(e.clientY - tp.y) < 12) move(e.clientX < innerWidth/2 ? -1 : 1); tp = null; } }; pad.addEventListener('pointerup', end, { passive:true }); pad.addEventListener('pointercancel', end, { passive:true });
-$('bP').addEventListener('click', () => { audio.sfx('tap'); pause(); }); const press = (id, f) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.unlock(); f(); }); press('kC', () => { if(!useCornets()){ audio.sfx('no'); if(S.cornets < 3) toast(L.items.frite[1]); } }); press('kR', () => { if(!useRoadstar()) audio.sfx('no'); }); press('bL', () => move(-1)); press('bR', () => move(1)); press('bU', () => shift(1)); press('bD', () => shift(-1));
-document.addEventListener('keydown', e => { const k = e.key; if(!screen){ const m = { ArrowLeft:() => move(-1), ArrowRight:() => move(1), ArrowUp:() => shift(1), ArrowDown:() => shift(-1), q:() => move(-1), a:() => move(-1), d:() => move(1), z:() => shift(1), w:() => shift(1), s:() => shift(-1), ' ':useCornets, Enter:useRoadstar, f:useRoadstar, Escape:pause, p:pause }[k]; if(m && !e.repeat){ e.preventDefault(); audio.unlock(); m(); } } else if(k === 'Escape'){ e.preventDefault(); window.brBack(); } });
+$('bP').addEventListener('click', () => { audio.sfx('tap'); pause(); }); const press = (id, f) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.unlock(); f(); }); press('kC', () => { if(!useCornets()){ audio.sfx('no'); if(S.cornets < 3) toast(L.items.frite[1]); } }); press('kG', () => { if(!useGrease()) audio.sfx('no'); }); press('kR', () => { if(!useRoadstar()) audio.sfx('no'); }); press('bL', () => move(-1)); press('bR', () => move(1)); press('bU', () => shift(1)); press('bD', () => shift(-1));
+document.addEventListener('keydown', e => { const k = e.key; if(!screen){ const m = { ArrowLeft:() => move(-1), ArrowRight:() => move(1), ArrowUp:() => shift(1), ArrowDown:() => shift(-1), q:() => move(-1), a:() => move(-1), d:() => move(1), z:() => shift(1), w:() => shift(1), s:() => shift(-1), ' ':useCornets, Enter:useRoadstar, f:useRoadstar, g:useGrease, Escape:pause, p:pause }[k]; if(m && !e.repeat){ e.preventDefault(); audio.unlock(); m(); } } else if(k === 'Escape'){ e.preventDefault(); window.brBack(); } });
 document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); }); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());
 
 // ---------- panneaux de la route (dessinés dans la 3D) ----------

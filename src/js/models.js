@@ -279,6 +279,12 @@ O.boar = B => {          // sanglier
 };
 O.ice = B => { const sh = new THREE.Shape(); const R = [1, .86, 1.04, .9, 1, .84, 1.02, .92, .98, .88]; R.forEach((r, i) => { const a = i/10*Math.PI*2; const x = Math.cos(a)*1.45*r, y = Math.sin(a)*3.5*r; i ? sh.lineTo(x, y) : sh.moveTo(x, y); }); B.geo(new THREE.ShapeGeometry(sh), '#bfeaff', GLASS, 0, .03, -3.5, { rx:-Math.PI/2 });
   for(let i = 0; i < 6; i++) B.box(.05, .012, .9 + (i % 3)*.4, -.9 + i*.36, .034, -1.6 - (i*1.7 % 4.2), '#f2fbff', GLOW, { ry:.5 - i*.2 }); };
+O.grease = B => {        // flaque de graisse de friture : 5 m de long, une bande de large
+  const pool = (kx, kz, y, c, m, ph) => { const sh = new THREE.Shape(); for(let i = 0; i < 40; i++){ const a = i/40*Math.PI*2, r = 1 + .1*Math.sin(a*3 + ph) + .08*Math.sin(a*5 + ph*2.3) + .04*Math.sin(a*9), x = Math.cos(a)*kx*r, y2 = Math.sin(a)*kz*r; i ? sh.lineTo(x, y2) : sh.moveTo(x, y2); } B.geo(new THREE.ShapeGeometry(sh), c, m, 0, y, -2.5, { rx:-Math.PI/2 }); };
+  pool(1.85, 2.6, .03, '#a8620c', GLASS, 0); pool(1.62, 2.34, .036, '#eda31c', GLASS, .15); pool(.8, 1.1, .041, '#ffc94a', GLASS, 2);
+  for(let i = 0; i < 7; i++) B.geo(new THREE.CircleGeometry(.13 + (i % 3)*.09, 10), '#ffe9a0', GLOW, Math.cos(i*2.3)*1.05, .043, -2.5 + Math.sin(i*1.9)*1.6, { rx:-Math.PI/2 });
+  for(let i = 0; i < 4; i++) B.rbox(.09, .07, .6, Math.cos(i*1.7 + .6)*.9, .03, -2.5 + Math.sin(i*2.4)*1.5, '#ffd34d', MATTE, .02, { ry:i*1.1 });
+};
 O.chou = B => { B.blob(.47, 0, .48, -.5, '#86cc52', MATTE, { d:2 }); for(let i = 0; i < 7; i++) B.torus(.485, .022, 0, .48, -.5, '#5a9c34', MATTE, { ry:i*.449, seg:4, seg2:18 }); for(let i = 0; i < 6; i++){ const a = i*1.05; B.geo(new THREE.SphereGeometry(.4, 8, 5, 0, 2, 0, 1.6), i % 2 ? '#8fd05a' : '#5a9c34', MATTE, Math.cos(a)*.17, .42, -.5 + Math.sin(a)*.17, { ry:-a, rz:.5 }); } };
 O.baril = B => { B.cyl(.42, .42, 1.0, 0, 0, -.5, '#ff6a1a', PAINT, { seg:14 }); for(const y of [.2, .58]) B.geo(new THREE.CylinderGeometry(.43, .43, .2, 14, 1, true), '#ffffff', GLOW, 0, y + .1, -.5); };
 O.bcone = B => CONE(B, 0, -.5, 1.9);
@@ -300,6 +306,11 @@ I.frite = B => {
   B.geo(new THREE.CylinderGeometry(.5, .06, 1.1, 14), '#fbf8f0', MATTE, 0, .55, 0); B.geo(new THREE.CylinderGeometry(.515, .4, .26, 14, 1, true), '#d9352b', MATTE, 0, .96, 0); B.geo(new THREE.CylinderGeometry(.3, .19, .22, 14, 1, true), '#ffd02e', MATTE, 0, .55, 0, { sx:1.05, sz:1.05 });
   for(let i = 0; i < 18; i++){ const a = i*2.4, r = .4*Math.sqrt(i/18); B.rbox(.13, .75, .13, Math.cos(a)*r, .85 + (i % 4)*.07, Math.sin(a)*r, i % 3 ? '#ffd34d' : '#f0b429', MATTE, .02, { rz:-Math.cos(a)*.24, rx:Math.sin(a)*.24 }); }
   B.blob(.2, .06, 1.56, .1, '#fffbe6', PAINT, { sy:.6 });
+};
+I.graisse = B => {        // la friteuse : poignées, huile dorée, quelques frites, une coulure
+  B.cyl(.5, .54, .62, 0, 0, 0, '#dfe5ec', METAL, { seg:18 }); B.torus(.545, .045, 0, .62, 0, '#f6f9fc', METAL, { rx:Math.PI/2 }); B.geo(new THREE.CylinderGeometry(.5, .5, .05, 18), '#ffb81f', GLOW, 0, .6, 0);
+  for(const s of [-1, 1]) B.torus(.16, .045, s*.62, .42, 0, '#2a2f38', MATTE); for(let i = 0; i < 6; i++){ const a = i*1.05; B.rbox(.12, .55, .12, Math.cos(a)*.24, .52 + (i % 3)*.06, Math.sin(a)*.24, i % 2 ? '#ffd34d' : '#f0b429', MATTE, .02, { rz:-Math.cos(a)*.3, rx:Math.sin(a)*.3 }); }
+  B.blob(.13, .2, .5, .52, '#ffb81f', GLOW, { sy:1.7, sz:.5 }); B.blob(.09, .2, .24, .55, '#ffb81f', GLOW, { sy:1.6, sz:.5 }); B.blob(.07, -.12, .5, .54, '#ffb81f', GLOW, { sy:1.7, sz:.5 });
 };
 I.gaufre = B => { B.rbox(1.05, .2, 1.3, 0, 0, 0, '#d9973f', MATTE, .05); for(let i = 0; i < 4; i++) for(let j = 0; j < 5; j++) B.box(.17, .02, .18, -.37 + i*.247, .19, -.5 + j*.25, '#a8651f', MATTE); B.blob(.3, 0, .32, 0, '#fffdf6', PAINT, { d:2, sy:.7 }); B.blob(.18, 0, .52, 0, '#fffdf6', PAINT, { sy:.9 }); B.ball(.1, .05, .7, 0, '#d9262a', PAINT); };
 I.roadstar = B => { const p = [[0,1.5],[.12,1.36],[.27,1.0],[.31,.6],[.28,.2],[.2,.1],[0,.1]].map(v => new THREE.Vector2(v[0], v[1])); B.geo(new THREE.LatheGeometry(p, 14), '#f4f6fa', PAINT, 0, 0, 0); B.geo(new THREE.ConeGeometry(.2, .42, 14), '#e8413a', PAINT, 0, 1.42, 0); B.ball(.13, 0, .92, .22, '#54b4f0', GLASS); for(let i = 0; i < 3; i++){ const a = i*2.094; B.box(.05, .5, .36, Math.sin(a)*.38, .0, Math.cos(a)*.38, '#e8413a', PAINT, { ry:a }); } B.geo(new THREE.ConeGeometry(.17, .5, 10), '#ffb02e', GLOW, 0, -.14, 0, { rx:Math.PI }); };
@@ -427,4 +438,4 @@ export const DEFS = { ...V, ...O, ...I, ...D, ...F };
 const cache = {};
 export function model(name){ if(!cache[name]){ const b = new Builder(); DEFS[name](b); cache[name] = b.build(); } return cache[name]; }
 export const TILT = { gaufre:1.0, speculoos:1.15, praline:.6, croissant:-.1 };
-export const ITEM_SCALE = { cub:1.0, frite:.95, gaufre:.95, roadstar:.95, praline:1.0, speculoos:.95, pistolet:1.0, mayo:1.15, croissant:1.0, bretzel:1.0, jerrycan:1.0, stroopwafel:1.15, finchantier:1 };
+export const ITEM_SCALE = { cub:1.0, frite:.95, gaufre:.95, roadstar:.95, praline:1.0, speculoos:.95, pistolet:1.0, mayo:1.15, graisse:1, croissant:1.0, bretzel:1.0, jerrycan:1.0, stroopwafel:1.15, finchantier:1 };

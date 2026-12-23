@@ -62,6 +62,9 @@ const FX = {
   horn(){ for(const f of [349, 440]) tone(f, .45, { type:'sawtooth', v:.13, hold:1, lp:1800 }); },
   horn2(){ for(const t of [0, .2, .4]) for(const f of [415, 523]) tone(f, .13, { type:'sawtooth', v:.13, t, hold:1, lp:2400 }); },
   whoosh(){ noise(.8, { f:300, to:1800, v:.35, a:.3, q:.8 }); tone(180, .8, { type:'sawtooth', to:90, v:.12, lp:900 }); },
+  grease(){ tone(300, .2, { to:90, v:.3 }); noise(.28, { f:700, to:260, v:.42, q:1.6, type:'lowpass' }); for(let i = 0; i < 9; i++) noise(.05, { f:3200 + Math.random()*3800, v:.13, t:.1 + i*.055, q:3 }); },
+  zap(k = 1){ noise(.09, { f:5200, to:2200, v:.16*k, q:1.2 }); tone(1900 + Math.random()*900, .07, { type:'sawtooth', to:240, v:.05*k }); },
+  thunder(){ noise(.12, { f:4200, to:1500, v:.55, q:.5 }); noise(2.1, { f:420, to:55, v:.95, q:.5, type:'lowpass', a:.03 }); tone(74, 1.5, { to:30, v:.5 }); for(let i = 0; i < 6; i++) noise(.3, { f:300, to:80, v:.4, t:.25 + i*.2, type:'lowpass' }); [0, 7, 12].forEach(n => tone(147*Math.pow(2, n/12), 1.3, { type:'sawtooth', v:.07, a:.05, hold:1, lp:1500 })); },
   boar(){ for(let i = 0; i < 3; i++) tone(120 + i*12, .15, { type:'sawtooth', to:70, v:.35, t:i*.17, lp:620 }); },
   skid(){ noise(.6, { f:2600, to:1500, v:.24, q:6 }); tone(1500, .5, { type:'sawtooth', to:900, v:.05 }); },
   smash(){ noise(.25, { f:1400, to:400, v:.4 }); tone(200, .15, { type:'square', to:70, v:.2, lp:900 }); tone(1320, .15, { type:'triangle', v:.12 }); },
@@ -87,7 +90,7 @@ function engine(){
   E.sg = gain(0, eng); E.slp = bq('lowpass', 1800, .7, E.sg); E.so = osc('triangle', 440, gain(.8, E.slp)); E.so2 = osc('square', 440, gain(.14, E.slp));
 }
 const CH = { titine:[46, 1, 420], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], tracteur:[24, 1.5, 300], roadstar:[0, 0, 0] };
-let bellT = 3;
+let bellT = 3, zapT = 0;
 export function tick(S, dt, car, rainy){
   if(!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, play = S.mode === 'play', v = play ? vel()/30 : 0, set = (p, x, k = .06) => p.setTargetAtTime(x, t, k); const [f0, g0, lp0] = CH[car] || CH.titine, fly = S.fly > 0;
   const rpm = f0*(1 + v*.95 + [0, .18, .45][S.gear || 0]) * (1 + Math.min(.12, Math.abs(S.player.vx || 0)*.01));
@@ -95,8 +98,11 @@ export function tick(S, dt, car, rainy){
   set(E.wg.gain, play && car === 'roadstar' && !fly ? .022 : 0, .1); set(E.wo.frequency, 380 + v*620);
   set(E.road.g.gain, play && !fly ? .03 + .045*v : 0, .1); set(E.road.b.frequency, 260 + v*420 + (S.player.lane === 3 ? 700 : 0)); set(E.rain.g.gain, rainy && (play || S.mode === 'title') && !S.tunnel ? .035 : 0, .3); set(E.jet.g.gain, fly && play ? .3 : 0, .1); set(E.jet.b.frequency, fly ? 900 : 300);
   const a = play && S.amb; if(a){ const d = a.warn > 0 ? 14 + a.warn*22 : Math.abs(a.s - S.pos - 10); set(E.sg.gain, .16/(1 + d*d*.0022), .08); const hi = Math.floor(S.t/.55) % 2, dop = a.passed ? .93 : 1.05; set(E.so.frequency, (hi ? 587 : 440)*dop, .012); set(E.so2.frequency, (hi ? 587 : 440)*dop, .012); } else set(E.sg.gain, 0, .15);
+  if(play && S.star > 0){ zapT -= dt; if(zapT <= 0){ zapT = .12 + Math.random()*.3; sfx('zap', .6 + Math.random()*.6); } }
   if(play && car === 'cuistax'){ bellT -= dt; if(bellT <= 0){ bellT = 5 + Math.random()*7; sfx('bell'); } }
 }
 on('sfx', sfx); on('boss', w => { sfx(w === 'start' ? 'bossroar' : 'boom'); }); on('dying', () => { sfx('crash', 1); });
+
+on('strike', () => sfx('zap', 2));
 
 export const etat = () => ctx ? { ctx:ctx.state, musiques:Object.keys(buf), en_cours:cur && cur.n } : null;
