@@ -2,7 +2,7 @@
 // Le jeu (game.js) raisonne sur une route droite ; la courbe et les bosses sont ajoutées par la carte graphique.
 import * as THREE from 'three';
 import { S, on, PPOS, vel, rand, pick, clamp, unlocked } from './game.js';
-import { ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES } from './data.js';
+import { ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
 import { model, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { paintSky, paintSkyline, drawSign, SKY_W, SKY_H, HZ, SIL_W, SIL_H } from './scenery.js';
 
@@ -108,7 +108,7 @@ const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, popl
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1 };
 function put(name, ...a){ let p = pools[name]; if(!p) p = pools[name] = new Pool(model(name), CAP[name] || 14, matFx, { cast:!NOCAST[name], receive:true }); p.put(...a); }
 
-let beam, bolts = [], boltP = [], ground, uG, skyMesh, silMesh, skyC, silC, rain, streaks, glow, blob, smoke, sparks, bits, noiseTex, flashQ;
+let railD, beam, bolts = [], boltP = [], ground, uG, skyMesh, silMesh, skyC, silC, rain, streaks, glow, blob, smoke, sparks, bits, noiseTex, flashQ;
 export function init(cv){
   R3 = new THREE.WebGLRenderer({ canvas:cv, antialias:true, powerPreference:'high-performance' });
   R3.outputColorSpace = THREE.SRGBColorSpace; R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = 1.08;
@@ -140,21 +140,30 @@ function makeGround(){
   const P = [], N = [], I = []; zs.forEach(z => xs.forEach(x => { P.push(x, 0, z); N.push(0, 1, 0); })); const n = xs.length;
   for(let j = 0; j < zs.length - 1; j++) for(let i = 0; i < n - 1; i++){ const a = j*n + i; I.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I);
-  uG = { uNoise:{ value:noiseTex }, uHill:{ value:.5 }, uGrass:{ value:new THREE.Color() }, uF:{ value:[0,1,2,3,4].map(() => new THREE.Color()) }, uSmooth:{ value:1e6 }, uTulip:{ value:0 }, uHaze:{ value:new THREE.Color() }, uIce:{ value:0 }, uTime:{ value:0 } };
+  uG = { uNoise:{ value:noiseTex }, uHill:{ value:.5 }, uGrass:{ value:new THREE.Color() }, uF:{ value:[0,1,2,3,4].map(() => new THREE.Color()) }, uSmooth:{ value:1e6 }, uTulip:{ value:0 }, uHaze:{ value:new THREE.Color() }, uIce:{ value:0 }, uTime:{ value:0 }, uEnt:{ value:1e6 } };   // uEnt : distance jusqu'au début de la bretelle
   const m = new THREE.MeshLambertMaterial(); m.userData = { key:'road', u:uG, patch(sh){
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uHill; uniform vec4 uFx;\n${TERR}`)
       .replace('#include <beginnormal_vertex>', 'float sR = uFx.z - position.z; vec3 objectNormal = normalize( vec3( ( terr( position.x - 1.5, sR ) - terr( position.x + 1.5, sR ) )/3., 1., -( terr( position.x, sR - 1.5 ) - terr( position.x, sR + 1.5 ) )/3. ) );')
       .replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.y += terr( position.x, sR );');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform sampler2D uNoise; uniform vec3 uGrass, uHaze; uniform vec3 uF[5]; uniform float uSmooth, uTulip, uTime;
+      uniform sampler2D uNoise; uniform vec3 uGrass, uHaze; uniform vec3 uF[5]; uniform float uSmooth, uTulip, uTime, uEnt;
       float ln( float x, float c, float w ){ float f = fwidth( x )*.8; return ( 1. - smoothstep( w*.5 - f, w*.5 + f, abs( x - c ) ) )*min( 1., w/( f*1.4 ) + .15 ); }
       float road01; float wetK;`)
     .replace('#include <color_fragment>', `
       float x = vW.x, s = uFx.z - vW.z; float d0 = -vW.z;
       vec4 n1 = texture2D( uNoise, vec2( x, s )/7.5 ), n2 = texture2D( uNoise, vec2( x, s )/60. ), n3 = texture2D( uNoise, vec2( x*2., s*.25 )/15. );
       float inR = step( -7.15, x )*step( x, 7.05 ), inO = step( -21.25, x )*step( x, -10.25 ); road01 = max( inR, inO );
+      // bretelle d'accès : même asphalte, elle arrive en courbe et rejoint la bande d'urgence
+      float eu = d0 - uEnt, et = max( 0., 1. - eu/ENT_LEN ), ex = 5.2 + ENT_L*et*et, inE = step( -ENT_AV, eu )*step( eu, ENT_LEN )*step( 7.05, x );
+      float ramp = inE*step( abs( x - ex ), ENT_D ), nez = inE*( 1. - ramp )*step( x, ex )*step( ex - ENT_D - 7.05, 3.4 );
+      float fus = step( 0., eu )*step( ex - ENT_D, 7.05 )*step( eu, ENT_LEN );                                     // là où les deux chaussées se touchent
+      road01 = max( road01, max( ramp, nez ) );
       vec3 c;
-      if( road01 > .5 ){
+      if( ramp + nez > .5 ){
+        float b2 = .125 + .035*n2.r + .035*( n1.r - .5 ); c = vec3( b2*.97, b2, b2*1.07 ); float dx = x - ex; c *= 1. - .12*smoothstep( .3, .0, abs( abs( dx ) - .75 ) )*ramp;
+        float M = ramp*( ln( dx, ENT_D - .16, .16 ) + ln( dx, .16 - ENT_D, .16 )*( 1. - fus ) ) + nez*step( .5, fract( ( s - x*1.4 )/3.2 ) );     // bords, et zébras dans la pointe
+        c = mix( c, vec3( .8, .8, .76 ), clamp( M, 0., 1. )*.85 );
+      } else if( road01 > .5 ){
         float nw = step( uSmooth, d0 );
         float lane = floor( ( x + 7. )/3.5 ), cell = floor( s/15. );
         vec4 h = textureLod( uNoise, ( vec2( lane + ( inO > .5 ? 17. : 0. ), cell ) + .5 )/256., 0. );
@@ -168,7 +177,7 @@ function makeGround(){
         float wear = mix( .62 + .38*smoothstep( .3, .55, n1.r ), 1., nw );
         float dash = smoothstep( 0., .1, fract( s/12. ) - .03 )*smoothstep( .0, .1, .3 - fract( s/12. ) );
         dash = mix( dash, .25, smoothstep( 3., 9., fwidth( s ) ) );
-        float L = ln( x, -6.85, .2 ) + ( ln( x, -3.5, .17 ) + ln( x, 0., .17 ) )*dash + ln( x, 3.48, .32 ) + ln( x, 6.85, .18 );
+        float L = ln( x, -6.85, .2 ) + ( ln( x, -3.5, .17 ) + ln( x, 0., .17 ) )*dash + ln( x, 3.48, .32 ) + ln( x, 6.85, .18 )*mix( 1., step( .5, fract( s/4. ) ), fus );
         L += ln( x, -10.55, .2 ) + ln( x, -21., .2 ) + ( ln( x, -13.95, .17 ) + ln( x, -17.45, .17 ) )*dash;
         c = mix( c, vec3( .8, .8, .76 ), clamp( L, 0., 1. )*wear*.92 );
         // rainures sonores au bord de la bande d'arrêt d'urgence
@@ -193,11 +202,13 @@ function makeGround(){
       if( wetK > 0. ){ vec3 vv = normalize( vViewPosition ); float f0 = pow( 1. - saturate( dot( normal, vv ) ), 4. ); float pd = smoothstep( .38, .62, texture2D( uNoise, vec2( vW.x, uFx.z - vW.z )/17. ).r );
         float rip = texture2D( uNoise, vec2( vW.x, uFx.z - vW.z )*.9 + uTime*.7 ).g; outgoingLight = mix( outgoingLight, uHaze*( .85 + .3*rip*pd ), wetK*clamp( ( .1 + .75*f0 )*( .35 + .65*pd ), 0., .8 ) ); }
       #include <opaque_fragment>`); } };
+  m.defines = { ENT_LEN:ENTREE.len.toFixed(1), ENT_L:ENTREE.large.toFixed(1), ENT_AV:ENTREE.avant.toFixed(1), ENT_D:ENTREE.demi.toFixed(2) };
   fx(m); ground = new THREE.Mesh(g, m); ground.frustumCulled = false; ground.receiveShadow = true; scene.add(ground);
   // glissières : deux longs rubans de tôle
-  const rail = (X, side) => { const P = [], N = [], C = [], I = []; const prof = [[0,.86,0],[.09,.78,1],[.02,.68,.3],[.09,.58,1],[0,.5,0]]; zs.forEach(z => prof.forEach(p => { P.push(X + side*p[1]*0 + side*p[0], p[1], z); N.push(side*.8, .45, 0); const v = .5 + .3*p[2]; C.push(v, v*1.02, v*1.06, .75); })); const k = prof.length; for(let j = 0; j < zs.length - 1; j++) for(let i = 0; i < k - 1; i++){ const a = j*k + i; I.push(a, a + 1, a + k, a + 1, a + k + 1, a + k); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const r = new THREE.Mesh(g, matFx); r.frustumCulled = false; r.castShadow = true; scene.add(r); };
-  rail(7.75, -1); rail(-7.95, 1); rail(-9.6, -1);
+  const matRail = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }); matRail.userData = { key:'rail', u:{ uEnt:uG.uEnt }, patch(sh){ sh.fragmentShader = 'uniform float uEnt;\n' + sh.fragmentShader.replace('#include <color_fragment>', `float eu = -vW.z - uEnt; if( eu > ${ENTREE.rail[0].toFixed(1)} && eu < ${ENTREE.rail[1].toFixed(1)} ) discard;\n#include <color_fragment>`); } }; fx(matRail);   // la glissière de droite s'ouvre devant la bretelle
+  const rail = (X, side, mat = matFx) => { const P = [], N = [], C = [], I = []; const prof = [[0,.86,0],[.09,.78,1],[.02,.68,.3],[.09,.58,1],[0,.5,0]]; zs.forEach(z => prof.forEach(p => { P.push(X + side*p[1]*0 + side*p[0], p[1], z); N.push(side*.8, .45, 0); const v = .5 + .3*p[2]; C.push(v, v*1.02, v*1.06, .75); })); const k = prof.length; for(let j = 0; j < zs.length - 1; j++) for(let i = 0; i < k - 1; i++){ const a = j*k + i; I.push(a, a + 1, a + k, a + 1, a + k + 1, a + k); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const r = new THREE.Mesh(g, mat); r.frustumCulled = false; r.castShadow = true; scene.add(r); return r; };
+  railD = rail(7.75, -1, matRail); rail(-7.95, 1); rail(-9.6, -1);
 }
 
 // ---------- ciel ----------
@@ -345,9 +356,11 @@ export function draw(dt){
   signN = 0; uG.uHill.value = view.mode === 'aire' ? 0 : hillV;
 
   // mobilier répété : poteaux, bornes, lampadaires
-  const f = Math.floor((pos - 14)/8); for(let i = 0; i < 30; i++){ const s = (f + i)*8, z = Z(s); if(z < -230) break; put('post', 7.86, 0, z); if(z > -120) put('post', -8.05, 0, z); }
+  const ent = S.bridges.find(b => b.kind === 'entree' && b.s + b.len > pos - 20 && b.s < pos + ZFAR + 60 && view.mode !== 'aire' && view.mode !== 'garage'), trou = s => ent && s > ent.s + ENTREE.rail[0] - 1 && s < ent.s + ENTREE.rail[1] + 1;
+  uG.uEnt.value = ent ? ent.s - pos : 1e6; railD.castShadow = !(ent && ent.s - pos < 40);
+  const f = Math.floor((pos - 14)/8); for(let i = 0; i < 30; i++){ const s = (f + i)*8, z = Z(s); if(z < -230) break; if(!trou(s)) put('post', 7.86, 0, z); if(z > -120) put('post', -8.05, 0, z); }
   const f2 = Math.floor((pos - 60)/48); for(let i = 0; i < 8; i++){ const s = (f2 + i)*48 + 24, z = Z(s); if(z > 14) continue; if(inTun(s) || (view.mode === 'aire' && z > -20)) continue; put('lamp', -8.8, 0, z); if(L > .3){ const k = L*1.1; for(const q of [-1, 1]) glow.put(-8.8 + q*2.6, 9.9, z + .3, 3.2, 0, _c.setRGB(1*k, .7*k, .38*k)); } }
-  const f3 = Math.floor((pos - 14)/100); for(let i = 0; i < 4; i++) put('km', 8.9, 0, Z((f3 + i)*100));
+  const f3 = Math.floor((pos - 14)/100); for(let i = 0; i < 4; i++) if(!ent || Math.abs((f3 + i)*100 - ent.s - 60) > 75) put('km', 8.9, 0, Z((f3 + i)*100));
   drawDeco(); if(view.mode === 'aire') drawAire(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawBoss(dt); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
   for(let i = hen.length - 1; i >= 0; i--){ const h = hen[i]; h.t += dt; const u = h.t/1.15; if(u > 1.5){ hen.splice(i, 1); continue; } const e = Math.min(1, u); put('hen', h.x + (cam.position.x*.9 + .2 - h.x)*e, .8 + Math.sin(e*1.9)*4.9 - (u > 1 ? (u - 1)*9 : 0), h.z + (cam.position.z - 2.6 - h.z)*e*e, .9 + .1*e, Math.sin(h.t*9)*.5, null, -.25 + Math.sin(h.t*13)*.3, Math.sin(h.t*11)*.35 + h.t*(u > 1 ? 4 : 0)); if(Math.random() < dt*26) burst(h.x + (cam.position.x - h.x)*e, 2 + e*2.5, -(h.z + (cam.position.z - 3 - h.z)*e*e), 'feather', 1); }
 
@@ -432,6 +445,11 @@ function drawBridges(){
         put('bridge', 0, 0, z); if(b.tag) put('tag', -3, 0, z);
         if(b.folk){ const q = Math.sin(time*6), n = b.folk; const cnt = { gilles:4, moussis:4, stilts:2, giants:1, dragon:1, manneken:1, tchantches:2, brabo:1 }[n]; for(let i = 0; i < cnt; i++) put(n, b.fx + (i - (cnt - 1)/2)*3.1, 7.6 + Math.abs(Math.sin(time*5 + i*1.3))*.22, z + 1.2, n === 'dragon' ? 1.5 : n === 'giants' ? 1.7 : 1.7, n === 'dragon' ? 0 : Math.sin(time*2 + i)*.25, null, 0, q*.05*(i % 2 ? 1 : -1)); crowd(z, 7.55, b.s % 7); if(Math.random() < .06) burst(b.fx + rand(0, 10), 10, -z, 'confetti', 2); }
         break;
+      case 'entree': {                                                // panneau, balises le long de la courbe, flèches dans la pointe
+        put('entsign', 8.7, 0, Z(b.s - 22), 1.25); const hm = S.pos % 960;
+        for(let u = -48; u < 74; u += 10) for(const q of [-1, 1]){ const x = rampeX(u) + q*2.35, zz = z - u; if(x > 8.6 && zz < 14 && zz > -240) put('post', x, terrain(x, hm - zz), zz); }
+        for(const u of [44, 52]) put('chevron', rampeX(u) - ENTREE.demi - 1.1, 0, z - u, 1);
+        break; }
       case 'tunnel': { const n = Math.ceil(b.len/20); for(let i = 0; i < n; i++){ const zz = z - i*20; if(zz < -ZFAR || zz > 34) continue; put('tunnel', 0, 0, zz); if(zz > -140) for(let j = 0; j < 4; j++) for(const X of [-3.6, 3.6]) glow.put(X, 7.1, zz - 2.5 - j*5, 1.9, 0, _c.setRGB(.5, .42, .28)); } put('portal', 0, 0, z); break; }
       case 'toll': put('tollroof', 0, 0, z); for(let l = 0; l < 4; l++){ const ok = l === b.open; put(ok ? 'arrow' : 'cross', LANE_X[l], 7.0, z + 3.7, 1.1); glow.put(LANE_X[l], 7.0, z + 3.9, 2.6, 0, ok ? _c.setRGB(.1, .6, .25) : _c.setRGB(.6, .1, .08)); if(!ok) put('arm', LANE_X[l], 0, z + .2, 1.05); else put('arm', LANE_X[l] - 1.4, 1.1, z + .2, 1.05, 0, null, 0, 1.35); } break;
     }
@@ -464,7 +482,7 @@ const SPIN = 2.1;
 function drawObjects(dt){
   for(const o of S.objs){
     const z = Z(o.s); if(z < -ZFAR || z > 17) continue;
-    if(o.ko){ const k = o.ko; const n = o.type === 'car' ? CARV[o.v] : { bcone:'bcone', baril:'baril', chou:'chou', pepe:'pepe', panne:'car0', speeder:'speeder', truck:'truck', caravan:'car2', tracteur:'tracteur', boar:'boar', velo:'velo', works:'barrier', acc:'car1' }[o.type]; if(n) put(n, o.x, k.y, z, 1, k.r*.6, o.color, k.r*.25, k.r*.5); continue; }
+    if(o.ko){ const k = o.ko; const n = o.type === 'car' ? CARV[o.v] : { bcone:'bcone', baril:'baril', chou:'chou', pepe:'pepe', panne:'car0', speeder:'speeder', insere:'speeder', truck:'truck', caravan:'car2', tracteur:'tracteur', boar:'boar', velo:'velo', works:'barrier', acc:'car1' }[o.type]; if(n) put(n, o.x, k.y, z, 1, k.r*.6, o.color, k.r*.25, k.r*.5); continue; }
     if(o.bonus){
       const n = o.type === 'item' ? o.item : o.type, far = z < -170; if(o.type === 'cub' && far) continue; const y = .55 + Math.sin(time*3.4 + o.seed*2)*.12, s = (ITEM_SCALE[n] || 1)*(o.type === 'cub' ? 1 : 1.2);
       put(n, o.x, y, z - .6, s, n === 'finchantier' ? 0 : TILT[n] ? Math.sin(time*SPIN + o.seed*.5)*.8 : time*SPIN + o.seed*.5, null, TILT[n] || 0); if(z > -90){ blob.put(o.x, .03, z - .6, 1.3, 0, null, 0, 0, 1, 1.1); if(o.type !== 'cub') glow.put(o.x, y + .6, z - .9, 4.4 + Math.sin(time*5)*.4, 0, _c.setRGB(.5, .4, .14)); } continue;
@@ -476,6 +494,12 @@ function drawObjects(dt){
       case 'tracteur': put('tracteur', o.x, 0, z, 1, 0, '#3f8f4a'); shadowBlob(o.x, z - 2, 2.4, 4.4); if(Math.floor(time*3) % 2) glow.put(o.x, 2.95, z - .7, 2.4, 0, _c.setRGB(1, .55, .1)); break;
       case 'grease': put('grease', o.x, 0, z, 1); break;
       case 'speeder': if(o.dead) break; if(o.skid){ const a = o.skid.r; put('speeder', o.x + 2.2*Math.sin(a), 0, z - 2.2 + 2.2*Math.cos(a), 1, a, o.color); shadowBlob(o.x, z - 2.2, 3, 4.6); break; } if(!o.cut) headBeam(o.x, o.s, o.warn/2.1, false); if(o.warn > 0) break; put('speeder', o.x, 0, z, 1, 0, o.color); shadowBlob(o.x, z - 2.2, 2, 4.6); lights(o.x, z, .7, .76, false, o.cutT > 0); if(o.right !== undefined && Math.floor(time*10) % 2) glow.put(o.x, .7, z - 4.6, 2.4, 0, _c.setRGB(.9, .9, 1)); break;
+      case 'insere': {                                                // la lueur orange montre où il va se rabattre
+        const y = terrain(o.x, (S.pos % 960) - z), a = o.ph === 'rampe' || o.ph === 'sage' ? Math.atan2(rampeX(o.s - o.r.s) - rampeX(o.s - o.r.s + 6), 6) : clamp(-(o.vx || 0)/Math.max(o.spd, 12), -.5, .5);
+        put('speeder', o.x, y, z, 1, o.ph === 'sage' && o.x < 8.9 ? .05 : a, o.color); if(z > -150) shadowBlob(o.x, z - 2.2, 2, 4.6); lights(o.x, z, .7, .76 + y, false, o.brake);
+        if(o.vise >= 0 && (o.ph === 'rampe' || (o.ph === 'coupe' && o.reste > ENTREE.tient - .45)) && (S.mode === 'play' || S.mode === 'pause')){
+          const w = view.calm ? 1 : .68 + .32*Math.sin(time*16), q = w*(1.2 - .35*view.lights), X = LANE_X[o.vise]; for(let i = 0; i < 4; i++){ const k = q*(1.15 - i*.2)*(.75 + .25*Math.sin(time*16 - i*1.3)); streaksOnRoad.put(X, .05, -ZP - 12 - i*7, 5.2, 0, _c.setRGB(1.15*k, .13*k, 0), 0, 0, 1, 10); } beam.put(X, .055, -ZP - 6, 3.5, 0, _c.setRGB(1.1*q, .15*q, 0), 0, 0, 1, 34); }
+        break; }
       case 'caravan': put('caravan', o.x, 0, z, 1, Math.cos(S.t*1.4 + o.ph)*.05, o.color); shadowBlob(o.x, z - 4.6, 2.4, 9.4); lights(o.x, z, .9, .88, false, false); break;
       case 'convoi': put('convoi', o.x, 0, z); shadowBlob(o.x, z - 6.5, 5.6, 14); if(Math.floor(time*4) % 2) for(const s of [-1, 1]) glow.put(o.x + s*2.3, 1.3, z - .3, 2.6, 0, _c.setRGB(1, .55, .1)); break;
       case 'hole': put('hole', o.x, 0, z, 1.05, o.seed || 0); break;

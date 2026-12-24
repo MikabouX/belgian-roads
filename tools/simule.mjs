@@ -4,7 +4,7 @@ const S = G.S, N = +(process.argv[2] || 6), SKILL = +(process.argv[3] || 1); let
 G.on('mode', m => { if(m === 'leveldone' || m === 'bonusdone') end = m; }); G.on('dying', () => end = 'dying'); G.initState();
 function danger(l, P, v){                                              // distance avant le premier choc sur cette bande
   let best = 200; for(const o of S.objs){ if(!o.hit || o.ko || o.bonus) continue; if(Math.abs(LANE_X[l] - (o.type === 'boar' ? LANE_X[l] : o.type === 'caravan' ? LANE_X[o.lane] : o.x)) > (2 + o.w)/2 - .3) continue; const g = o.s - P - 3.2, rel = v - (o.spd || 0); if(o.s + o.l < P - .5) { if(o.type === 'speeder' && o.s > P - 25) return 0; continue; } if(g < 0) return 0; best = Math.min(best, g*(v/Math.max(3, rel))); }
-  if(S.objs.some(o => o.type === 'speeder' && o.lane === l && !o.ko && !o.skid && o.warn > 0)) best = Math.min(best, 10); if(S.amb && S.amb.lane === l && (S.amb.warn > 0 || S.amb.s < P + 4)) best = Math.min(best, 12); if(S.boss && Math.abs(LANE_X[l] - S.boss.tx) < 3.6 && (S.boss.st === 'warn' || S.boss.st === 'charge' || S.boss.off < 14)) best = Math.min(best, 3); return best;
+  if(S.objs.some(o => o.type === 'speeder' && o.lane === l && !o.ko && !o.skid && o.warn > 0)) best = Math.min(best, 10); if(S.objs.some(o => o.type === 'insere' && o.vise === l && !o.ko && o.ph !== 'file' && o.s > P)) best = Math.min(best, 14); if(S.amb && S.amb.lane === l && (S.amb.warn > 0 || S.amb.s < P + 4)) best = Math.min(best, 12); if(S.boss && Math.abs(LANE_X[l] - S.boss.tx) < 3.6 && (S.boss.st === 'warn' || S.boss.st === 'charge' || S.boss.off < 14)) best = Math.min(best, 3); return best;
 }
 let think = 0;
 function bot(dt){

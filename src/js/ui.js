@@ -6,7 +6,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.2.2';
+export const VERSION = '2.3.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -171,7 +171,7 @@ function mirror(dt){
 }
 
 // ---------- messages ----------
-let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'grease':2, 'ravito':3, 'canon':3, 'fin':3 };
+let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'insere':2, 'grease':2, 'ravito':3, 'canon':3, 'fin':3 };
 on('msg', (key, tone, p) => {
   const base = key.split('.')[0], pr = PRIO[base] || 1; let t; if(base === 'folk') t = L.folk[key.slice(5)].m; else { const a = L.msg[key]; if(!a) return; const q = { ...p }; if(q.item) q.item = L.items[q.item] ? L.items[q.item][0] : L.bonus[S.bonus.kind].item; if(q.city) q.city = cityName(q.city); if(q.n) q.n = num(q.n); t = fill(pick(a), q); }
   if(performance.now() < msgT && pr < msgPrio) return; msgT = performance.now() + 900; msgPrio = pr; const m = $('msgs'); while(m.children.length > 1) m.firstChild.remove(); if(m.firstChild) m.firstChild.classList.add('out'); const e = document.createElement('div'); e.className = 'm ' + tone; e.textContent = t; m.append(e); setTimeout(() => e.remove(), 1900);

@@ -21,7 +21,8 @@ export function projette(objs, duree, sauf, objet, allure){
   if(all.length*L > traj.length) traj = new Float32Array(all.length*L*2);
   vus = all.map((o, i) => {
     const suit = o.solid && !o.free && !o.jam && o.v0 > 0, change = o === objet, v0 = change ? allure : o.v0 || o.spd || 0, q = suit ? devant[o.lane] : -1, b = i*L; let s = o.s, u = change ? (o.free ? allure : Math.min(o.spd, allure)) : o.spd || 0;
-    if(!suit) for(let k = 0; k <= n; k++) traj[b + k] = s + u*PAS*k;
+    if(o.type === 'insere') for(let k = 0; k <= n; k++){ traj[b + k] = s; if(k*PAS > (o.reste || 0)) u = Math.min(o.vmax, u + 14*PAS); s += u*PAS; }   // il freine, puis il file
+    else if(!suit) for(let k = 0; k <= n; k++) traj[b + k] = s + u*PAS*k;
     else for(let k = 0; k <= n; k++){
       traj[b + k] = s;
       { const qs = q >= 0 ? traj[q*L + k] : 0, qv = q >= 0 && k < n ? (traj[q*L + k + 1] - qs)/PAS : 0; u = q >= 0 && qs - s - o.l < 13 && qv < v0 ? Math.max(qv, u - 26*PAS) : Math.min(v0, u + 8*PAS); }
@@ -36,7 +37,7 @@ export const quand = [];
 export function murs(pos, t0, v, opt = {}){
   const n = Math.min(N, Math.ceil((opt.duree || 20)/PAS)); occ.fill(0); la.fill(HORS);
   vus.forEach((o, i) => {
-    if(!o.hit) return; const b = i*L, roule = o.solid && o.lane >= 0 && !o.free;
+    if(!o.hit) return; const b = i*L, roule = o.solid && o.lane >= 0 && (!o.free || o.type === 'insere');
     for(let k = Math.max(0, Math.floor((traj[b] - pos - ZP - 2.7 - MARGE)/v/PAS)); k <= n; k++){          // inutile de regarder avant de pouvoir l'atteindre
       const s = traj[b + k], P = pos + ZP + v*k*PAS; if(s > P + 2.7 + MARGE) continue; if(s + o.l < P + .5 - MARGE) break;
       const x = o.type === 'caravan' ? LANE_X[o.lane] + Math.sin((t0 + k*PAS)*1.4 + o.ph)*1.9 : o.type === 'boar' ? o.x + o.dir*7*Math.max(0, k*PAS - Math.max(0, (o.s - pos - 95)/v)) : roule ? LANE_X[o.lane] : o.x;

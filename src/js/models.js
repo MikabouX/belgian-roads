@@ -288,6 +288,11 @@ O.grease = B => {        // flaque de graisse de friture : 5 m de long, une band
 O.chou = B => { B.blob(.47, 0, .48, -.5, '#86cc52', MATTE, { d:2 }); for(let i = 0; i < 7; i++) B.torus(.485, .022, 0, .48, -.5, '#5a9c34', MATTE, { ry:i*.449, seg:4, seg2:18 }); for(let i = 0; i < 6; i++){ const a = i*1.05; B.geo(new THREE.SphereGeometry(.4, 8, 5, 0, 2, 0, 1.6), i % 2 ? '#8fd05a' : '#5a9c34', MATTE, Math.cos(a)*.17, .42, -.5 + Math.sin(a)*.17, { ry:-a, rz:.5 }); } };
 O.baril = B => { B.cyl(.42, .42, 1.0, 0, 0, -.5, '#ff6a1a', PAINT, { seg:14 }); for(const y of [.2, .58]) B.geo(new THREE.CylinderGeometry(.43, .43, .2, 14, 1, true), '#ffffff', GLOW, 0, y + .1, -.5); };
 O.bcone = B => CONE(B, 0, -.5, 1.9);
+O.entsign = B => {       // danger : une route rejoint par la droite
+  B.box(.09, 1.9, .09, 0, 0, 0, '#c9ced6', METAL); B.geo(tri(.95), '#e03a26', MATTE, 0, 2.4, .02); B.geo(tri(.72), '#f7f7f2', GLOW, 0, 2.37, .035);
+  B.box(.13, .78, .02, -.06, 2.02, .05, DK, MATTE); const f = new THREE.Shape(); f.moveTo(0, .2); f.lineTo(-.17, -.05); f.lineTo(.17, -.05); f.closePath(); B.geo(new THREE.ShapeGeometry(f), DK, MATTE, -.06, 2.78, .06); B.box(.1, .42, .02, .1, 2.03, .05, DK, MATTE, { rz:.62 });
+};
+O.chevron = B => { B.rbox(1.5, .95, .1, 0, .45, 0, '#1d2027', MATTE, .04); for(const s of [-1, 1]) B.box(.09, .5, .09, s*.55, 0, 0, '#9aa3ae', METAL); for(let i = 0; i < 2; i++) for(const s of [-1, 1]) B.box(.15, .5, .02, .3 - i*.6, .92 + s*.17 - .25, .06, '#ffd02e', GLOW, { rz:-s*.75 }); };   // il pointe vers la gauche, la chaussée
 O.cam = B => { B.rbox(.55, 1.9, .5, 0, 0, -.2, '#8d949e', PAINT, .06); B.rbox(.36, .3, .06, 0, 1.4, .06, '#11141a', GLASS, .03); B.rbox(.2, .2, .06, 0, 1.05, .06, '#ff2a20', GLOW, .03); B.box(.56, .16, .52, 0, .4, -.2, '#ffd02e', MATTE); };
 O.jamsign = B => { B.box(.09, 1.7, .09, 0, 0, 0, '#c9ced6', METAL); B.geo(tri(.95), '#e03a26', MATTE, 0, 2.2, .02); B.geo(tri(.72), '#ffd42a', GLOW, 0, 2.17, .04); for(let i = 0; i < 3; i++) B.rbox(.3, .16, .03, (i - 1)*.2, 1.92 + (i % 2)*.2, .06, DK, MATTE, .01); };
 O.hen = B => {           // la poule qui n'était pas contente

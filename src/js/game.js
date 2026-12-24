@@ -1,6 +1,6 @@
 // Belgian Roads – règles du jeu. Aucun affichage ni son ici : le jeu envoie des événements (emit)
 // que l'image (render.js), le son (audio.js) et l'interface (ui.js) écoutent.
-import { ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, HOG, FINAL } from './data.js';
+import { ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, HOG, FINAL, ENTREE, rampeX } from './data.js';
 import { projette, murs, quand, moment, gene, PAS } from './issue.js';
 
 // ---------- événements ----------
@@ -35,7 +35,7 @@ export function initState(){
     nextSpawn:0, objs:[], deco:[], bridges:[], opp:[], amb:null, bau:0, shake:0, flash:0, stop:0, drag:0, continued:false,
     t:0, sirenT:0, gear:1, cornets:0, roadstars:0, fly:0, decoNext:0, oppNext:0, bridgeNext:200, vibT:2, camBeep:0,
     mult:1, multP:0, laneEnd:[0,0,0,0], smoothFrom:1e9, bonus:null, star:0, slow:0, slowOn:false, ts:1, mayo:0, grease:0, lock:0, fog:0, fogT:0, fogNext:0,
-    radioNext:0, newsT:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, ravito:null, shots:[], tir:0, recul:0, fin:null,
+    radioNext:0, newsT:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, entreeNext:0, ravito:null, shots:[], tir:0, recul:0, fin:null,
     theme:'bxl', sky:'aube', tunnel:0, legN:0, perk:null });
   S.player = { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 };
 }
@@ -72,7 +72,7 @@ export function startLevel(o){
   if(lv.id === 'bxl') S.marks.push({ at:lv.len*.47, kind:'tunnel', len:170 });
   S.marks.sort((a, b) => a.at - b.at);
   S.sched = lv.sched.map(x => ({ at:x[0]*lv.len, kind:x[1] }));
-  S.bridgeNext = S.pos + 260; S.radioNext = 13; S.fogNext = rand(10, 25);
+  S.bridgeNext = S.pos + 260; S.entreeNext = S.pos + rand(150, 450); S.radioNext = 13; S.fogNext = rand(10, 25);
   S.newsT = S.tour === 0 && S.level > 0 ? 3.4 : 0;
   if(o.tutorial){ S.tut = { step:0, t:0 }; S.nextSpawn = 1e9; }
   else preSpawn(d === 0 ? 150 : 110);
@@ -89,7 +89,7 @@ export function startEndless(o){
   S.base = S.speed = 28.5;
   resetRun(); setTheme('bxl'); fillWorld();
   S.marks = [{ at:S.leg - 130, kind:'tunnel', len:180, leg:true }];
-  S.bridgeNext = S.pos + 200; S.radioNext = 10; S.fogNext = rand(10, 25); S.newsT = 0;
+  S.bridgeNext = S.pos + 200; S.entreeNext = S.pos + rand(300, 600); S.radioNext = 10; S.fogNext = rand(10, 25); S.newsT = 0;
   preSpawn(110); setMode('play'); emit('start', 'endless');
 }
 const LEG_THEMES = ['bxl','mons','val','liege','ard','anv'];
@@ -130,20 +130,62 @@ function addDeco(){
   else if(kind === 'house' || kind === 'tower' || kind === 'frit') x = left ? -32 - rand(0, 26) : 17 + rand(0, 26);
   if(kind === 'turbine' || kind === 'pylon' || kind === 'windmill') x += left ? -16 : 16;
   if(kind === 'frit' && left) return;
+  if(surBretelle(x, s, kind === 'tree' || kind === 'bush' || kind === 'poplar' || kind === 'fir' || kind === 'cow' || kind === 'hay' ? 3 : 9)) return;
   const o = { kind, x, s, sc:rand(.8, 1.25), seed:Math.random()*100, v:Math.random() };
   if(kind === 'tower') o.h = rand(15, 32);
   S.deco.push(o);
   if(kind === 'poplar' && Math.random() < .6)                        // rangées de peupliers
-    for(let i = 1; i < 5; i++) S.deco.push({ kind, x, s:s + i*5.5, sc:o.sc*rand(.92, 1.06), seed:o.seed + i, v:o.v });
+    for(let i = 1; i < 5; i++) if(!surBretelle(x, s + i*5.5, 3)) S.deco.push({ kind, x, s:s + i*5.5, sc:o.sc*rand(.92, 1.06), seed:o.seed + i, v:o.v });
 }
 function addOpp(s){ S.opp.push({ lane:Math.floor(Math.random()*3), s, spd:-S.speed*rand(.75, 1), color:pick(CAR_COLORS), van:Math.random() < .2 }); }
 function inTunnel(s, m = 0){ return S.bridges.some(b => b.kind === 'tunnel' && s > b.s - m && s < b.s + b.len + m); }
 function addBridge(){
   const s = S.pos + ZFAR + 20;
-  if(S.bridges.some(b => Math.abs(b.s + (b.len || 0)/2 - s) < 45 + (b.len || 0)/2)) return;      // pas deux ouvrages collés
+  if(S.bridges.some(b => b.kind === 'entree' ? s > b.s - 75 && s < b.s + b.len + 25 : Math.abs(b.s + (b.len || 0)/2 - s) < 45 + (b.len || 0)/2)) return;      // pas deux ouvrages collés
   if(!S.bonus && Math.random() < .27){ S.bridges.push({ kind:'vms', s, n:Math.random() }); return; }
   const folk = !S.bonus && Math.random() < .72 ? pick(S.lv.folk) : null;
   S.bridges.push({ kind:'bridge', s, folk, fx:rand(-3, 3) - (folk === 'dragon' ? 3.2 : 1.6)*ZFAR/(S.speed*1.05), tag:Math.random() < .3 });
+}
+
+// ---------- entrées d'autoroute ----------
+const surBretelle = (x, s, m = 1.5) => x > 7 && S.bridges.some(b => b.kind === 'entree' && s > b.s - ENTREE.avant && s < b.s + b.len && Math.abs(x - rampeX(s - b.s)) < ENTREE.demi + m);
+// La bretelle est décidée avant de remplir cette partie de la route (voir rangee) : loin de tout ouvrage, et sans autre obstacle à l'endroit où ça se joue.
+function addEntree(){
+  const s = S.pos + ARR + 75, a = s - 70, b = s + ENTREE.len + 30, fin = S.endless ? 1e9 : S.lv.len*(S.lv.boss ? FINAL.at : 1) - 60;
+  if(S.dist + b - S.pos > fin) return 1e9;
+  if(S.marks.some(m => { const q = S.pos + m.at - S.dist; return q + (m.len || 0) > a && q < b; }) || S.bridges.some(q => q.s + (q.len || 0) > a && q.s < b)) return 30;
+  S.bridges.push({ kind:'entree', s, len:ENTREE.len }); return rand(650, 1000) - S.d*30;
+}
+// Sera-t-il gêné en coupant ? Il lui faut la place dans la bande visée et dans celles qu'il traverse, au moment (t) où il s'insère.
+function voieLibre(l, t, v){
+  const P = PPOS() + v*t; return !S.objs.some(q => q.solid && !q.ko && q.type !== 'insere' && q.lane >= l && q.lane <= 3 && (z => z + q.l > ENTREE.devant - 7 && z < ENTREE.devant + (q.lane === l ? 28 : 9))(q.s + (q.spd || 0)*t - P));
+}
+function updateInsere(o, dt, v){
+  const P = PPOS(), p = S.player;
+  if(o.ph === 'rampe'){                                               // il règle son allure pour arriver pile devant toi
+    const t = Math.max(o.but - ENTREE.devant - P, .1)/Math.max(v, 8);
+    o.spd = clamp((o.but - o.s)/Math.max(t, .05), v*.5, v*1.7); o.s += o.spd*dt; o.x = rampeX(o.s - o.r.s);
+    if(o.vise === undefined && t < ENTREE.vise){                      // il vise ta bande, sinon la droite ; jamais si ça t'enferme
+      const sur = l => voieLibre(l, t, v) && !bouche({ duree:6, bande:p.lane, ferme:[l, l === p.lane ? 2.3 : 1.2, 5] });
+      const l = (S.amb && S.amb.s < P + 45) || S.boss || S.objs.some(q => q.type === 'speeder' && !q.ko && !q.dead && q.s < P + 45) ? undefined : [p.lane, 2, 1].find(sur);
+      if(l === undefined){ o.ph = 'sage'; o.vise = -1; msg('insere.sage', 'good'); } else { o.vise = l; msg('insere', 'warn'); sfx('horn2'); }
+    }
+    if(o.ph === 'rampe' && o.s >= o.but){ o.ph = 'coupe'; o.lane = o.vise; o.hit = o.solid = true; o.reste = ENTREE.tient; o.vmax = S.speed*1.45; o.vf = v*ENTREE.frein; sfx('whoosh'); }
+  } else if(o.ph === 'sage'){ o.spd = Math.max(v*.22, o.spd - 34*dt); o.brake = true; o.s += o.spd*dt; o.x = Math.max(8.7, rampeX(o.s - o.r.s)); }
+  else {
+    const x0 = o.x; o.x += (LANE_X[o.lane] - o.x)*Math.min(1, dt*6.5); o.vx = (o.x - x0)/Math.max(dt, .001);
+    if(o.ph === 'coupe'){
+      o.reste -= dt; o.brake = o.reste < ENTREE.tient - .2; if(o.brake){ if(!o.cri){ o.cri = true; sfx('skid'); } o.spd = Math.max(o.vf, o.spd - 42*dt); }
+      if(o.reste <= 0){ o.ph = 'file'; o.brake = false; }
+    } else {                                                          // il file, en zigzag s'il le faut
+      const q = S.objs.filter(q => q !== o && q.solid && !q.ko && q.lane === o.lane && q.s > o.s && q.s < o.s + 22 && (q.spd || 0) < o.spd).sort((a, b) => a.s - b.s)[0];
+      if(q){ const n = [o.lane - 1, o.lane + 1].find(l => l >= 0 && l < 3 && !S.objs.some(k => k !== o && k.solid && k.lane === l && k.s + k.l > o.s - 8 && k.s < o.s + 30) && (Math.abs(l - p.lane) > 0 || o.s > P + 16)); if(n !== undefined) o.lane = n; else o.spd = Math.max(q.spd || 0, o.spd - 40*dt); }
+      else o.spd = Math.min(o.vmax, o.spd + 14*dt);
+    }
+    if(o.s < P - 2) o.spd = Math.min(o.spd, v*.6);                     // doublé, il boude derrière
+    if(!o.note && (o.ph === 'file' || o.s + o.l < P)){ o.note = true; gain(120, 'good'); addMult(1); msg('insere.ok', 'good'); }
+    o.s += o.spd*dt; if(o.s - S.pos > ZFAR) o.dead = true;
+  }
 }
 
 // ---------- apparition des obstacles ----------
@@ -173,7 +215,7 @@ function degager(){
     const n = voir(), murets = ou.filter(t => t > 1.2); if(!n || !murets.length) return;
     let best = null; const essaie = (o, q, prix) => { const r = q === null ? voir(o) : voir(null, o, q), note = -r*20 - prix; if(r < n && (!best || note > best.note)) best = { o, q, note }; };
     for(const o of S.objs){
-      if(!gene(o)) continue; const m = moment(o, P, v), z = o.s - S.pos; if(!m || z < 40 || !murets.some(t => m[1]*PAS >= t - 1 && m[0]*PAS <= t + 1.5)) continue;
+      if(!gene(o) || o.type === 'insere') continue; const m = moment(o, P, v), z = o.s - S.pos; if(!m || z < 40 || !murets.some(t => m[1]*PAS >= t - 1 && m[0]*PAS <= t + 1.5)) continue;
       if(o.spd > 0 && !o.jam && !o.drop){ if(o.type !== 'convoi') for(const k of [1.15, 1.35, .85, 1.6]) essaie(o, Math.min(o.spd*k, v*.8), Math.abs(k - 1)*4); if(z > ZFAR) essaie(o, null, 0); }
       else if(z > ZFAR || (o.type === 'boar' && !o.moving)) essaie(o, null, 0);
       else if(z > 70 && (o.type === 'chou' || o.type === 'hole' || o.type === 'ice')) essaie(o, null, 6);
@@ -192,6 +234,7 @@ function rangee(arr){
   let gap = (rand(27, 38) - Math.min(4, d*.6) + (d === 0 ? 9 : 0)) * phase;   // la vitesse monte déjà : les rangées ne se resserrent presque plus
   if(S.dist + arr > lv.len - 45) return gap;
   const at = spd => P + arr*(1 - spd/b);
+  if(S.bridges.some(q => q.kind === 'entree' && meet > q.s + ENTREE.ou + ENTREE.vide[0] && meet < q.s + ENTREE.ou + ENTREE.vide[1])){ cubLine(pick([0, 1, 2]), meet, 3); return 16; }   // place au chauffard
   const free = l => meet > S.laneEnd[l] + 20;
   const take = (l, len = 5) => { S.laneEnd[l] = meet + len; };
   const open = shuffle([0,1,2].filter(free));
@@ -248,11 +291,11 @@ function rangee(arr){
       const rows = 3 + Math.min(3, Math.floor(d/2)), spd = b*.14;
       for(let i = 0; i < rows; i++) [0,1,2].forEach(l => addCar(l, at(spd) + i*6.2 + rand(0, 1), spd, true));
       [0,1,2].forEach(l => take(l, rows*6.2));
-      if(U('cam') && Math.random() < .55) push({ type:'police', lane:-1, x:9.6, s:meet + rows*3.5, w:2, l:3.4, spd:0 });
-      push({ type:'jamsign', lane:-1, x:8.8, s:meet - 45, w:1, l:.2, spd:0 });
+      if(U('cam') && Math.random() < .55 && !surBretelle(9.6, meet + rows*3.5)) push({ type:'police', lane:-1, x:9.6, s:meet + rows*3.5, w:2, l:3.4, spd:0 });
+      if(!surBretelle(8.8, meet - 45)) push({ type:'jamsign', lane:-1, x:8.8, s:meet - 45, w:1, l:.2, spd:0 });
       if(S.laneEnd[3] < meet) cubLine(3, meet, 6);                     // la BAU, tentante…
       gap += rows*6.2 + 14; break; }
-    case 'cam': if(!S.objs.some(o => o.type === 'cam')) push({ type:'cam', lane:-1, x:8.6, s:meet, w:1, l:.5, spd:0 }); gap *= .8; break;
+    case 'cam': if(!S.objs.some(o => o.type === 'cam') && !surBretelle(8.6, meet)) push({ type:'cam', lane:-1, x:8.6, s:meet, w:1, l:.5, spd:0 }); gap *= .8; break;
     case 'amb': { const l = S.player.lane === 3 ? 2 : S.player.lane; S.amb = { lane:l, x:LANE_X[l], s:0, w:2.2, l:6, warn:2.0, passed:false }; gap *= .8; break; }
   }
   // files de cuberdons (la monnaie du jeu) sur une bande restée libre
@@ -262,7 +305,8 @@ function rangee(arr){
   }
   return gap;
 }
-const hog = () => S.objs.some(o => o.type === 'speeder' && !o.ko && !o.dead);
+const hog = () => S.objs.some(o => !o.ko && !o.dead && (o.type === 'speeder' || (o.type === 'insere' && (o.ph === 'rampe' || o.ph === 'coupe'))))   // un seul chauffard à la fois, et personne juste avant une bretelle
+  || S.bridges.some(b => b.kind === 'entree' && !b.fait && b.s + ENTREE.ou - PPOS() < vel()*8);
 function laneClear(l, ahead, me){ const P = PPOS(); return !S.objs.some(q => q !== me && q.solid && q.lane === l && q.s < P + ahead && q.s + q.l > P - 16); }
 function cubLine(l, s, n, ls){
   let zig = ls && Math.random() < .3 ? clamp(l + pick([-1, 1]), 0, 2) : l;
@@ -314,7 +358,7 @@ function knock(o, soft){                                              // l'obsta
   const dir = o.x > S.player.x + .3 ? 1 : o.x < S.player.x - .3 ? -1 : pick([-1, 1]);
   o.ko = { vx:dir*rand(5, 10), vy:soft ? 3 : rand(5, 9), y:0, r:0, vr:dir*rand(3, 8), t:0 }; o.hit = false; o.solid = false;
 }
-const KNOCKABLE = { car:1, pepe:1, panne:1, chou:1, bcone:1, baril:1, velo:0, speeder:1 };
+const KNOCKABLE = { car:1, pepe:1, panne:1, chou:1, bcone:1, baril:1, velo:0, speeder:1, insere:1 };
 function crash(type, o){
   const p = S.player;
   if(p.inv > 0 || S.fly > 0 || S.star > 0) return;
@@ -601,8 +645,13 @@ export function update(dt){
   if(S.pos >= S.nextSpawn) S.nextSpawn = S.pos + spawnRow(ARR);
   if(!bo && !fight && !S.tut && (S.veille -= dt) <= 0){ S.veille = .25; degager(); }
   if(S.pos >= S.bridgeNext && S.dist < len - ZFAR - 60 && !fight){ addBridge(); S.bridgeNext = S.pos + rand(170, 300); }
+  if(S.pos >= S.entreeNext && !bo && !fight && !S.tut && unlocked('entree')) S.entreeNext = S.pos + addEntree();
   S.tunnel = 0;
   for(const br of S.bridges){
+    if(br.kind === 'entree' && !br.fait && !fight && br.s + ENTREE.ou - ENTREE.devant - P <= v*ENTREE.duree){   // le voilà en haut de la bretelle
+      br.fait = true; const but = br.s + ENTREE.ou, s = Math.max(br.s - ENTREE.avant + 4, but - v*.95*ENTREE.duree);
+      if(but > P + ENTREE.devant) S.objs.push({ type:'insere', ph:'rampe', r:br, but, lane:-1, x:rampeX(s - br.s), s, w:2, l:4.2, spd:v, hit:false, solid:false, free:true, color:pick(['#d9423f', '#f2f2ee', '#eeb43a', '#16181d']) });
+    }
     if(br.folk && !br.announced && br.s - S.pos < 80){ br.announced = true; msg('folk.' + br.folk, 'folk'); emit('folk', br.folk); }
     if(br.cp && !br.done && br.s <= P){ br.done = true; checkpoint(br); }
     if(br.kind === 'tunnel'){
@@ -658,6 +707,7 @@ export function update(dt){
         }
         if(o.s < P && S.objs.some(q => q.type === 'grease' && q.lane === o.lane && o.s + o.l > q.s && o.s < q.s + q.l)) skidOff(o);
         break;
+      case 'insere': updateInsere(o, dt, v); break;
       case 'caravan': o.s += o.spd*dt; o.x = LANE_X[o.lane] + Math.sin(S.t*1.4 + o.ph)*1.9; break;
       case 'convoi': o.s += o.spd*dt; break;
       case 'ghost': o.s = o.parent.s; break;

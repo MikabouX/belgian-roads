@@ -55,8 +55,12 @@ export const BONUS = {
   nl:  { item:'stroopwafel', theme:'bnl',  len:1150, speed:27, route:'A16' },
 };
 // à partir de quelle étape (0 = Bruxelles) chaque nouveauté apparaît ; tout est débloqué au tour 2 et sur le Ring sans fin
-export const UNLOCK = { cam:1, pepe:1, tracteur:1, praline:1, speeder:2, speculoos:2, pistolet:2, caravan:3, choux:3, mayo:3, boar:4, ice:4, fog:4, convoi:5 };
+export const UNLOCK = { cam:1, entree:1, pepe:1, tracteur:1, praline:1, speeder:2, speculoos:2, pistolet:2, caravan:3, choux:3, mayo:3, boar:4, ice:4, fog:4, convoi:5 };
 
+// Entrées d'autoroute : la bretelle arrive de la droite en courbe et rejoint la bande d'urgence au bout de « len » mètres (u = mètres depuis son début).
+// Le chauffard s'insère à u = « ou », « devant » mètres devant la voiture, freine à « frein » fois l'allure pendant « tient » s, puis file. « vise » : délai (s) où la bande visée s'éclaire. « vide » : zone sans autre obstacle autour de l'insertion.
+export const ENTREE = { len:120, large:15, demi:1.9, avant:60, ou:92, devant:17, duree:3, vise:1.4, frein:.62, tient:1.9, vide:[-30, 55], rail:[50, 104] };
+export const rampeX = u => LANE_X[3] + ENTREE.large*Math.max(0, 1 - u/ENTREE.len)**2;
 export const CAR_COLORS = ['#d9423f','#f2f2ee','#2f74c4','#2c3038','#9aa3b0','#eeb43a','#3f9a5d','#7d3f86','#dd6a34','#1f8f95'];
 export const PAINTS = ['#4fb0f0','#e8413a','#ffd02e','#3fae5f','#f07ab2','#f4f1e8','#2b3040','#8d5bd6'];
 
