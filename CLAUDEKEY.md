@@ -1,12 +1,12 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 23/12/2026 (v2.2.1). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 24/12/2026 (v2.2.2). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, un boss (le Chantier Éternel, à 80 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 20 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
 
 ## Où
-- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (v2.2.1 en ligne depuis le 23/12/2026, dossier `www/`). Ancienne v1.2 : `/v1/`.
+- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (v2.2.2 en ligne depuis le 24/12/2026, dossier `www/`). Ancienne v1.2 : `/v1/`.
 - Page d'essai privée (artefact claude.ai) : https://claude.ai/artifact/7GAwoa9UYS2u6ifLFuBNTL
 - Mac mini : code dans `~/Claude/GitHub/belgian-roads`, compilation par « Menu Claude.command » (script `~/Claude/Outils/compiler-belgian.sh`).
 
@@ -29,11 +29,15 @@ Chauffard (v2.1) : il choisit sa bande dès son arrivée (`warn` 2,1 s) ; `headB
 
 Boss (v2.2, réglages `FINAL` dans data.js) : à 84 % de l'étape d'Anvers, `startRavito()` (8,5 s, route vide, tout est aspiré : vies, frites, fusées, cuberdons), puis `startBoss()`. Le canon à babeluttes tire tout seul droit devant (`S.shots`), 10 touches (tempête de frites = 2). À la 10e, `startFinale()` : mode `finale`, script `SCENE` dans game.js, dessin `drawFinale()` et caméra `finCam()` dans render.js. L'étape se termine là, sous le panneau de la frontière. Un toucher passe la scène après 3,6 s. `AP` (render.js) donne par véhicule la place du canon, du coude et de la portière : à compléter pour tout nouveau véhicule.
 
+Toujours une issue (v2.2.2, `src/js/issue.js`, module pur) : `projette()` calcule où sera chaque véhicule dans les 20 s, `murs()` compte les moments sans aucun chemin pour un humain (0,3 s pour changer de bande, 0,4 s pour regarder). `spawnRow()` ne garde une rangée que si elle n'ajoute aucun mur aux trois vitesses ; une voiture ne se rabat pas et un chou ne tombe pas si ça ferme la route ; `degager()` (4 fois par seconde) change un peu l'allure d'un véhicule si un mur se forme quand même. Tout nouvel obstacle doit avoir `hit`, `s`, `l`, `w`, `x`, `spd` justes pour être vu par ce calcul.
+
 Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.pos), le joueur est à z = -10 (`ZP`).
 
 ## Fabriquer et tester
 - `npm install` puis `npm run build` (esbuild) → `www/`. three est bloqué en 0.186.
 - `node tools/simule.mjs 8 1` : un pilote joue toutes les étapes sans affichage (2e nombre = adresse, 0,35 = joueur moyen).
+- `node tools/impasses.mjs 10` : compte les impasses de chaque étape aux trois vitesses (v2.2.1 : 2,4 par partie ; v2.2.2 : 0,17). À lancer après tout changement d'obstacles.
+- `node tools/humain.mjs 80 6 1 .18` : joueur aux réflexes humains (étape, tour, retard). **À regarder avant de publier un réglage** : le pilote de `simule.mjs` réussit tout et cache la difficulté. Repères v2.2.2, tour 1, sur 80 : 76, 54, 67, 55, 40, 40.
 - Dans la page : `#dev` expose `window.__br` ; `#dev-stop` ne démarre pas la boucle (vignettes).
 - `python3 tools/icones.py` (vignettes), `tools/icones-appli.py` (icônes, à partir de `boutique/icone-source.png`, image de Michaël recadrée sans l'Atomium), `tools/captures.py` (images du Store ; il faut `/tmp/overpass.ttf`, la police en graisse 850), `tools/musique.py` (musiques, depuis les partitions du Prisme).
 

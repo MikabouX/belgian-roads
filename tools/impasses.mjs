@@ -1,0 +1,18 @@
+// Impasses : note quelles bandes sont vraiment bouchées à hauteur de la voiture, puis cherche s'il existe un chemin (chauffards et ambulances à part : ils dépendent de la bande du joueur).
+// Usage : node tools/impasses.mjs [parties par cas] [étape 1-6, 0 = toutes] ; sort en erreur s'il y en a plus d'une pour 4 parties (v2.2.1 : 2,4 par partie).
+import * as G from '../src/js/game.js'; import { LANE_X, ZP } from '../src/js/data.js';
+const S = G.S, N = +(process.argv[2] || 12), SEUL = +(process.argv[3] || 0), DT = 1/30, MOVE = Math.round(.26/DT), BAU = Math.round(3.4/DT); let end = null; G.on('mode', m => { if(m === 'leveldone' || m === 'finale') end = m; }); G.initState();
+function murs(rec, repos){                                              // repos : temps qu'il faut au joueur entre deux gestes
+  const n = rec.length, D = Math.round(repos/DT), R = Array.from({ length:n + MOVE + D + 2 }, () => null), morts = []; const pose = (t, l, v) => { if(t >= n) return; const q = R[t] = R[t] || [1e9, 1e9, 1e9, 1e9]; if(v < q[l]) q[l] = v; };
+  const libre = (l, a, b) => { for(let k = a; k <= b && k < n; k++) if(rec[k][l]) return false; return true; }, depart = t => { for(let l = 0; l < 4; l++) if(!rec[t][l]) pose(t, l, 0); }; depart(0);
+  for(let t = 0; t < n - 1; t++){ const c = R[t]; if(c) for(let l = 0; l < 4; l++){ if(c[l] === 1e9) continue; if(!rec[t+1][l] && !(l === 3 && c[l] >= BAU)) pose(t + 1, l, l === 3 ? c[l] + 1 : 0); for(const m of [l - 1, l + 1]) if(m >= 0 && m < 4 && libre(l, t, t + MOVE - 2) && libre(m, t + 1, t + MOVE + D)) pose(t + MOVE + D, m, m === 3 ? D : 0); }
+    let vivant = false; for(let k = t + 1; k <= t + MOVE + D && k < n; k++) if(R[k]){ vivant = true; break; } if(!vivant){ let k = t + 1; while(k < n && rec[k].every(Boolean)) k++; if(k < n){ morts.push(t); depart(k); } } R[t] = null; }
+  return morts; }
+const ex = [], table = []; let total = 0, parties = 0;
+for(const tour of [0, 1]) for(let i = 0; i < 6; i++) for(const gear of [0, 1, 2]){ if(SEUL && i !== SEUL - 1) continue; const r = { etape:`${i + 1} tour ${tour + 1}`, vitesse:gear + 1, parfait:0, bon:0, normal:0, obstacles:0 }; let vus = 0, som = 0;
+  for(let k = 0; k < N; k++){ end = null; G.startLevel({ level:i, tour }); const rec = [], info = []; let t = 0;
+    while(!end && t < 260 && !S.ravito && !S.boss){ Object.assign(S, { lives:3, slowOn:false, slow:0, fly:0, star:0, mayo:0, gear }); S.player.inv = 2; if(Math.random() < .02) G.move(Math.random() < .5 ? -1 : 1); G.frame(DT/2); G.frame(DT/2); t += DT; const P = S.pos + ZP, b = [0, 0, 0, 0], q = ['', '', '', ''];
+      for(const o of S.objs){ if(!o.hit || o.ko || o.bonus || o.type === 'speeder') continue; if(o.s + o.l > P && o.s < P + 60) som++; if(!(o.s < P + 2.7 && o.s + o.l > P + .5)) continue; for(let l = 0; l < 4; l++) if(Math.abs(LANE_X[l] - o.x) < (2 + o.w)/2 - .4){ b[l] = 1; q[l] += o.type + (o.jam ? '*' : ''); } } vus++; rec.push(b); info.push(q.map(x => x || '-').join(' ')); }
+    for(const [nom, repos] of [['parfait', 0], ['bon', .2], ['normal', .4]]){ const m = murs(rec, repos); r[nom] += m.length/N; if(nom === 'normal'){ total += m.length; m.forEach(z => ex.push(`${r.etape} v${gear + 1} : ` + info.slice(Math.max(0, z - 12), z + 8).filter((x, j, a) => !j || x !== a[j - 1]).join('  >  '))); } } parties++; }
+  r.obstacles = +(som/vus).toFixed(1); for(const k of ['parfait', 'bon', 'normal']) r[k] = +r[k].toFixed(2); table.push(r); }
+console.table(table); console.log('impasses (joueur normal) :', total, 'en', parties, 'parties'); if(process.argv[4]) ex.slice(0, +process.argv[4]).forEach(e => console.log('  ', e.slice(0, 300))); process.exit(total > parties/4 ? 1 : 0);

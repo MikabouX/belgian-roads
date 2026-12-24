@@ -1,6 +1,7 @@
 // Belgian Roads – règles du jeu. Aucun affichage ni son ici : le jeu envoie des événements (emit)
 // que l'image (render.js), le son (audio.js) et l'interface (ui.js) écoutent.
 import { ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, HOG, FINAL } from './data.js';
+import { projette, murs, quand, moment, gene, PAS } from './issue.js';
 
 // ---------- événements ----------
 const handlers = {};
@@ -34,7 +35,7 @@ export function initState(){
     nextSpawn:0, objs:[], deco:[], bridges:[], opp:[], amb:null, bau:0, shake:0, flash:0, stop:0, drag:0, continued:false,
     t:0, sirenT:0, gear:1, cornets:0, roadstars:0, fly:0, decoNext:0, oppNext:0, bridgeNext:200, vibT:2, camBeep:0,
     mult:1, multP:0, laneEnd:[0,0,0,0], smoothFrom:1e9, bonus:null, star:0, slow:0, slowOn:false, ts:1, mayo:0, grease:0, lock:0, fog:0, fogT:0, fogNext:0,
-    radioNext:0, newsT:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, ravito:null, shots:[], tir:0, recul:0, fin:null,
+    radioNext:0, newsT:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, ravito:null, shots:[], tir:0, recul:0, fin:null,
     theme:'bxl', sky:'aube', tunnel:0, legN:0, perk:null });
   S.player = { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 };
 }
@@ -147,14 +148,48 @@ function addBridge(){
 
 // ---------- apparition des obstacles ----------
 // Chaque rangée est placée pour croiser le joueur au même endroit (« meet »), quelle que soit sa vitesse propre.
+// Une rangée n'est gardée que si la route reste franchissable aux trois vitesses ; sinon on en tire une autre, et en dernier recours elle reste vide.
+const compte = (g, opt) => murs(S.pos, S.t, S.speed*GEAR_SPEED[g], opt);                    // d'après la dernière projection
+const HORIZON = 20;                                                   // secondes : le temps d'atteindre, en vitesse 1, ce qui vient d'être placé
+const bouche = opt => { projette(S.objs, opt ? opt.duree : HORIZON); return compte(S.gear, opt); };
 function spawnRow(arr){
   if(S.bonus) return spawnBonusRow(arr);
+  projette(S.objs, HORIZON); const avant = [0, 1, 2].map(g => compte(g));
+  for(let essai = 0; ; essai++){
+    const n = S.objs.length, le = [...S.laneEnd], gap = rangee(arr), neufs = S.objs.slice(n);
+    if(!neufs.some(gene)) return gap; projette(S.objs, HORIZON); if(avant.every((n, g) => compte(g) <= n)) return gap;
+    S.objs.length = n; if(essai < 5){ S.laneEnd = le; continue; }
+    S.objs.push(...neufs.filter(o => o.bonus)); S.laneEnd = le; return gap;
+  }
+}
+// Un chauffard ou une ambulance ne débarque que si on peut leur laisser la bande.
+const place = l => !bouche({ duree:5, bande:S.player.lane, ferme:l === S.player.lane ? [l, 1.8, 4.2] : [l, 0, 4.2] });
+// La route vit (freinages, changements de vitesse…) : si un mur se forme quand même, sur la route ou devant la bande du joueur,
+// l'obstacle de trop change un peu d'allure ou s'en va, le plus loin possible des yeux.
+function degager(){
+  const v = S.speed*GEAR_SPEED[S.gear], P = PPOS(), bande = S.player.lane; let ou = [];
+  const voir = (...c) => { projette(S.objs, 11, ...c); const n = murs(S.pos, S.t, v, { duree:11 }); ou = [...quand]; const m = murs(S.pos, S.t, v, { duree:11, bande }); ou.push(...quand); return n*2 + m; };
+  for(let tour = 0; tour < 3; tour++){
+    const n = voir(), murets = ou.filter(t => t > 1.2); if(!n || !murets.length) return;
+    let best = null; const essaie = (o, q, prix) => { const r = q === null ? voir(o) : voir(null, o, q), note = -r*20 - prix; if(r < n && (!best || note > best.note)) best = { o, q, note }; };
+    for(const o of S.objs){
+      if(!gene(o)) continue; const m = moment(o, P, v), z = o.s - S.pos; if(!m || z < 40 || !murets.some(t => m[1]*PAS >= t - 1 && m[0]*PAS <= t + 1.5)) continue;
+      if(o.spd > 0 && !o.jam && !o.drop){ if(o.type !== 'convoi') for(const k of [1.15, 1.35, .85, 1.6]) essaie(o, Math.min(o.spd*k, v*.8), Math.abs(k - 1)*4); if(z > ZFAR) essaie(o, null, 0); }
+      else if(z > ZFAR || (o.type === 'boar' && !o.moving)) essaie(o, null, 0);
+      else if(z > 70 && (o.type === 'chou' || o.type === 'hole' || o.type === 'ice')) essaie(o, null, 6);
+    }
+    if(!best) return;
+    if(best.q === null) best.o.dead = true; else { best.o.v0 = best.q; if(best.o.free || best.q < best.o.spd) best.o.spd = best.q; }
+    S.objs = S.objs.filter(o => !o.dead && !(o.parent && o.parent.dead));
+  }
+}
+function rangee(arr){
   if(S.bossDone || (S.lv.boss && S.dist + arr > S.lv.len*FINAL.at)) return 12;   // route dégagée pour le ravitaillement et le boss
   const d = S.d, b = S.speed, lv = S.lv, P = PPOS(), meet = P + arr;
   // trois temps : départ calme, milieu de plus en plus chargé, sprint final dense
   const pr = S.endless ? .3 + .5*progress() : (S.dist + arr)/lv.len;
   const phase = pr < .2 ? 1.35 : pr > .86 ? .78 : 1 - (pr - .2)*.28;
-  let gap = (rand(27, 38) - Math.min(11, d*1.25) + (d === 0 ? 9 : 0)) * phase;
+  let gap = (rand(27, 38) - Math.min(4, d*.6) + (d === 0 ? 9 : 0)) * phase;   // la vitesse monte déjà : les rangées ne se resserrent presque plus
   if(S.dist + arr > lv.len - 45) return gap;
   const at = spd => P + arr*(1 - spd/b);
   const free = l => meet > S.laneEnd[l] + 20;
@@ -164,15 +199,15 @@ function spawnRow(arr){
   const U = unlocked, ard = lv.id === 'ard' || S.tour > 0;
   let kind = weighted([
     ['traffic',28], ['hole',16], ['works',lv.works], ['acc',6], ['truck',9], ['panne',5],
-    ['jam', d > 0 ? lv.jam : 3], ['frite', S.perk === 'cornet' ? 17 : 12], ['gaufre',5], ['roadstar',3.5], ['cam', U('cam') ? 5 : 0],
-    ['amb', S.amb || hog() || S.mode !== 'play' ? 0 : (d > 0 ? 6 : 3)],
+    ['jam', d > 0 ? lv.jam : 3], ['frite', (S.perk === 'cornet' ? 17 : 12) + Math.min(8, d*1.6)], ['gaufre',5], ['roadstar',3.5], ['cam', U('cam') ? 5 : 0],
+    ['amb', S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane) ? 0 : (d > 0 ? 6 : 3)],
     ['pepe', U('pepe') ? 5 : 0], ['tracteur', U('tracteur') ? 4 : 0],
     ['speeder', U('speeder') && S.mode === 'play' && !S.amb && !hog() ? 13 : 0],
     ['caravan', U('caravan') ? 5 : 0], ['choux', U('choux') ? 4 : 0], ['convoi', U('convoi') ? 4 : 0],
     ['boar', U('boar') && ard ? 5 : 0], ['ice', U('ice') && ard ? 6 : 0],
     ['praline', U('praline') ? 3 : 0], ['speculoos', U('speculoos') ? 3 : 0], ['pistolet', U('pistolet') ? (S.lives < S.maxLives ? 2.4 : .8) : 0], ['mayo', U('mayo') && !S.mayo ? 3 : 0],
   ]);
-  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !(S.sched[0].kind === 'amb' && (S.amb || hog() || S.mode !== 'play'))) kind = S.sched.shift().kind;
+  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !(S.sched[0].kind === 'amb' && (S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane)))) kind = S.sched.shift().kind;
   const push = o => { S.objs.push(o); return o; };
   const veh = (type, l, spd, w, len, extra) => { push({ type, lane:l, x:LANE_X[l], s:at(spd), w, l:len, spd, v0:spd, hit:true, solid:true, seed:Math.random(), ...extra }); take(l, len + 2); };
   const item = (type, l) => push({ type, lane:l, x:LANE_X[l], s:meet, w:1.9, l:1.9, spd:0, bonus:true, seed:Math.random() });
@@ -180,7 +215,7 @@ function spawnRow(arr){
     case 'pepe': { const l = open.find(x => x < 2); if(l !== undefined && maxBlock > 0) veh('pepe', l, b*.24, 2, 3.4); break; }
     case 'tracteur': if(free(3)) veh('tracteur', 3, b*.16, 2.3, 4.2); break;
     case 'speeder': {                                                 // il choisit sa bande tout de suite : le rétro et ses phares la montrent
-      const pl = S.player.lane, l = [...shuffle([pl - 1, pl + 1]), ...shuffle([0,1,2,3])].find(x => x >= 0 && x <= 3 && x !== pl && laneClear(x, 45));
+      const pl = S.player.lane, l = [...shuffle([pl - 1, pl + 1]), ...shuffle([0,1,2,3])].find(x => x >= 0 && x <= 3 && x !== pl && laneClear(x, 45) && place(x));
       if(l === undefined) break;
       push({ type:'speeder', lane:l, x:LANE_X[l], s:P - HOG.back, w:2, l:3.6, spd:0, hit:false, solid:true, free:true, warn:HOG.warn, wait:1.5, color:pick(['#16181d','#262a33','#4a0f12']) });
       sfx('horn2'); if(S.grease <= 0) say('hog', 'warn'); break; }
@@ -411,7 +446,9 @@ export function stepWorld(dt, v){
             for(const nl of shuffle([o.lane - 1, o.lane + 1])){
               if(nl < 0 || nl > 2) continue;
               if(solids.some(q => q !== o && q.lane === nl && q.s < o.s + o.l + 15 && q.s + q.l > o.s - 11)) continue;
-              o.lane = nl; o.blink = nl > o.lane ? 1 : -1; moved = true; break;
+              const de = o.lane, avant = S.bonus || S.mode !== 'play' ? 99 : bouche(); o.lane = nl;
+              if(avant < 99 && bouche() > avant){ o.lane = de; continue; }          // il ne se rabat pas si ça ferme la route
+              o.blink = nl > de ? 1 : -1; moved = true; break;
             }
           }
           if(!moved && blk){ o.spd = Math.max(blk.spd, o.spd - 26*dt); o.brake = true; }
@@ -562,6 +599,7 @@ export function update(dt){
 
   while(S.marks.length && S.marks[0].at - S.dist <= ZFAR + 15) pushMark(S.marks.shift());
   if(S.pos >= S.nextSpawn) S.nextSpawn = S.pos + spawnRow(ARR);
+  if(!bo && !fight && !S.tut && (S.veille -= dt) <= 0){ S.veille = .25; degager(); }
   if(S.pos >= S.bridgeNext && S.dist < len - ZFAR - 60 && !fight){ addBridge(); S.bridgeNext = S.pos + rand(170, 300); }
   S.tunnel = 0;
   for(const br of S.bridges){
@@ -629,9 +667,10 @@ export function update(dt){
         if(o.choux > 0 && z > 16 && z < 150){
           o.drop2 = (o.drop2 || 0) - dt;
           if(o.drop2 <= 0){
-            o.drop2 = .55; o.choux--; const l = clamp(o.lane + pick([-1, 0, 1]), 0, 3);
-            S.objs.push({ type:'chou', lane:l, x:LANE_X[l] + rand(-.8, .8), s:o.s - 1.5, w:1.1, l:1, spd:0, hit:true, seed:Math.random()*6 });
-            if(!o.announced){ o.announced = true; msg('choux', 'warn'); }
+            o.drop2 = .55; o.choux--; const avant = bouche(), l = shuffle([-1, 0, 1]).map(d => clamp(o.lane + d, 0, 3)).find(l => {   // un chou ne tombe pas là où il ferme la route
+              S.objs.push({ type:'chou', lane:l, x:LANE_X[l] + rand(-.8, .8), s:o.s - 1.5, w:1.1, l:1, spd:0, hit:true, seed:Math.random()*6 });
+              return bouche() <= avant || !S.objs.pop(); });
+            if(l !== undefined && !o.announced){ o.announced = true; msg('choux', 'warn'); }
           }
         }
         break;

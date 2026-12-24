@@ -37,15 +37,15 @@ export const THEMES = {
 export const LEVELS = [
   { id:'bxl',  route:'R0', ring:true, km:14,  len:2200, jam:4,  works:6,  folk:['manneken'],         theme:'bxl', obj:[{k:'cub',n:60},{k:'crash',n:1}], sched:[] },
   { id:'mons', route:'E19',           km:55,  len:3000, jam:8,  works:12, folk:['gilles','giants'],  theme:'mons', obj:[{k:'amb',n:2},{k:'holes',n:0}], sched:[[.24,'amb'],[.5,'amb'],[.74,'amb']] },
-  { id:'val',  route:'E19',           km:35,  len:3600, country:'fr',  jam:9,  works:12, folk:['dragon','gilles'], theme:'val', bonus:'fr', obj:[{k:'near',n:5},{k:'flash',n:0}], sched:[[.3,'cam'],[.62,'cam']] },
+  { id:'val',  route:'E19',           km:35,  len:3600, country:'fr',  jam:9,  works:12, folk:['dragon','gilles'], theme:'val', bonus:'fr', obj:[{k:'near',n:3},{k:'flash',n:0}], sched:[[.3,'cam'],[.62,'cam']] },
   { id:'liege',route:'E40',           km:45,  len:4200, country:'de',  jam:11, works:14, folk:['tchantches','moussis'], theme:'liege', bonus:'de', obj:[{k:'cub',n:130},{k:'crash',n:1}], sched:[] },
   { id:'ard',  route:'E411',          km:130, len:4800, country:'lux', jam:7,  works:16, folk:['stilts','moussis'], theme:'ard', bonus:'lux', obj:[{k:'fast',n:1200},{k:'holes',n:0}], sched:[] },
-  { id:'anv',  route:'E19',           km:50,  len:5400, country:'nl',  jam:12, works:12, folk:['brabo','giants'], theme:'anv', bonus:'nl', boss:true, obj:[{k:'near',n:6},{k:'crash',n:2}], sched:[] },
+  { id:'anv',  route:'E19',           km:50,  len:5400, country:'nl',  jam:12, works:12, folk:['brabo','giants'], theme:'anv', bonus:'nl', boss:true, obj:[{k:'near',n:4},{k:'crash',n:2}], sched:[] },
 ];
 // Tour 2 : mêmes routes, autres exigences, autres ciels.
 export const OBJ2 = [
-  [{k:'cub',n:90},{k:'crash',n:0}], [{k:'near',n:6},{k:'crash',n:0}], [{k:'cub',n:120},{k:'holes',n:0}],
-  [{k:'fast',n:1500},{k:'crash',n:0}], [{k:'cub',n:170},{k:'crash',n:1}], [{k:'near',n:9},{k:'crash',n:1}],
+  [{k:'cub',n:90},{k:'crash',n:0}], [{k:'near',n:4},{k:'crash',n:0}], [{k:'cub',n:120},{k:'holes',n:0}],
+  [{k:'fast',n:1500},{k:'crash',n:0}], [{k:'cub',n:170},{k:'crash',n:1}], [{k:'near',n:6},{k:'crash',n:1}],
 ];
 export const SKY2 = ['nuit','dore','pluie','nuit','lever','nuit'];
 export const BONUS = {
