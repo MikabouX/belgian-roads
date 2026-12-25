@@ -1,0 +1,33 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		BE0000000000000000000001 = { isa = PBXBuildFile; fileRef = BE0000000000000000000002; };
+		BE0000000000000000000002 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Appli.swift; sourceTree = "<group>"; };
+		BE0000000000000000000003 = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BE0000000000000000000004 = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runner.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BE000000000000000000000A = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = Assets.xcassets; sourceTree = "<group>"; };
+		BE0000000000000000000014 = { isa = PBXBuildFile; fileRef = BE000000000000000000000A; };
+		BE000000000000000000000B = { isa = PBXFileReference; lastKnownFileType = text.xml; name = PrivacyInfo.xcprivacy; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		BE0000000000000000000015 = { isa = PBXBuildFile; fileRef = BE000000000000000000000B; };
+		BE000000000000000000000C = { isa = PBXFileReference; lastKnownFileType = folder; name = www; path = ../www; sourceTree = SOURCE_ROOT; };
+		BE0000000000000000000016 = { isa = PBXBuildFile; fileRef = BE000000000000000000000C; };
+		BE000000000000000000001E = { isa = PBXGroup; children = (BE000000000000000000001F, BE0000000000000000000020); sourceTree = "<group>"; };
+		BE000000000000000000001F = { isa = PBXGroup; children = (BE0000000000000000000002, BE0000000000000000000003, BE000000000000000000000A, BE000000000000000000000B, BE000000000000000000000C); path = Jeu; sourceTree = "<group>"; };
+		BE0000000000000000000020 = { isa = PBXGroup; children = (BE0000000000000000000004); name = Products; sourceTree = "<group>"; };
+		BE0000000000000000000028 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (BE0000000000000000000001); runOnlyForDeploymentPostprocessing = 0; };
+		BE0000000000000000000029 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (BE0000000000000000000014, BE0000000000000000000015, BE0000000000000000000016); runOnlyForDeploymentPostprocessing = 0; };
+		BE000000000000000000002A = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		BE0000000000000000000032 = { isa = PBXNativeTarget; buildConfigurationList = BE000000000000000000003D; buildPhases = (BE0000000000000000000028, BE000000000000000000002A, BE0000000000000000000029); buildRules = (); dependencies = (); name = Jeu; productName = Jeu; productReference = BE0000000000000000000004; productType = "com.apple.product-type.application"; };
+		BE0000000000000000000033 = { isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2600; }; buildConfigurationList = BE000000000000000000003C; compatibilityVersion = "Xcode 14.0"; developmentRegion = fr; hasScannedForEncodings = 0; knownRegions = (fr, nl, en, Base); mainGroup = BE000000000000000000001E; productRefGroup = BE0000000000000000000020; projectDirPath = ""; projectRoot = ""; targets = (BE0000000000000000000032); };
+		BE0000000000000000000046 /* Debug */ = { isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; ONLY_ACTIVE_ARCH = YES; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; DEBUG_INFORMATION_FORMAT = dwarf;  }; name = Debug; };
+		BE0000000000000000000047 /* Release */ = { isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; IPHONEOS_DEPLOYMENT_TARGET = 16.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; SWIFT_COMPILATION_MODE = wholemodule; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; VALIDATE_PRODUCT = YES;  }; name = Release; };
+		BE0000000000000000000048 /* Debug */ = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; ENABLE_USER_SCRIPT_SANDBOXING = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Jeu/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); PRODUCT_BUNDLE_IDENTIFIER = com.mikaboux.belgianroads; PRODUCT_NAME = Runner; PRODUCT_MODULE_NAME = Jeu; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; TARGETED_DEVICE_FAMILY = 1;  }; name = Debug; };
+		BE0000000000000000000049 /* Release */ = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; MARKETING_VERSION = 1.0; ENABLE_USER_SCRIPT_SANDBOXING = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Jeu/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); PRODUCT_BUNDLE_IDENTIFIER = com.mikaboux.belgianroads; PRODUCT_NAME = Runner; PRODUCT_MODULE_NAME = Jeu; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; TARGETED_DEVICE_FAMILY = 1;  }; name = Release; };
+		BE000000000000000000003C = { isa = XCConfigurationList; buildConfigurations = (BE0000000000000000000046, BE0000000000000000000047); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		BE000000000000000000003D = { isa = XCConfigurationList; buildConfigurations = (BE0000000000000000000048, BE0000000000000000000049); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = BE0000000000000000000033;
+}
