@@ -223,7 +223,7 @@ M.gare = B => {          // ancienne petite gare le long du RAVeL
 M.oyat = B => { for(let i = 0; i < 20; i++){ const a = i*2.4, r = .1 + (i % 4)*.07, h = .75 + (i % 5)*.14; pillar(B, Math.cos(a)*r, 0, Math.sin(a)*r, Math.cos(a)*(r + .42), h, Math.sin(a)*(r + .42), .034, i % 3 ? '#93a45c' : '#b5b86a', MATTE); } };
 M.ganivelle = B => { for(let i = 0; i < 15; i++) B.box(.05, 1.1 + (i % 3)*.1, .09, Math.sin(i*1.7)*.05, 0, -2.6 + i*.37, i % 2 ? '#9a7a55' : '#86684a', MATTE, { rx:Math.sin(i*2.1)*.09 }); for(const y of [.35, .85]) B.box(.03, .03, 5.4, 0, y, 0, '#6f7680', METAL); };
 // ---------- la station-service ----------
-M.quai = B => {          // le quai de gare : dalle, bande de sécurité, banc, poteau de l'afficheur, deux voies derrière ; le gars est assis en (0, 0, 0), face à +z
+M.quaigare = B => {          // le quai de gare : dalle, bande de sécurité, banc, poteau de l'afficheur, deux voies derrière ; le gars est assis en (0, 0, 0), face à +z
   B.box(90, .5, 9, 0, -.5, 3.1, '#a9a69e', MATTE); B.box(90, .02, .3, 0, 0, -1.0, '#f4f1e8', MATTE); for(let i = 0; i < 26; i++) B.box(.03, .012, 7.6, -13 + i*1.04, 0, 3.4, '#8f8c85', MATTE); for(let i = 0; i < 6; i++) B.box(26, .012, .03, 0, 0, -.6 + i*1.3, '#8f8c85', MATTE);
   B.box(90, .3, 9.6, 0, -.62, -6.2, '#6f6a63', MATTE); for(const v of [-3.2, -8]){ for(let i = 0; i < 60; i++) B.box(.26, .1, 2.5, -20 + i*.68, -.36, v, '#7a5f48', MATTE); for(const s of [-.72, .72]) B.box(90, .14, .09, 0, -.27, v + s, '#b9bec6', METAL); }
   for(let i = 0; i < 3; i++) B.box(1.9, .06, .13, 0, .4, -.16 + i*.16, '#b07f45', MATTE); for(let i = 0; i < 2; i++) B.box(1.9, .15, .05, 0, .58 + i*.22, -.27, '#b07f45', MATTE); for(const s of [-1, 1]) B.box(.08, .42, .46, s*.8, 0, -.02, '#4b515c', METAL);

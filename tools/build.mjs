@@ -14,3 +14,5 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promi
 self.addEventListener('fetch', e => { if(e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return; e.respondWith(caches.match(e.request, { ignoreSearch:true }).then(r => r || fetch(e.request).then(n => { if(n.status === 200 && /\\/audio\\//.test(e.request.url)){ const k = n.clone(); caches.open(M).then(c => c.put(e.request, k)); } return n; }))); });
 `);
 const kb = n => Math.round(statSync(path.join(W, n)).size/1024) + ' Ko'; console.log('game.js', kb('game.js'), '· style.css', kb('style.css'), '·', files.length, 'fichiers');
+// deux modèles du même nom : le second remplacerait le premier sans prévenir (le quai de gare avait ainsi pris la place du quai de la Meuse)
+for(const f of ['models.js', 'modeles-detours.js']){ const vus = new Set(); for(const m of readFileSync(path.join('src/js', f), 'utf8').matchAll(/^([A-Z]+\.\w+) = /gm)){ if(vus.has(m[1])){ console.error('Modèle en double dans ' + f + ' : ' + m[1]); process.exitCode = 1; } vus.add(m[1]); } }
