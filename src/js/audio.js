@@ -1,7 +1,8 @@
 // Belgian Roads – musiques (fichiers) et bruitages (fabriqués en direct, aucun son emprunté).
 import { on, vel } from './game.js';
 
-const LOOP = { route:60, boss:21.3333, kermesse:18.9474, accueil:30, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
+const LOOP = { route:94.8837, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
+const SUITE = { perdu:'quai' };                                         // ce qui s'enchaîne après un court morceau
 let ctx, master, mus, fxb, eng, filt, buf = {}, cur = null, want = null, noiseB, vols = { m:.7, f:.9 }, dim = 1, E = {}, comboT = 0, combo = 0;
 
 export function unlock(){                                              // les navigateurs n'autorisent le son qu'après un toucher
@@ -10,7 +11,7 @@ export function unlock(){                                              // les na
 }
 export function suspend(){ if(ctx) ctx.suspend().catch(() => {}); }
 export function resume(){ if(ctx) ctx.resume().catch(() => {}); }
-export function setVolumes(m, f){ vols = { m, f }; if(!ctx) return; const t = ctx.currentTime; mus.gain.setTargetAtTime(m*m*.5*dim, t, .08); fxb.gain.setTargetAtTime(f*f*.9, t, .05); eng.gain.setTargetAtTime(f*f*.9, t, .05); }
+export function setVolumes(m, f){ vols = { m, f }; if(!ctx) return; const t = ctx.currentTime; mus.gain.setTargetAtTime(m*m*.72*dim, t, .08); fxb.gain.setTargetAtTime(f*f*.9, t, .05); eng.gain.setTargetAtTime(f*f*.9, t, .05); }
 export function setDim(on){ dim = on ? .4 : 1; if(ctx){ setVolumes(vols.m, vols.f); filt.frequency.setTargetAtTime(on ? 700 : 19000, ctx.currentTime, .12); } }
 
 function build(){
@@ -29,11 +30,11 @@ async function load(n){
 }
 function vieille(n){ recentes = recentes.filter(k => k !== n); recentes.push(n); while(recentes.reduce((s, k) => s + LOOP[k], 0) > 200){ const k = recentes.find(k => k !== n && k !== want && !(cur && cur.n === k)); if(!k) return; recentes = recentes.filter(q => q !== k); delete buf[k]; } }
 export function prepare(n){ if(ctx && n) load(n); }                   // demandée dès l'ouverture de la fiche du niveau
-export function music(n, force){                                       // fondu enchaîné d'une musique à l'autre
+export function music(n, force, suite = SUITE[n]){                                       // fondu enchaîné d'une musique à l'autre
   if(want === n && !force) return; want = n; if(!ctx) return; const t = ctx.currentTime;
   if(cur && (cur.n !== n || !n)){ const o = cur; cur = null; o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, .16); o.s.stop(t + 1.2); }
   if(n && !buf[n]) load(n); if(!n || !buf[n] || cur) return; if(LOOP[n]) vieille(n);
-  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[n]; if(LOOP[n]){ s.loop = true; s.loopStart = .3; s.loopEnd = .3 + LOOP[n]; } g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1, t + (LOOP[n] ? .5 : .03)); s.connect(g).connect(mus); s.start(t, LOOP[n] ? .3 : 0); cur = { n, s, g };
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[n]; if(LOOP[n]){ s.loop = true; s.loopStart = .3; s.loopEnd = .3 + LOOP[n]; } g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1, t + (LOOP[n] ? .5 : .03)); s.connect(g).connect(mus); s.start(t, LOOP[n] ? .3 : 0); cur = { n, s, g }; if(suite && !LOOP[n]) s.onended = () => { if(want === n) music(suite); };
 }
 
 // ---------- briques de bruitage ----------

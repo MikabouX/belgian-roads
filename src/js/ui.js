@@ -6,7 +6,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.7.1';
+export const VERSION = '2.8.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -110,11 +110,13 @@ function begin(f){ audio.unlock(); audio.sfx('tap'); runCubs = runTot = 0; newWo
 const cansNow = () => store.cansOpen() ? D().cans : 0;
 function goStage(i, tu = tour){ last = { level:i, tour:tu }; begin(v => startLevel({ level:i, tour:tu, perk:v.perk, cans:cansNow(), stock:D().stock, frites20:D().frites20, tutorial:!D().tut && i === 0 && tu === 0 })); audio.music(AIR_ETAPE[tu][i]); if(S.sky === 'pluie') learn(0); if(!S.tut) roadSign(); else tutShow('right'); }
 function roadSign(){ const T = L.levels[S.lv.id], el = $('intro'); el.innerHTML = `<div class="mini">${plate(S.lv)}<b>${S.endless ? L.ui.endless : T.to}</b>${S.endless ? '' : `<em>${S.lv.km}</em>`}</div>${S.endless ? '' : `<ul>${objectives(S.level, S.tour).map(o => `<li>${ic('star')}${objTxt(o)}</li>`).join('')}</ul>`}`; el.className = ''; void el.offsetWidth; el.className = 'on'; }
-function goEndless(){ if(!store.endlessOpen()){ audio.sfx('no'); toast(L.ui.needEndless); return; } last = { endless:true }; begin(v => startEndless({ perk:v.perk, cans:cansNow(), stock:D().stock, frites20:D().frites20 })); audio.music('route'); roadSign(); }
+function goEndless(){ if(!store.endlessOpen()){ audio.sfx('no'); toast(L.ui.needEndless); return; } last = { endless:true }; begin(v => startEndless({ perk:v.perk, cans:cansNow(), stock:D().stock, frites20:D().frites20 })); audio.music(airPays()); roadSign(); }
 function goBonus(){ const k = LEVELS[last.level].bonus; begin(() => startBonus(k)); audio.music(AIR_BONUS[k]); const B = L.bonus[k], el = $('intro'); el.innerHTML = `<div class="mini green"><span class="plate">${BONUS[k].route}</span><b>${B.name}</b></div><p>${B.sub}</p>`; el.className = ''; void el.offsetWidth; el.className = 'on'; }
 // Une musique par niveau, toutes tirées des thèmes de Michaël
-const AIR = { digue:'loufoque', doudou:'heros', terril:'course', ravel:'bonus-nl', dinant:'bonus-fr', dunes:'envol' }, AIR_ETAPE = [['route', 'route', 'course', 'route', 'envol', 'route'], ['course', 'heros', 'route', 'course', 'route', 'heros']], AIR_BONUS = { fr:'bonus-fr', de:'bonus-de', nl:'bonus-nl', lux:'valse' };
-const airNow = () => last.detour ? AIR[last.detour] : S.boss ? 'boss' : S.ravito ? 'kermesse' : last.endless ? 'route' : AIR_ETAPE[last.tour][last.level];
+// étapes : surf au départ, carnaval à Mons, course en France, orage à Liège, vol de nuit en Ardenne, surf vers Anvers
+const AIR = { digue:'kermesse', doudou:'heros', terril:'course', ravel:'bonus-nl', dinant:'bonus-fr', dunes:'envol' }, AIR_ETAPE = [['route', 'loufoque', 'course', 'heros', 'envol', 'route'], ['heros', 'route', 'loufoque', 'course', 'envol', 'heros']], AIR_BONUS = { fr:'bonus-fr', de:'bonus-de', nl:'bonus-nl', lux:'valse' };
+const airPays = () => AIR_ETAPE[0][Math.max(0, LEVELS.findIndex(l => l.id === S.lv.id))];   // route sans fin : la musique suit la région traversée
+const airNow = () => last.detour ? AIR[last.detour] : S.boss ? 'boss' : S.ravito ? 'kermesse' : last.endless ? airPays() : AIR_ETAPE[last.tour][last.level];
 function goDetour(k){ last = { detour:k }; detourVu = k; begin(() => { if(BONUS[k].car) R.view.vehicle = BONUS[k].car; startBonus(k, { stock:D().stock, frites20:D().frites20 }); }); audio.music(AIR[k]); const T = L.detours[k], el = $('intro'); el.innerHTML = `<div class="mini green"><b>${T.name}</b></div><p>${T.intro}</p>`; el.className = ''; void el.offsetWidth; el.className = 'on'; }
 const objsNow = () => S.bonus ? (S.bonus.detour ? BONUS[S.bonus.kind].obj : []) : S.endless ? [] : objectives(S.level, S.tour);
 let bubbleT = 0;
@@ -158,7 +160,7 @@ function over(){
 }
 let gorgees = 0;
 function train(){                                                      // on rentre en train : le chauffeur attend sur le quai
-  endMode = null; gorgees = 0; R.view.quai = 0; R.view.retard = L.ui.retard; R.view.mode = 'quai'; audio.setDim(false); audio.music('accueil');
+  endMode = null; gorgees = 0; R.view.quai = 0; R.view.retard = L.ui.retard; R.view.mode = 'quai'; audio.setDim(false); audio.music('quai');
   show('train', `<div class="bubble in" id="bubble">${L.quai.debut}</div><div class="grow"></div>${btn('map', L.ui.monter, 'yellow')}`);
 }
 function bank(){ if(!runCubs) return; D().cubs = Math.max(0, D().cubs + runCubs); runCubs = 0; store.save(); }   // les cuberdons ramassés sont toujours gardés
@@ -216,9 +218,9 @@ let toastTm; export function toast(t){ const e = $('toast'); e.textContent = t; 
 on('fini', k => emit('msg', 'fini.' + k, 'info')); on('canette', n => { D().cans = n; store.save(); }); on('skills', skills); on('lost', () => { for(const id of ['bS', 'bM']) if($(id).classList.contains('on')){ const e = $(id); e.classList.remove('lost'); void e.offsetWidth; e.classList.add('lost'); setTimeout(() => e.classList.remove('lost'), 700); } }); on('lives', () => { lives(); }); on('impact', () => { $('intro').className = ''; requestAnimationFrame(() => { lives(); const l = $('lives'); l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); }); });
 on('cub', (n = 1) => { runCubs += n; runTot += n; }); on('mult', () => { const m = $('multB'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); });
 on('folk', id => { if(!D().folk.includes(id)){ D().folk.push(id); newFolk.push(id); store.save(); setTimeout(() => toast(L.folk[id].n), 900); } }); on('word', i => learn(i));
-on('boss', w => { if(w === 'start'){ audio.music('boss'); $('bossN').textContent = L.bossName; $('bossH').textContent = L.bossHint; $('bossH').className = 'on'; setTimeout(() => $('bossH').className = '', 5200); } else audio.music(null); }); on('ravito', () => { audio.music('kermesse'); audio.prepare('boss'); });
+on('boss', w => { if(w === 'start'){ audio.music('boss'); audio.prepare('accueil'); $('bossN').textContent = L.bossName; $('bossH').textContent = L.bossHint; $('bossH').className = 'on'; setTimeout(() => $('bossH').className = '', 5200); } else audio.music('accueil'); }); on('ravito', () => { audio.music('kermesse'); audio.prepare('boss'); });
 on('fondu', on2 => { $('fondu').className = on2 ? 'on' : ''; }); on('station', () => { R.view.mode = 'station'; document.body.classList.add('cine'); });
-on('leg', () => { const T = L.levels[S.lv.id]; toast(T.name); if(S.sky === 'pluie') learn(0); });
+on('leg', () => { const T = L.levels[S.lv.id]; toast(T.name); if(last.endless) audio.music(airPays()); if(S.sky === 'pluie') learn(0); });
 on('vib', p => { if(!D().vib) return; try{ if(native && native.vibrate) native.vibrate(JSON.stringify([].concat(p))); else if(navigator.vibrate) navigator.vibrate(p); }catch(e){} });
 on('mode', m => { document.body.classList.toggle('cine', m === 'finale' || m === 'station'); if(m !== 'station') $('fondu').className = ''; if(m === 'leveldone' || m === 'bonusdone') endMode = [m, performance.now() + (S.fin ? 250 : 900)]; }); on('dying', () => { endMode = ['dying', performance.now() + 1500]; audio.music(null); });
 const TUTI = { right:'h r', left:'h l', up:'v u', down:'v d', cub:'' };

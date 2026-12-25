@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 25/12/2026 (v2.7.1). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 25/12/2026 (v2.8.0). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -58,7 +58,7 @@ Détours (v2.5) : décrits dans `BONUS` avec `detour:1` (véhicule `car`, objet 
 
 Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend la bretelle, puis mode `station` (`updateStation`, dessin `RD.station`).
 
-Musiques (v2.5) : `AIR`, `AIR_ETAPE`, `AIR_BONUS` dans `ui.js`. Les 8 grandes boucles se chargent à la demande (`prepare`) et 200 secondes au plus restent décodées en mémoire. Sur le web, elles sont gardées hors ligne après la première écoute (cache `brm-` de `sw.js`). Sources sur le Mac : `~/Claude/Le prisme/Musique/Musiques Belgian Roads`. Crédits obligatoires dans `www/licences.txt`.
+Musiques (v2.8) : `AIR`, `AIR_ETAPE`, `AIR_BONUS`, `airPays` dans `ui.js` ; `quai` suit `perdu` (`SUITE`), `accueil` sert aussi à la scène finale. `tools/musique.py` ne sert plus que pour `perdu`. Les grandes boucles se chargent à la demande (`prepare`) et 200 secondes au plus restent décodées en mémoire. Sur le web, elles sont gardées hors ligne après la première écoute (cache `brm-` de `sw.js`). Sources sur le Mac : `~/Claude/Le prisme/Musique/Musiques Belgian Roads`. Crédits obligatoires dans `www/licences.txt`.
 
 Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.pos), le joueur est à z = -10 (`ZP`).
 
