@@ -213,8 +213,10 @@ on('msg', (key, tone, p) => {
 });
 const cityName = c => { const T = L.levels[S.lv.id]; return c === 'to' ? T.to : c === 'mid0' ? T.mid[0] : T.mid[1]; };
 let pops = 0; on('pop', (txt, tone) => { if(pops > 5) return; pops++; const e = document.createElement('div'); e.className = 'p ' + (tone || ''); e.textContent = txt; const [x, y] = R.screenPos(S.player.x, 1.8 + S.player.lift*5, PPOS() + 1); e.style.left = clamp(x, 40, innerWidth - 40) + 'px'; e.style.top = y + 'px'; $('pops').append(e); setTimeout(() => { e.remove(); pops--; }, 850); });
-let radioTm, dites = []; on('radio', (k, a) => {
-  const loc = (L.radio[a] || []).map((t, i) => [a + i, t]), tout = k === 'news' ? [['n' + a, L.news[a]]] : [...L.radio.all.map((t, i) => ['all' + i, t]), ...loc, ...loc], neuf = tout.filter(x => !dites.includes(x[0])), [id, texte] = pick(neuf.length ? neuf : tout); dites = [...dites, id].slice(-9);
+let radioTm; on('radio', (reg, etape) => { if(!L.radio[reg]) reg = 'bxl';                              // le conseil de l'étape, puis les annonces de la région, puis les autres : rien ne revient avant que tout soit passé
+  const tout = [...L.radio[reg].map((t, i) => [reg + i, t]), ...L.radio.all.map((t, i) => ['all' + i, t])], conseil = etape && L.news[etape] ? [['n' + etape, L.news[etape]]] : [], libre = q => q.filter(x => !D().dites.includes(x[0]));
+  if(!libre(conseil).length && !libre(tout).length){ const ids = [...conseil, ...tout].map(x => x[0]), der = D().dites[D().dites.length - 1]; D().dites = D().dites.filter(k => k === der || !ids.includes(k)); }
+  const l = libre(tout), ici = l.filter(x => x[0].startsWith(reg)), [id, texte] = libre(conseil)[0] || pick(ici.length ? ici : l); D().dites.push(id); store.save();
   if(D().voix) audio.radio(L.code, id);
   const el = $('radio'); el.querySelector('span').textContent = texte; el.querySelector('b').textContent = L.radioName; el.className = 'on'; clearTimeout(radioTm); radioTm = setTimeout(() => el.className = '', 6200); });
 let toastTm; export function toast(t){ const e = $('toast'); e.textContent = t; e.className = 'on'; clearTimeout(toastTm); toastTm = setTimeout(toastHide, 2200); } function toastHide(){ $('toast').className = ''; }

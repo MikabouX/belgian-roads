@@ -40,7 +40,7 @@ export function initState(){
     nextSpawn:0, objs:[], deco:[], bridges:[], opp:[], amb:null, bau:0, shake:0, flash:0, stop:0, drag:0,
     t:0, sirenT:0, gear:1, cornets:0, roadstars:0, fly:0, decoNext:0, oppNext:0, bridgeNext:200, vibT:2, camBeep:0,
     mult:1, multP:0, laneEnd:[0,0,0,0], smoothFrom:1e9, bonus:null, star:0, slow:0, slowOn:false, slowT:0, ts:1, mayo:0, chouT:0, feu:0, conts:0, frites:0, grease:0, lock:0, fog:0, fogT:0, fogNext:0,
-    radioNext:0, newsT:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, entreeNext:0, ravito:null, shots:[], tir:0, recul:0, fin:null, cans:0, canT:0, jets:[], actT:0, actT2:0, saut:null, haut:0, figure:null, vols:[], mouette:null, doudou:null, george:null, station:null, auto:false, murNext:0, murs:0,
+    radioNext:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, entreeNext:0, ravito:null, shots:[], tir:0, recul:0, fin:null, cans:0, canT:0, jets:[], actT:0, actT2:0, saut:null, haut:0, figure:null, vols:[], mouette:null, doudou:null, george:null, station:null, auto:false, murNext:0, murs:0,
     theme:'bxl', sky:'aube', tunnel:0, legN:0, perk:null });
   S.player = { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 };
 }
@@ -84,8 +84,7 @@ export function startLevel(o){
   if(lv.id === 'bxl') S.marks.push({ at:lv.len*.47, kind:'tunnel', len:170 });
   S.marks.sort((a, b) => a.at - b.at);
   S.sched = lv.sched.map(x => ({ at:x[0]*lv.len, kind:x[1] }));
-  S.bridgeNext = S.pos + 260; S.entreeNext = S.pos + rand(150, 450); S.radioNext = 13; S.fogNext = rand(10, 25);
-  S.newsT = S.tour === 0 && S.level > 0 ? 3.4 : 0;
+  S.bridgeNext = S.pos + 260; S.entreeNext = S.pos + rand(150, 450); S.radioNext = rand(.12, .38); S.fogNext = rand(10, 25);
   if(o.tutorial){ S.tut = { step:0, t:0 }; S.nextSpawn = 1e9; }
   else preSpawn(d === 0 ? 150 : 110);
   setMode('play');
@@ -99,12 +98,12 @@ export function startEndless(o){
   S.base = S.speed = 28.5;
   resetRun(); coffre(o); setTheme('bxl'); fillWorld();
   S.marks = [{ at:S.leg - 130, kind:'tunnel', len:180, leg:true }];
-  S.bridgeNext = S.pos + 200; S.entreeNext = S.pos + rand(300, 600); S.radioNext = 10; S.fogNext = rand(10, 25); S.newsT = 0;
+  S.bridgeNext = S.pos + 200; S.entreeNext = S.pos + rand(300, 600); S.radioNext = 10; S.fogNext = rand(10, 25);
   preSpawn(110); setMode('play'); emit('start', 'endless');
 }
 const LEG_THEMES = ['bxl','mons','val','liege','ard','anv'];
 function nextLeg(){                                                 // au milieu du tunnel : on change de région
-  S.legN++; S.d = Math.min(11, 1 + S.legN);
+  S.legN++; S.d = Math.min(11, 1 + S.legN); S.radioNext = rand(9, 16);
   S.base = Math.min(40, 26.5 + S.d*2);
   const i = S.legN % 6, lv = LEVELS[i];
   S.lv = { ...S.lv, folk:lv.folk, theme:lv.theme, jam:lv.jam, works:lv.works, id:lv.id };
@@ -121,12 +120,12 @@ export function startBonus(kind, o = {}){
   fillWorld();
   if(bo.detour){
     S.marks = kind === 'doudou' ? [] : [...(kind === 'digue' ? [{ at:bo.len*.46, kind:'horloge' }] : []), ...(kind === 'dinant' ? [{ at:bo.len*.5, kind:'pontsax' }] : []), { at:bo.len, kind:'arche', final:true, bonusEnd:true }];
-    if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; S.newsT = 0; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); return;
+    if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); return;
   }
   S.marks = [{ at:90, kind:'vms', bonus:kind }]; if(bo.scene) S.marks.push({ at:bo.len - 4, kind:'sortie', len:ENTREE.len });
   if(kind === 'fr') for(let s = 330; s < bo.len - 120; s += 380) S.marks.push({ at:s, kind:'toll', open:Math.floor(Math.random()*4) });
   S.marks.push({ at:bo.scene ? bo.len - 26 : bo.len, kind:'gantry', final:true, bonusEnd:true }); S.marks.sort((a, b) => a.at - b.at);
-  S.bridgeNext = S.pos + 200; S.radioNext = 1e9; S.newsT = 0;
+  S.bridgeNext = S.pos + 200; S.radioNext = 1e9;
   preSpawn(110); setMode('play'); emit('start', 'bonus');
 }
 export function startTitle(theme = 'mons', sky){
@@ -803,9 +802,9 @@ export function update(dt){
     }
   }
   // messages : nouveautés de l'étape, info trafic, sprint final
-  if(S.newsT > 0){ S.newsT -= dt; if(S.newsT <= 0) emit('radio', 'news', S.level); }
-  S.radioNext -= dt;
-  if(!bo && !fight && !S.tut && S.radioNext <= 0){ emit('radio', 'traffic', lv.id); S.radioNext = rand(24, 36); }
+  // info trafic : une seule par étape (par région sur la route sans fin), dans la première moitié, jamais quand l'arrivée est proche
+  if(S.endless) S.radioNext -= dt;
+  if(!bo && !fight && !S.tut && !S.ravito && (S.endless ? S.radioNext <= 0 : pr >= S.radioNext && pr < .6)){ S.radioNext = 1e9; emit('radio', lv.id, S.endless || S.tour ? 0 : S.level); }
   if(!bo && !S.endless && !S.sprint && pr > .86 && !fight){ S.sprint = true; msg(lv.country ? 'sprint.border' : 'sprint.city', 'gold', { city:'to' }); sfx('sprint'); emit('sprint'); }
 
   // brouillard d'Ardenne
