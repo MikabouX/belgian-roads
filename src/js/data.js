@@ -82,5 +82,8 @@ export const VEHICLES = [
   { id:'tracteur', price:1900, paint:3, perk:'holes' },     // insensible aux nids-de-poule
   { id:'roadstar', price:2800, paint:1, perk:'rocket' },    // démarre avec une fusée, vole plus longtemps
 ];
+// Canettes à lancer, débloquées avec le cuistax : prix en cuberdons (13 centimes pièce), bac, réserve maximale, cadeau à l'achat du cuistax ;
+// « vite » : vitesse par rapport à la voiture (m/s), « pause » entre deux lancers, « lourd » : canettes pour un poids lourd ou une touche de boss, « pv » : l'amende devant la police.
+export const CANETTE = { avec:'cuistax', prix:13, bac:24, max:99, cadeau:6, vite:46, pause:.28, lourd:3, pv:300 };
 export const FOLK_IDS = ['manneken','gilles','giants','dragon','tchantches','moussis','stilts','brabo'];
 export const WORDS = 20;             // mots du petit lexique belge (textes dans src/js/lang/)

@@ -61,6 +61,8 @@ const FX = {
   shutter(){ noise(.03, { f:4500, v:.6 }); noise(.05, { f:2500, v:.4, t:.07 }); tone(3000, .3, { v:.05, to:6000 }); },
   horn(){ for(const f of [349, 440]) tone(f, .45, { type:'sawtooth', v:.13, hold:1, lp:1800 }); },
   horn2(){ for(const t of [0, .2, .4]) for(const f of [415, 523]) tone(f, .13, { type:'sawtooth', v:.13, t, hold:1, lp:2400 }); },
+  lancer(){ noise(.22, { f:900, to:2600, v:.3, q:.8 }); }, cling(k){ if(!k){ tone(1500, .07, { v:.1 }); tone(1150, .1, { v:.08, t:.07 }); return; } tone(2300, .13, { type:'triangle', to:1900, v:.26 }); tone(3700, .08, { v:.1 }); noise(.05, { f:5200, v:.4 }); noise(.35, { f:7000, to:4200, v:.16, q:.6, t:.03 }); },
+  flanc(){ noise(.17, { f:1700, to:420, v:.5, q:.9 }); tone(150, .15, { type:'square', to:62, v:.24, lp:700 }); tone(1900 + Math.random()*500, .1, { v:.07 }); },
   whoosh(){ noise(.8, { f:300, to:1800, v:.35, a:.3, q:.8 }); tone(180, .8, { type:'sawtooth', to:90, v:.12, lp:900 }); },
   grease(){ tone(300, .2, { to:90, v:.3 }); noise(.28, { f:700, to:260, v:.42, q:1.6, type:'lowpass' }); for(let i = 0; i < 9; i++) noise(.05, { f:3200 + Math.random()*3800, v:.13, t:.1 + i*.055, q:3 }); },
   zap(k = 1){ noise(.09, { f:5200, to:2200, v:.16*k, q:1.2 }); tone(1900 + Math.random()*900, .07, { type:'sawtooth', to:240, v:.05*k }); },

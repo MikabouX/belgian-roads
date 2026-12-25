@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 24/12/2026 (v2.3.0). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 24/12/2026 (v2.4.0). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, un boss (le Chantier Éternel, à 80 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 20 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -28,6 +28,10 @@ Bonus (v2.1) : speculoos (`S.slowOn`, ralenti `SLOW`) et mayonnaise (`S.mayo`) d
 Chauffard (v2.1) : il choisit sa bande dès son arrivée (`warn` 2,1 s) ; `headBeam()` éclaire cette bande sur la route, `mirror()` la dessine dans le rétroviseur (droite = droite). Graisse de friture : `useGrease()`, touche G, recharge 9 s, flaque sur sa bande et les deux voisines, à partir de Valenciennes (`greaseOpen`). L'ambulance passe toujours.
 
 Boss (v2.2, réglages `FINAL` dans data.js) : à 84 % de l'étape d'Anvers, `startRavito()` (8,5 s, route vide, tout est aspiré : vies, frites, fusées, cuberdons), puis `startBoss()`. Le canon à babeluttes tire tout seul droit devant (`S.shots`), 10 touches (tempête de frites = 2). À la 10e, `startFinale()` : mode `finale`, script `SCENE` dans game.js, dessin `drawFinale()` et caméra `finCam()` dans render.js. L'étape se termine là, sous le panneau de la frontière. Un toucher passe la scène après 3,6 s. `AP` (render.js) donne par véhicule la place du canon, du coude et de la portière : à compléter pour tout nouveau véhicule.
+
+Coup de flanc (v2.4) : dans `update()`, un choc dont l'écart latéral vient de se fermer (`px0`) est un choc de côté : `pousser()` écarte la voiture d'une bande sans coûter de vie (types `POUSSE`), ou l'éjecte s'il n'y a pas de place. Par l'avant, ou contre un camion, une caravane, un tracteur, un convoi : une vie. Test : `node tools/flanc.mjs`.
+
+Canettes (v2.4, réglages `CANETTE` dans data.js) : débloquées quand le cuistax est au garage, 13 cuberdons pièce (ou bac de 24), réserve `D.cans` (99 au plus), 6 offertes. `useCanette()` (bouton `kB`, touche B) lance droit devant ; `updateJets()` : une canette écarte une voiture, trois un poids lourd ou une touche de boss, le convoi s'en moque, amende de 300 devant la police. Test : `node tools/canettes.mjs`.
 
 Entrées d'autoroute (v2.3, réglages `ENTREE` dans data.js, à partir de la 2e étape) : `addEntree()` décide la bretelle 595 m à l'avance (une entrée `kind:'entree'` dans `S.bridges`), `rangee()` laisse la place autour de l'insertion. `updateInsere()` : le chauffard (`type:'insere'`) passe par `rampe` → `coupe` (il se rabat à 16 m et freine) → `file`, ou `sage` s'il ne peut pas couper sans enfermer le joueur. `o.vise` = bande visée, éclairée en orange 1,4 s avant. Image : la bretelle est peinte dans le sol (`uEnt`), la glissière et les poteaux s'effacent devant elle.
 

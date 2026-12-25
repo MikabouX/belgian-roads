@@ -361,7 +361,7 @@ export function draw(dt){
   const f = Math.floor((pos - 14)/8); for(let i = 0; i < 30; i++){ const s = (f + i)*8, z = Z(s); if(z < -230) break; if(!trou(s)) put('post', 7.86, 0, z); if(z > -120) put('post', -8.05, 0, z); }
   const f2 = Math.floor((pos - 60)/48); for(let i = 0; i < 8; i++){ const s = (f2 + i)*48 + 24, z = Z(s); if(z > 14) continue; if(inTun(s) || (view.mode === 'aire' && z > -20)) continue; put('lamp', -8.8, 0, z); if(L > .3){ const k = L*1.1; for(const q of [-1, 1]) glow.put(-8.8 + q*2.6, 9.9, z + .3, 3.2, 0, _c.setRGB(1*k, .7*k, .38*k)); } }
   const f3 = Math.floor((pos - 14)/100); for(let i = 0; i < 4; i++) if(!ent || Math.abs((f3 + i)*100 - ent.s - 60) > 75) put('km', 8.9, 0, Z((f3 + i)*100));
-  drawDeco(); if(view.mode === 'aire') drawAire(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawBoss(dt); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
+  drawDeco(); if(view.mode === 'aire') drawAire(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
   for(let i = hen.length - 1; i >= 0; i--){ const h = hen[i]; h.t += dt; const u = h.t/1.15; if(u > 1.5){ hen.splice(i, 1); continue; } const e = Math.min(1, u); put('hen', h.x + (cam.position.x*.9 + .2 - h.x)*e, .8 + Math.sin(e*1.9)*4.9 - (u > 1 ? (u - 1)*9 : 0), h.z + (cam.position.z - 2.6 - h.z)*e*e, .9 + .1*e, Math.sin(h.t*9)*.5, null, -.25 + Math.sin(h.t*13)*.3, Math.sin(h.t*11)*.35 + h.t*(u > 1 ? 4 : 0)); if(Math.random() < dt*26) burst(h.x + (cam.position.x - h.x)*e, 2 + e*2.5, -(h.z + (cam.position.z - 3 - h.z)*e*e), 'feather', 1); }
 
   // particules continues
@@ -455,6 +455,8 @@ function drawBridges(){
     }
   }
 }
+// Les canettes en vol, qui tournoient et brillent
+function drawJets(){ for(const j of S.jets) if(!j.fini){ const z = Z(j.s); put('can', j.x, j.y, z, 6, j.r*.4, null, j.r, 0); glow.put(j.x, j.y + .5, z + .3, 3, 0, _c.setRGB(.5, .36, .16)); for(let i = 1; i < 4; i++) glow.put(j.x, j.y + .5 - j.vy*i*.025, z + .3 + i*1.1, 1.8 - i*.35, 0, _c.setRGB(.3 - i*.07, .24 - i*.06, .16 - i*.04)); shadowBlob(j.x, z, .5, .5); } }
 // Pleins phares sur la bande où quelqu'un va débouler : on sait où ne pas aller avant même de le voir.
 function headBeam(x, s, warn, amb){
   if(S.mode !== 'play' && S.mode !== 'pause') return; const past = (s - PPOS() - 2)/14, k = (1 - .5*clamp(warn, 0, 1))*(1 - clamp(past, 0, 1)); if(k <= .02) return;
@@ -488,13 +490,14 @@ function drawObjects(dt){
       put(n, o.x, y, z - .6, s, n === 'finchantier' ? 0 : TILT[n] ? Math.sin(time*SPIN + o.seed*.5)*.8 : time*SPIN + o.seed*.5, null, TILT[n] || 0); if(z > -90){ blob.put(o.x, .03, z - .6, 1.3, 0, null, 0, 0, 1, 1.1); if(o.type !== 'cub') glow.put(o.x, y + .6, z - .9, 4.4 + Math.sin(time*5)*.4, 0, _c.setRGB(.5, .4, .14)); } continue;
     }
     switch(o.type){
-      case 'car': put(CARV[o.v || 0], o.x, 0, z, 1, 0, o.color); shadowBlob(o.x, z - 1.8, 2, 4); lights(o.x, z, .62, .74, false, o.brake || o.jam); break;
+      case 'car': put(CARV[o.v || 0], o.x, 0, z, 1, o.choc ? Math.sin(time*21)*.13*o.choc : 0, o.color, 0, o.choc ? Math.sin(time*17)*.07*o.choc : 0); shadowBlob(o.x, z - 1.8, 2, 4); lights(o.x, z, .62, .74, false, o.brake || o.jam); break;
       case 'truck': put(o.choux !== undefined ? 'chouxtruck' : 'truck', o.x, 0, z, 1, 0, o.color); shadowBlob(o.x, z - 5.3, 2.6, 11); lights(o.x, z, .86, .8, false, o.brake); break;
-      case 'pepe': put('pepe', o.x, 0, z); shadowBlob(o.x, z - 1.7, 1.8, 3.6); lights(o.x, z, .55, .7, false, Math.sin(time*2) > .3); if(Math.floor(time*2.6) % 2) glow.put(o.x + .6, .7, z + .1, 1.3, 0, _c.setRGB(1, .55, .1)); break;
+      case 'pepe': put('pepe', o.x, 0, z, 1, o.choc ? Math.sin(time*21)*.13*o.choc : 0); shadowBlob(o.x, z - 1.7, 1.8, 3.6); lights(o.x, z, .55, .7, false, Math.sin(time*2) > .3); if(Math.floor(time*2.6) % 2) glow.put(o.x + .6, .7, z + .1, 1.3, 0, _c.setRGB(1, .55, .1)); break;
       case 'tracteur': put('tracteur', o.x, 0, z, 1, 0, '#3f8f4a'); shadowBlob(o.x, z - 2, 2.4, 4.4); if(Math.floor(time*3) % 2) glow.put(o.x, 2.95, z - .7, 2.4, 0, _c.setRGB(1, .55, .1)); break;
       case 'grease': put('grease', o.x, 0, z, 1); break;
       case 'speeder': if(o.dead) break; if(o.skid){ const a = o.skid.r; put('speeder', o.x + 2.2*Math.sin(a), 0, z - 2.2 + 2.2*Math.cos(a), 1, a, o.color); shadowBlob(o.x, z - 2.2, 3, 4.6); break; } if(!o.cut) headBeam(o.x, o.s, o.warn/2.1, false); if(o.warn > 0) break; put('speeder', o.x, 0, z, 1, 0, o.color); shadowBlob(o.x, z - 2.2, 2, 4.6); lights(o.x, z, .7, .76, false, o.cutT > 0); if(o.right !== undefined && Math.floor(time*10) % 2) glow.put(o.x, .7, z - 4.6, 2.4, 0, _c.setRGB(.9, .9, 1)); break;
-      case 'insere': {                                                // la lueur orange montre où il va se rabattre
+      case 'insere': {
+        if(o.skid){ const a = o.skid.r; put('speeder', o.x + 2.2*Math.sin(a), 0, z - 2.2 + 2.2*Math.cos(a), 1, a, o.color); shadowBlob(o.x, z - 2.2, 3, 4.6); break; }   // la lueur orange montre où il va se rabattre
         const y = terrain(o.x, (S.pos % 960) - z), a = o.ph === 'rampe' || o.ph === 'sage' ? Math.atan2(rampeX(o.s - o.r.s) - rampeX(o.s - o.r.s + 6), 6) : clamp(-(o.vx || 0)/Math.max(o.spd, 12), -.5, .5);
         put('speeder', o.x, y, z, 1, o.ph === 'sage' && o.x < 8.9 ? .05 : a, o.color); if(z > -150) shadowBlob(o.x, z - 2.2, 2, 4.6); lights(o.x, z, .7, .76 + y, false, o.brake);
         if(o.vise >= 0 && (o.ph === 'rampe' || (o.ph === 'coupe' && o.reste > ENTREE.tient - .45)) && (S.mode === 'play' || S.mode === 'pause')){

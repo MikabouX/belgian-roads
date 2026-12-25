@@ -140,7 +140,7 @@ Zero alcohol and zero phone behind the wheel. Safe travels, and good luck.
 
 **Classification du contenu (IARC)** :
 - Violence : accrochages de voitures de dessin animé, sans blessé ni sang. Une poule est éjectée, elle râle et repart.
-- Alcool : oui, une allusion (un homme boit une cannette à une table, à l'écran de pause, avec le rappel « zéro alcool au volant »).
+- Alcool : oui. Un homme boit une cannette à une table (écran de pause, avec le rappel « zéro alcool au volant »), le personnage en ouvre une à la fin, à l'arrêt, et le joueur peut acheter des canettes avec la monnaie gagnée dans le jeu (jamais d'argent réel) pour les lancer sur les autres voitures. À déclarer tel quel : l'âge conseillé peut monter.
 - Drogue, sexe, langage grossier, jeux d'argent : non.
 - Échanges entre joueurs, partage de position : non.
 
