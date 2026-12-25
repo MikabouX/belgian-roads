@@ -1,7 +1,7 @@
 // Belgian Roads – sauvegarde, uniquement sur l'appareil (aucun envoi).
 import { LEVELS, VEHICLES, CANETTE, BONUS } from './data.js';
 const KEY = 'br2';
-const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], seenStorm:false, cans:0 });
+const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], seenStorm:false, cans:0 });
 export let D = fresh();
 export function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if(s && s.v === 2) D = { ...fresh(), ...s }; else { D.best = +(localStorage.getItem('br_best') || 0) || 0; if(localStorage.getItem('br_vib') === '0') D.vib = false; } }catch(e){}
@@ -9,7 +9,7 @@ export function load(){
   if(cansOpen() && !D.cansGift){ D.cansGift = true; D.cans = Math.max(D.cans, CANETTE.cadeau); }          // le cuistax déjà au garage : cadeau de bienvenue
 }
 export function save(){ try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){} }
-export function wipe(){ const k = { lang:D.lang, music:D.music, sound:D.sound, vib:D.vib, quality:D.quality, calm:D.calm, buttons:D.buttons, frites20:D.frites20, cote:D.cote }; D = { ...fresh(), ...k }; save(); }
+export function wipe(){ const k = { lang:D.lang, music:D.music, sound:D.sound, voix:D.voix, vib:D.vib, quality:D.quality, calm:D.calm, buttons:D.buttons, frites20:D.frites20, cote:D.cote }; D = { ...fresh(), ...k }; save(); }
 export const cansOpen = () => D.cars.includes(CANETTE.avec);
 export const starKey = (level, tour) => tour + '-' + level;
 export const starsOf = (level, tour) => D.stars[starKey(level, tour)] || [0, 0, 0];

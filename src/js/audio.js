@@ -3,7 +3,7 @@ import { on, vel } from './game.js';
 
 const LOOP = { route:94.8837, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
 const SUITE = { perdu:'quai' };                                         // ce qui s'enchaîne après un court morceau
-let ctx, master, mus, fxb, eng, filt, buf = {}, cur = null, want = null, noiseB, vols = { m:.7, f:.9 }, dim = 1, E = {}, comboT = 0, combo = 0;
+let ctx, master, mus, fxb, eng, filt, buf = {}, cur = null, want = null, noiseB, vols = { m:.7, f:.9 }, dim = 1, duc = 1, voc, voix = null, E = {}, comboT = 0, combo = 0;
 
 export function unlock(){                                              // les navigateurs n'autorisent le son qu'après un toucher
   if(!ctx){ const A = window.AudioContext || window.webkitAudioContext; if(!A) return; ctx = new A({ latencyHint:'interactive' }); build(); }
@@ -11,13 +11,13 @@ export function unlock(){                                              // les na
 }
 export function suspend(){ if(ctx) ctx.suspend().catch(() => {}); }
 export function resume(){ if(ctx) ctx.resume().catch(() => {}); }
-export function setVolumes(m, f){ vols = { m, f }; if(!ctx) return; const t = ctx.currentTime; mus.gain.setTargetAtTime(m*m*.72*dim, t, .08); fxb.gain.setTargetAtTime(f*f*.9, t, .05); eng.gain.setTargetAtTime(f*f*.9, t, .05); }
+export function setVolumes(m, f){ vols = { m, f }; if(!ctx) return; const t = ctx.currentTime; mus.gain.setTargetAtTime(m*m*.72*dim*duc, t, duc < 1 ? .08 : .25); voc.gain.setTargetAtTime(f*f*1.25, t, .05); fxb.gain.setTargetAtTime(f*f*.9, t, .05); eng.gain.setTargetAtTime(f*f*.9, t, .05); }
 export function setDim(on){ dim = on ? .4 : 1; if(ctx){ setVolumes(vols.m, vols.f); filt.frequency.setTargetAtTime(on ? 700 : 19000, ctx.currentTime, .12); } }
 
 function build(){
   const c = ctx, comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; comp.connect(c.destination);
   master = c.createGain(); master.connect(comp); filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 19000; filt.connect(master);
-  mus = c.createGain(); mus.connect(filt); fxb = c.createGain(); fxb.connect(master); eng = c.createGain(); eng.connect(master); setVolumes(vols.m, vols.f);
+  mus = c.createGain(); mus.connect(filt); fxb = c.createGain(); fxb.connect(master); voc = c.createGain(); voc.connect(master); eng = c.createGain(); eng.connect(master); setVolumes(vols.m, vols.f);
   noiseB = c.createBuffer(1, c.sampleRate*2, c.sampleRate); const d = noiseB.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
   engine(); for(const n of ['accueil', 'gagne', 'perdu']) load(n);     // les autres musiques arrivent à la demande
   document.addEventListener('visibilitychange', () => document.hidden ? suspend() : resume());
@@ -36,6 +36,18 @@ export function music(n, force, suite = SUITE[n]){                              
   if(n && !buf[n]) load(n); if(!n || !buf[n] || cur) return; if(LOOP[n]) vieille(n);
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[n]; if(LOOP[n]){ s.loop = true; s.loopStart = .3; s.loopEnd = .3 + LOOP[n]; } g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1, t + (LOOP[n] ? .5 : .03)); s.connect(g).connect(mus); s.start(t, LOOP[n] ? .3 : 0); cur = { n, s, g }; if(suite && !LOOP[n]) s.onended = () => { if(want === n) music(suite); };
 }
+
+// ---------- info trafic parlée : trois notes, la voix, et la musique qui s'efface ----------
+export const VOIX = ['fr'];                                             // langues enregistrées (audio/radio/<langue>-<annonce>.mp3)
+const baisse = v => { duc = v; setVolumes(vols.m, vols.f); };
+export async function radio(lang, id){
+  if(!ctx || ctx.state !== 'running' || vols.f <= 0 || !VOIX.includes(lang)) return; radioStop(); const moi = voix = { id };
+  try{ const r = await fetch(`audio/radio/${lang}-${id}.mp3`); if(!r.ok) throw 0; const b = await ctx.decodeAudioData(await r.arrayBuffer()); if(voix !== moi) return;
+    baisse(.3); [[0, 784], [.13, 988], [.26, 1319]].forEach(([t, f]) => tone(f, .3, { type:'triangle', v:.13, t })); noise(.5, { f:2600, v:.05, a:.1, q:.6, t:.15 });
+    const s = moi.s = ctx.createBufferSource(); s.buffer = b; s.connect(voc); s.start(ctx.currentTime + .55); s.onended = () => { if(voix === moi){ voix = null; noise(.16, { f:2600, v:.05, q:.6 }); baisse(1); } };
+  }catch(e){ if(voix === moi) voix = null; }                            // hors ligne : le texte suffit
+}
+export function radioStop(){ const o = voix; if(!o) return; voix = null; if(o.s) try{ o.s.stop(); }catch(e){} baisse(1); }
 
 // ---------- briques de bruitage ----------
 function tone(f, d, o = {}){
@@ -138,8 +150,9 @@ export function tick(S, dt, car, rainy){
   if(play && S.star > 0){ zapT -= dt; if(zapT <= 0){ zapT = .12 + Math.random()*.3; sfx('zap', .6 + Math.random()*.6); } }
   if(play && car === 'cuistax'){ bellT -= dt; if(bellT <= 0){ bellT = 5 + Math.random()*7; sfx('bell'); } }
 }
-on('sfx', sfx); on('boss', w => { if(w === 'start') sfx('bossroar'); }); on('dying', () => { sfx('crash', 1); });
+on('mode', m => { if(m !== 'play') radioStop(); });
+on('sfx', sfx); on('boss', w => { if(w === 'start'){ radioStop(); sfx('bossroar'); } }); on('dying', () => { radioStop(); sfx('crash', 1); });
 
 on('strike', () => sfx('zap', 2));
 
-export const etat = () => ctx ? { ctx:ctx.state, musiques:Object.keys(buf), boucles:Object.keys(LOOP), en_cours:cur && cur.n } : null;
+export const etat = () => ctx ? { ctx:ctx.state, musiques:Object.keys(buf), boucles:Object.keys(LOOP), en_cours:cur && cur.n, voix:voix && voix.s ? voix.id : null, baisse:duc } : null;

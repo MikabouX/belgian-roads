@@ -16,7 +16,7 @@ Fait en v2.0 : rétroviseur, tunnel, étoiles, garage, véhicules, musique et mo
 - Essai sur un vrai téléphone.
 
 ## Pistes
-- Voix belge pour l'info trafic (ElevenLabs).
+- Info trafic parlée en néerlandais et en anglais (le français est fait, v2.9).
 - Classement en ligne (il faudrait un accès internet et revoir la confidentialité).
 - Défi du jour, succès Google Play Jeux.
 - Version iPhone.

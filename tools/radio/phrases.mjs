@@ -1,0 +1,1 @@
+const l=process.argv[2]; const m=await import('../../src/js/lang/' + l + '.js'); const Q=m.default||Object.values(m)[0]; const o=[]; for(const k in Q.radio) Q.radio[k].forEach((t,i)=>o.push([k+i,t])); for(const k in Q.news) o.push(['n'+k,Array.isArray(Q.news[k])?Q.news[k][0]:Q.news[k]]); console.log(JSON.stringify(o));

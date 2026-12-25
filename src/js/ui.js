@@ -6,7 +6,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.8.0';
+export const VERSION = '2.9.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -98,7 +98,7 @@ let setFrom = 'title';
 function settings(){
   const d = D(), seg = (k, v, opts) => `<div class="seg">${opts.map(([val, t]) => `<button data-a="set:${k}:${val}" class="${String(v) === String(val) ? 'on' : ''}" aria-pressed="${String(v) === String(val)}">${t}</button>`).join('')}</div>`, yn = [['1', L.ui.on], ['0', L.ui.off]], row = (t, c, s = '') => `<div class="line"><span>${t}${s ? `<small>${s}</small>` : ''}</span>${c}</div>`, sl = (k, v, t) => `<label class="line"><span>${t}</span><input type="range" min="0" max="1" step=".05" value="${v}" data-k="${k}" style="--v:${v*100}%"></label>`;
   show('settings', head(L.ui.settings, '', 'setback') + `<div class="list">${row(L.ui.language, seg('lang', L.code, Object.values(LANGS).map(x => [x.code, x.label])))}${sl('music', d.music, L.ui.music)}${sl('sound', d.sound, L.ui.sounds)}
-   ${row(L.ui.frites20, seg('frites20', d.frites20 ? 1 : 0, yn), L.ui.frites20Sub)}${row(L.ui.vibration, seg('vib', d.vib ? 1 : 0, yn))}${row(L.ui.quality, seg('quality', d.quality, [['auto', L.ui.qAuto], ['low', L.ui.qLow], ['medium', L.ui.qMedium], ['high', L.ui.qHigh]]))}${row(L.ui.calm, seg('calm', d.calm ? 1 : 0, yn), L.ui.calmSub)}${row(L.ui.cote, seg('cote', d.cote, [['g', L.ui.gauche], ['d', L.ui.droite]]), L.ui.coteSub)}${row(L.ui.buttons, seg('buttons', d.buttons ? 1 : 0, yn), L.ui.buttonsSub)}
+   ${row(L.ui.frites20, seg('frites20', d.frites20 ? 1 : 0, yn), L.ui.frites20Sub)}${audio.VOIX.includes(L.code) ? row(L.ui.voix, seg('voix', d.voix ? 1 : 0, yn), L.ui.voixSub) : ''}${row(L.ui.vibration, seg('vib', d.vib ? 1 : 0, yn))}${row(L.ui.quality, seg('quality', d.quality, [['auto', L.ui.qAuto], ['low', L.ui.qLow], ['medium', L.ui.qMedium], ['high', L.ui.qHigh]]))}${row(L.ui.calm, seg('calm', d.calm ? 1 : 0, yn), L.ui.calmSub)}${row(L.ui.cote, seg('cote', d.cote, [['g', L.ui.gauche], ['d', L.ui.droite]]), L.ui.coteSub)}${row(L.ui.buttons, seg('buttons', d.buttons ? 1 : 0, yn), L.ui.buttonsSub)}
    <div class="col">${btn('how', L.ui.howto, 'blue')}${setFrom === 'title' ? btn('tuto', L.ui.tutorial, 'blue') : ''}${btn('about', L.ui.about, 'blue')}${setFrom === 'title' ? btn('reset', L.ui.reset, 'ghost red') : ''}</div></div>`, { opaque:true });
 }
 function how(){ const li = (id, a) => `<li>${id === 'bau' ? '<span class="bau"></span>' : im(id)}<span><b>${a[0]}</b>${a[1]}</span></li>`; show('how', head(L.ui.howto, '', 'settings') + `<div class="list"><div class="swipes"><div><i class="h"></i><span>← →</span></div><div><i class="v"></i><span>↑ ↓</span></div></div><h3>${L.ui.objects}</h3><ul class="items">${Object.entries(L.items).map(([k, a]) => li(k, a)).join('')}</ul><h3>${L.ui.dangers}</h3><ul class="items">${Object.entries(L.dangers).map(([k, a]) => li(k, a)).join('')}</ul></div>`, { opaque:true }); }
@@ -213,7 +213,10 @@ on('msg', (key, tone, p) => {
 });
 const cityName = c => { const T = L.levels[S.lv.id]; return c === 'to' ? T.to : c === 'mid0' ? T.mid[0] : T.mid[1]; };
 let pops = 0; on('pop', (txt, tone) => { if(pops > 5) return; pops++; const e = document.createElement('div'); e.className = 'p ' + (tone || ''); e.textContent = txt; const [x, y] = R.screenPos(S.player.x, 1.8 + S.player.lift*5, PPOS() + 1); e.style.left = clamp(x, 40, innerWidth - 40) + 'px'; e.style.top = y + 'px'; $('pops').append(e); setTimeout(() => { e.remove(); pops--; }, 850); });
-let radioTm; on('radio', (k, a) => { const el = $('radio'); el.querySelector('span').textContent = k === 'news' ? L.news[a] : pick([...L.radio.all, ...(L.radio[a] || []), ...(L.radio[a] || [])]); el.querySelector('b').textContent = L.radioName; el.className = 'on'; clearTimeout(radioTm); radioTm = setTimeout(() => el.className = '', 6200); });
+let radioTm, dites = []; on('radio', (k, a) => {
+  const loc = (L.radio[a] || []).map((t, i) => [a + i, t]), tout = k === 'news' ? [['n' + a, L.news[a]]] : [...L.radio.all.map((t, i) => ['all' + i, t]), ...loc, ...loc], neuf = tout.filter(x => !dites.includes(x[0])), [id, texte] = pick(neuf.length ? neuf : tout); dites = [...dites, id].slice(-9);
+  if(D().voix) audio.radio(L.code, id);
+  const el = $('radio'); el.querySelector('span').textContent = texte; el.querySelector('b').textContent = L.radioName; el.className = 'on'; clearTimeout(radioTm); radioTm = setTimeout(() => el.className = '', 6200); });
 let toastTm; export function toast(t){ const e = $('toast'); e.textContent = t; e.className = 'on'; clearTimeout(toastTm); toastTm = setTimeout(toastHide, 2200); } function toastHide(){ $('toast').className = ''; }
 on('fini', k => emit('msg', 'fini.' + k, 'info')); on('canette', n => { D().cans = n; store.save(); }); on('skills', skills); on('lost', () => { for(const id of ['bS', 'bM']) if($(id).classList.contains('on')){ const e = $(id); e.classList.remove('lost'); void e.offsetWidth; e.classList.add('lost'); setTimeout(() => e.classList.remove('lost'), 700); } }); on('lives', () => { lives(); }); on('impact', () => { $('intro').className = ''; requestAnimationFrame(() => { lives(); const l = $('lives'); l.classList.remove('hit'); void l.offsetWidth; l.classList.add('hit'); }); });
 on('cub', (n = 1) => { runCubs += n; runTot += n; }); on('mult', () => { const m = $('multB'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); });

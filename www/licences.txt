@@ -8,6 +8,7 @@ Thèmes de MikabouX (« Le prisme »), arrangements de Claude (Anthropic). Instr
 - Salamander Grand Piano, Alexander Holm, licence Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/)
 - Échantillons du Philharmonia Orchestra (guitare, mandoline, saxophone)
 - VSCO 2 Community Edition et VCSL (Versilian Studios), batteries, guitares et basses Karoryfer Samples (Big Rusty Drums, Emilyguitar, Black And Green Guitars, Black And Blue Basses) : domaine public (CC0)
+- Voix de l'info trafic : voix de synthèse ElevenLabs (« Victor »)
 
 ==== three.js (moteur 3D) ====
 The MIT License

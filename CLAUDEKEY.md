@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 25/12/2026 (v2.8.0). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 25/12/2026 (v2.9.0). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -57,6 +57,8 @@ Détours (v2.5) : décrits dans `BONUS` avec `detour:1` (véhicule `car`, objet 
 « Rentrer en train » (v2.5.4) : écran `train`, vue `quai` (`RD.quai`, `RD.cameraQuai`), textes `L.quai`. Une canette par `GORGEE`, le retard affiché augmente de 3 minutes à chaque fois.
 
 Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend la bretelle, puis mode `station` (`updateStation`, dessin `RD.station`).
+
+Info trafic parlée (v2.9) : `audio/radio/<langue>-<annonce>.mp3` (annonce = région + rang dans `L.radio`, ou `n` + étape pour `L.news`), `VOIX` et `radio()` dans `audio.js`. Changer ou déplacer une phrase de `fr.js` oblige à refaire son enregistrement. Outils : `tools/radio/coupe.py` puis `sortie.py`.
 
 Musiques (v2.8) : `AIR`, `AIR_ETAPE`, `AIR_BONUS`, `airPays` dans `ui.js` ; `quai` suit `perdu` (`SUITE`), `accueil` sert aussi à la scène finale. `tools/musique.py` ne sert plus que pour `perdu`. Les grandes boucles se chargent à la demande (`prepare`) et 200 secondes au plus restent décodées en mémoire. Sur le web, elles sont gardées hors ligne après la première écoute (cache `brm-` de `sw.js`). Sources sur le Mac : `~/Claude/Le prisme/Musique/Musiques Belgian Roads`. Crédits obligatoires dans `www/licences.txt`.
 
