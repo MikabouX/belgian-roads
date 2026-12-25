@@ -109,4 +109,4 @@ export const VEHICLES = [
 // « vite » : vitesse par rapport à la voiture (m/s), « pause » entre deux lancers, « lourd » : canettes pour un poids lourd ou une touche de boss, « pv » : l'amende devant la police.
 export const CANETTE = { avec:'cuistax', prix:13, bac:24, max:99, cadeau:6, vite:46, pause:.28, lourd:3, pv:300 };
 export const FOLK_IDS = ['manneken','gilles','giants','dragon','tchantches','moussis','stilts','brabo'];
-export const WORDS = 31;             // mots du petit lexique belge (textes dans src/js/lang/)
+export const WORDS = 32;             // mots du petit lexique belge (textes dans src/js/lang/)
