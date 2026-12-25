@@ -5,7 +5,7 @@ import { S, on, PPOS, vel, rand, pick, clamp, unlocked } from './game.js';
 import { ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
 import { model, DEFS, ITEM_SCALE, TILT } from './models.js';
 import './modeles-detours.js';
-import * as RD from './rendu-detours.js';
+import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js';
 import { paintSky, paintSkyline, drawSign, SKY_W, SKY_H, HZ, SIL_W, SIL_H } from './scenery.js';
 
 // ---------- la route qui tourne, ajoutée à tous les matériaux ----------
@@ -381,11 +381,11 @@ export function draw(dt){
   // lumière du moment
   view.tun += ((S.tunnel ? 1 : 0) - view.tun)*Math.min(1, dt*3.5); const tn = view.tun, L = view.lights = Math.max(T.lights, tn*.9), fogK = S.fog || 0;
   hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*(1 - .5*tn)*(1 + (S.fin ? 1.1*L*lisse(S.fin.t, 1.5, 1.5) : 0)); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI*(1 - tn)*(1 - .5*fogK);
-  const sx = T.sun ? (T.sun.x - .5)*2 : .3; sun.position.set(clamp(sx, -.55, .55)*52, 62, 18 - 30); sun.target.position.set(0, 0, -30); if(view.mode === 'station'){ sun.position.set(RD.SX - 13, 25, RD.SZ + 34); sun.target.position.set(RD.SX, 0, RD.SZ); hemi.intensity *= 1.25; } uSunV.value.set(sx*.7, .55, -.6).normalize();
+  const sx = T.sun ? (T.sun.x - .5)*2 : .3; sun.position.set(clamp(sx, -.55, .55)*52, 62, 18 - 30); sun.target.position.set(0, 0, -30); if(view.mode === 'station' || view.mode === 'quai'){ sun.position.set(RD.SX - 13, 25, RD.SZ + 34); sun.target.position.set(RD.SX, 0, RD.SZ); hemi.intensity *= 1.25; } uSunV.value.set(sx*.7, .55, -.6).normalize();
   const near = 70, far = ZFAR - 5; scene.fog.near = near*(1 - fogK) + 8*fogK; scene.fog.far = far*(1 - fogK) + 62*fogK; if(T.rain){ scene.fog.near *= .55; scene.fog.far *= .86; }
   uFx.value.x = p.x; uFx.value.y = L; uFx.value.z = pos % 960; uFx.value.w = (T.wet || 0)*(1 - tn); uG.uSmooth.value = S.smoothFrom === undefined ? 1e6 : S.smoothFrom - pos; uG.uTime.value = time % 10;
   skyMesh.rotation.y = head + time*.0006; silMesh.rotation.y = -Math.PI/2 + head; skyMesh.position.set(cam.position.x, 0, cam.position.z); silMesh.position.copy(skyMesh.position); silMesh.visible = tn < .8;
-  signN = 0; const halte = view.mode === 'aire' || view.mode === 'station'; uG.uHill.value = halte ? 0 : hillV;
+  signN = 0; const halte = view.mode === 'aire' || view.mode === 'station' || view.mode === 'quai'; uG.uHill.value = halte ? 0 : hillV;
 
   // mobilier répété : poteaux, bornes, lampadaires
   const ent = S.bridges.find(b => (b.kind === 'entree' || b.kind === 'sortie') && b.s + b.len > pos - 20 && b.s < pos + ZFAR + 60 && !halte && view.mode !== 'garage'), sens = ent && ent.kind === 'sortie' ? -1 : 1, ue = s => sens > 0 ? s - ent.s : ent.len - s + ent.s, trou = s => ent && ue(s) > ENTREE.rail[0] - 1 && ue(s) < ENTREE.rail[1] + 1; uG.uEntD.value = sens;
@@ -395,7 +395,7 @@ export function draw(dt){
   const f2 = Math.floor((pos - 60)/48); for(let i = 0; i < 8; i++){ const s = (f2 + i)*48 + 24, z = Z(s); if(z > 14) continue; if(inTun(s) || (halte && z > -20)) continue; put('lamp', -8.8, 0, z); if(L > .3){ const k = L*1.1; for(const q of [-1, 1]) glow.put(-8.8 + q*2.6, 9.9, z + .3, 3.2, 0, _c.setRGB(1*k, .7*k, .38*k)); } }
   const f3 = Math.floor((pos - 14)/100); for(let i = 0; i < 4; i++) if(!ent || Math.abs((f3 + i)*100 - ent.s - 60) > 75) put('km', 8.9, 0, Z((f3 + i)*100));
   }
-  drawDeco(); if(view.mode === 'aire') drawAire(dt); else if(view.mode === 'station') RD.station(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.doudou) RD.doudou(dt); if(S.vols && S.vols.length) RD.vols(dt); RD.mouette(dt); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
+  drawDeco(); if(view.mode === 'aire') drawAire(dt); else if(view.mode === 'station') RD.station(dt); else if(view.mode === 'quai') RD.quai(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.doudou) RD.doudou(dt); if(S.vols && S.vols.length) RD.vols(dt); RD.mouette(dt); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
   for(let i = hen.length - 1; i >= 0; i--){ const h = hen[i]; h.t += dt; const u = h.t/1.15; if(u > 1.5){ hen.splice(i, 1); continue; } const e = Math.min(1, u); put('hen', h.x + (cam.position.x*.9 + .2 - h.x)*e, .8 + Math.sin(e*1.9)*4.9 - (u > 1 ? (u - 1)*9 : 0), h.z + (cam.position.z - 2.6 - h.z)*e*e, .9 + .1*e, Math.sin(h.t*9)*.5, null, -.25 + Math.sin(h.t*13)*.3, Math.sin(h.t*11)*.35 + h.t*(u > 1 ? 4 : 0)); if(Math.random() < dt*26) burst(h.x + (cam.position.x - h.x)*e, 2 + e*2.5, -(h.z + (cam.position.z - 3 - h.z)*e*e), 'feather', 1); }
 
   // particules continues
@@ -418,6 +418,7 @@ function camera(dt, garage, v){
   }
   if(view.mode === 'aire'){ const y = .03; cam.position.set(AX + 4.3, y + 1.9, AZ + 2.7); cam.fov = port ? 50 : 32; cam.setViewOffset(W, H, port ? 0 : W*.17, port ? H*.2 : 0, W, H); cam.lookAt(AX - .3, y + 1.12, AZ - .1); cam.updateProjectionMatrix(); return; }
   if(view.mode === 'station'){ RD.cameraStation(cam, port, W, H); return; }
+  if(view.mode === 'quai'){ RD.cameraQuai(cam, port, W, H); return; }
   const title = S.mode === 'title', fin = S.fin ? lisse(S.fin.t, .5, 2) : 0;
   const tx = p.x*(port ? .74 : .5), ty = (port ? 6.6 : 4.7) + (S.haut || 0)*.34 + fl*2.6*(1 - view.tun) - view.tun*.9 - (title ? 1.2 : 0), tz = port ? -1.3 : -.6;
   camS.x += (tx - camS.x)*k; camS.y += (ty - camS.y)*Math.min(1, dt*4); camS.z += (tz - camS.z)*k; camS.roll += (-(p.vx || 0)*.0035 - camS.roll)*Math.min(1, dt*5);
@@ -451,7 +452,7 @@ const inTun = s => (S.bridges || []).some(b => b.kind === 'tunnel' && s > b.s - 
 
 function drawDeco(){
   for(const o of S.deco){
-    const z = Z(o.s); if(z < -ZFAR) continue; if(o.x > 0 && ((view.mode === 'aire' && z > -34) || (view.mode === 'station' && z > -58 && o.x < 62))) continue; if(lvlQ === 0 && z < -200) continue; const y = terrain(o.x, (S.pos % 960) - z), a = o.seed || 0, left = o.x < -8; if(sol && RD.decor(o, z, y)) continue;
+    const z = Z(o.s); if(z < -ZFAR) continue; if(o.x > 0 && ((view.mode === 'aire' && z > -34) || ((view.mode === 'station' || view.mode === 'quai') && z > -58 && o.x < 62))) continue; if(lvlQ === 0 && z < -200) continue; const y = terrain(o.x, (S.pos % 960) - z), a = o.seed || 0, left = o.x < -8; if(sol && RD.decor(o, z, y)) continue;
     switch(o.kind){
       case 'house': put('house', o.x, y - .2, z, .95 + o.sc*.12, (left ? Math.PI : 0) + (a % 1 - .5)*.3, ['#b8583f', '#a5523c', '#e9ddc6', '#c9795a', '#f0e6d2'][Math.floor(a % 5)]); break;
       case 'tower': put('tower', o.x, y, z, 9 + a % 5, 0, null, 0, 0, o.h || 20, 9 + a % 4); break;

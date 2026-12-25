@@ -22,3 +22,4 @@
 | 25/12/2026 | v2.5.1 | Victoire sur le Doudou : « El biète est morte ! In v'là co pou ein an », en montois dans les trois langues, sans traduction (choix de Michaël). |
 | 25/12/2026 | v2.5.2 | « Binaise » veut dire « content ». « Il est binaise t'sé ! » quand une queue de poisson nous touche, même si un cornet encaisse. « Godferdom » : 32e mot et trois messages d'accident. |
 | 25/12/2026 | v2.5.3 | « C'est skerp » : 33e mot, et message quand une caravane nous écrase contre la berne, même si un cornet encaisse. |
+| 25/12/2026 | v2.5.4 | « Rentrer en train » : le chauffeur attend sur le quai, « J'ai le temps pour une petite douzaine ! ». Le retard augmente, les canettes se vident, les trains passent sans s'arrêter. |

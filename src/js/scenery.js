@@ -103,7 +103,7 @@ function fit(x, txt, max, size, w = 800){ do { x.font = `${w} ${size}px ${FONT}`
 function rr(x, a, b, w, h, r){ x.beginPath(); x.roundRect(a, b, w, h, r); }
 export function drawSign(d){
   if(d.kind === 'pompe'){                                             // l'écran de la pompe
-    const c = canvas(256, 136), x = c.getContext('2d'); x.fillStyle = '#0b130e'; x.fillRect(0, 0, 256, 136); x.strokeStyle = '#59636d'; x.lineWidth = 8; x.strokeRect(0, 0, 256, 136); x.fillStyle = '#7dffa0'; x.textBaseline = 'middle'; x.textAlign = 'right'; d.lines.forEach((t, i) => { x.font = `800 50px ${FONT}`; x.fillText(t, 236, 40 + i*56); });
+    const c = canvas(256, 136), x = c.getContext('2d'); x.fillStyle = '#0b130e'; x.fillRect(0, 0, 256, 136); x.strokeStyle = '#59636d'; x.lineWidth = 8; x.strokeRect(0, 0, 256, 136); x.fillStyle = d.jaune ? '#ffcf2e' : '#7dffa0'; x.textBaseline = 'middle'; x.textAlign = 'right'; d.lines.forEach((t, i) => { x.font = `800 ${d.jaune && !i ? 36 : 50}px ${FONT}`; x.fillText(t, 236, 40 + i*56); });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   const c = canvas(1024, d.kind === 'border' ? 448 : 288), x = c.getContext('2d'), Wd = c.width, H = c.height; x.textBaseline = 'middle';

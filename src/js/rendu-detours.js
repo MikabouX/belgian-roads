@@ -161,3 +161,20 @@ export const cameraStation = (cam, port, W, H) => {
   haut = port; const a = S.station, t = a && a.ph === 'pompe' ? a.t : 0, r = Math.sin(t*.35)*.3, fin = S.mode !== 'station'; cam.position.set(SX + (port ? -.7 : .1) + r, port ? 3.5 : 2.15, SZ + (port ? 10.4 : 7.8)); cam.fov = port ? Math.min(74, 2*Math.atan(.246/(W/H))*180/PI) : 36;
   cam.setViewOffset(W, H, port ? 0 : fin ? W*.17 : 0, port ? (fin ? H*.2 : -H*.05) : 0, W, H); cam.lookAt(SX + (port ? .05 : .1), port ? 1.05 : 1.3, SZ - .4); cam.updateProjectionMatrix();
 };
+// ---------- le quai de gare : on rentre en train, avec du retard ----------
+export const GORGEE = 4.6;                                             // une canette toutes les 4,6 secondes (view.quai compte le temps)
+export function quai(dt){
+  view.quai += dt; const t = view.quai, nb = Math.floor(t/GORGEE), c = t % GORGEE/GORGEE, k = c < .42 ? 0 : c < .52 ? (c - .42)*10 : c < .8 ? 1 : c < .9 ? 1 - (c - .8)*10 : 0, e = k*k*(3 - 2*k), ry = .16, y0 = .62, G = (x, y, z) => [SX + x*Math.cos(ry) + z*Math.sin(ry), y0 + y, SZ + z*Math.cos(ry) - x*Math.sin(ry)], br = Math.sin(t*1.6)*.006;
+  put('quai', SX, y0, SZ, 1);
+  // le gars sur son banc
+  put('guybody', SX, y0 + br, SZ, 1, ry); put('guyhead', SX, y0 + 1.24 + br, SZ, 1, ry + (1 - e)*Math.sin(t*.7)*.4, null, -.42*e + (1 - e)*Math.sin(t*.9)*.05); blob.put(SX, y0 + .05, SZ + .2, 2.4, 0, null, 0, 0, 1, 1.4);
+  const m = [.05, 1.3, .3], g = [.34, .82, .42], h = g.map((v, i) => v + (m[i] - v)*e), el = G((.29 + h[0])/2 + .16, (1.13 + h[1])/2 - .12 - .06*e, h[2]/2 + .02); limb(G(.29, 1.13, 0), el); limb(el, G(...h)); limb(G(-.29, 1.13, 0), G(-.42, .84, .14)); limb(G(-.42, .84, .14), G(-.2, .62, .4)); const q = G(h[0], h[1] - .07, h[2] + .05); put('can', q[0], q[1], q[2], 1, ry, null, -1.35*e);
+  // la petite douzaine : les pleines à sa gauche, les vides à sa droite
+  const vides = Math.min(12, nb), reste = Math.max(0, 11 - nb); for(let i = 0; i < reste; i++) put('can', SX + .62 + (i % 4)*.15, y0, SZ + .42 + Math.floor(i/4)*.15, 1.1, i);
+  for(let i = 0; i < vides; i++){ const deb = i % 3 !== 1; put('can', SX - .62 - (i % 4)*.17, y0 + (deb ? 0 : .07), SZ + .4 + Math.floor(i/4)*.2 + (i % 2)*.05, 1.1, i*1.3, null, deb ? 0 : PI/2); }
+  // l'afficheur, dont le retard augmente
+  putSign({ kind:'pompe', jaune:true, lines:[view.retard || '', '+' + (47 + nb*3) + ' min'] }, SX + .86, y0 + 2.87, SZ - .55, 1.24, .64);
+  // un train passe sans s'arrêter, puis un autre dans l'autre sens
+  for(const [v, sens, per, dep] of [[-3.2, 1, 17, 9], [-8, -1, 23, 2]]){ const u = (t + dep) % per, x = -95 + u*34; if(x < 150) for(let i = 0; i < 4; i++) put('wagon', SX + sens*(x - i*15.1), y0 - .45, SZ + v, 1); }
+}
+export const cameraQuai = (cam, port, W, H) => { const r = Math.sin(view.quai*.3)*.14; cam.position.set(SX + (port ? .2 : .2) + r, 2.35, SZ + (port ? 6.3 : 6)); cam.fov = port ? Math.min(74, 2*Math.atan(.245/(W/H))*180/PI) : 36; cam.setViewOffset(W, H, port ? 0 : W*.17, port ? H*.06 : H*.06, W, H); cam.lookAt(SX + (port ? .1 : .2), 2.0, SZ - .2); cam.updateProjectionMatrix(); };

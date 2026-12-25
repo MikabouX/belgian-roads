@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 25/12/2026 (v2.5.3). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 25/12/2026 (v2.5.4). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -43,6 +43,8 @@ Toujours une issue (v2.2.2, `src/js/issue.js`, module pur) : `projette()` calcul
 Bouton d'action (v2.5) : `action(n)` dit quoi faire et si c'est prêt, `useAction(n)` le fait. Sur la route : phares (`PHARES`, police devant quand on roule sur la BAU), huile, canon. Dans les détours : `PRET`, `actionDetour()`. Le RAVeL a deux boutons (saut et sonnette). Côté choisi dans les réglages (`D.cote`). Touches E et K. Réparer après une panne : `prixRetour()`, réglage `REPARE`. Un chou (`toucheChou`) ralentit et vide 8 cuberdons (`CHOU`).
 
 Détours (v2.5) : décrits dans `BONUS` avec `detour:1` (véhicule `car`, objet `item`, actions `act` et `act2`, objectifs `obj`, étape à finir `apres`), liste `DETOURS`. Étoiles sous la clé `d-<nom>`. Un mur de promeneurs porte `mur` : `issue.js` l'ignore, il est fait pour être sauté. Personne n'est jamais blessé : les gens sautent de côté (`plonge`). `S.saut` et `S.haut` : le saut ; `S.figure` : la figure en l'air ; `S.doudou` : le dragon, qui vise (`vise`), fouette (`fouette`), puis est pris. Décor : `decoDetour()`. Sol : `THEMES.sol` 1 digue, 2 pavés, 3 eau, 4 chemin. Test : `node tools/detours.mjs 20`.
+
+« Rentrer en train » (v2.5.4) : écran `train`, vue `quai` (`RD.quai`, `RD.cameraQuai`), textes `L.quai`. Une canette par `GORGEE`, le retard affiché augmente de 3 minutes à chaque fois.
 
 Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend la bretelle, puis mode `station` (`updateStation`, dessin `RD.station`).
 

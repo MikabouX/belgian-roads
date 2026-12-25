@@ -143,7 +143,7 @@ Zero alcohol and zero phone behind the wheel. Safe travels, and good luck.
 
 **Classification du contenu (IARC)** :
 - Violence : accrochages de voitures de dessin animé, sans blessé ni sang. Une poule est éjectée, elle râle et repart. Dans les détours, les passants sautent de côté et personne n'est blessé ; à Mons, on lance des lances sur un dragon de procession.
-- Alcool : oui. Un homme boit une cannette à une table (écran de pause, avec le rappel « zéro alcool au volant »), le personnage en ouvre une à la fin, à l'arrêt, et le joueur peut acheter des canettes avec la monnaie gagnée dans le jeu (jamais d'argent réel) pour les lancer sur les autres voitures. Dans le bonus allemand, on ramasse des chopes de bière et des choucroutes, avec la mention « à consommer à l'arrêt ». À déclarer tel quel : l'âge conseillé peut monter.
+- Alcool : oui. Un homme boit une cannette à une table (écran de pause, avec le rappel « zéro alcool au volant »), le personnage en ouvre une à la fin, à l'arrêt, et le joueur peut acheter des canettes avec la monnaie gagnée dans le jeu (jamais d'argent réel) pour les lancer sur les autres voitures. Dans le bonus allemand, on ramasse des chopes de bière et des choucroutes, avec la mention « à consommer à l'arrêt ». Après une panne, « Rentrer en train » montre le chauffeur sur un quai, une douzaine de canettes de bière à ses pieds. À déclarer tel quel : l'âge conseillé peut monter.
 - Langage : un juron belge léger (« Godferdom ! »), à déclarer comme langage grossier peu fréquent et modéré.
 - Drogue, sexe, jeux d'argent : non.
 - Échanges entre joueurs, partage de position : non.

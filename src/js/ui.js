@@ -6,7 +6,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.5.3';
+export const VERSION = '2.5.4';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -154,7 +154,12 @@ function bonusDone(){
 function over(){
   bank(); const prix = prixRetour(), can = D().cubs >= prix, sc = Math.round(S.score); let rec = false; if(S.endless){ if(sc > D().bestEndless){ rec = D().bestEndless > 0; D().bestEndless = sc; } } D().best = Math.max(D().best, sc); store.save(); audio.music(null); audio.music('perdu'); emit('vib', [60, 60, 200]);
   show('over', `<div class="grow"></div><div class="panel"><h2>${L.ui.over}</h2><p>${pick(L.over)}</p><div class="sums"><div><small>${rec ? L.ui.newBest : L.ui.score}</small><b id="cs">0</b></div><div><small>${S.endless ? L.ui.distance : S.bonus ? L.ui.pris : L.ui.cub}</small><b>${S.endless ? num(S.dist) + ' m' : S.bonus ? num(S.bonus.n) + im(BONUS[S.bonus.kind].item) : num(Math.max(0, runTot)) + im('cub')}</b></div></div>${extras()}
-   ${prix ? `<button class="btn ${can ? 'yellow' : 'dis'}" data-a="continue"><span>${L.ui.contPay}</span>${im('cub')}<b>${num(prix)}</b></button><p class="sub">${can ? fill(L.ui.contVies, { n:num(D().cubs) }) : fill(L.ui.missing, { n:num(prix - D().cubs) })}</p>` : btn('continue', L.ui.contFree, 'yellow') + `<p class="sub">${L.ui.contOnce}</p>`}<div class="two">${btn('restart', L.ui.restart, can ? 'blue' : 'yellow', 'loop')}${btn('map', L.ui.giveUp, 'blue')}</div></div>`); count($('cs'), sc);
+   ${prix ? `<button class="btn ${can ? 'yellow' : 'dis'}" data-a="continue"><span>${L.ui.contPay}</span>${im('cub')}<b>${num(prix)}</b></button><p class="sub">${can ? fill(L.ui.contVies, { n:num(D().cubs) }) : fill(L.ui.missing, { n:num(prix - D().cubs) })}</p>` : btn('continue', L.ui.contFree, 'yellow') + `<p class="sub">${L.ui.contOnce}</p>`}<div class="two">${btn('restart', L.ui.restart, can ? 'blue' : 'yellow', 'loop')}${btn('train', L.ui.giveUp, 'blue')}</div></div>`); count($('cs'), sc);
+}
+let gorgees = 0;
+function train(){                                                      // on rentre en train : le chauffeur attend sur le quai
+  endMode = null; gorgees = 0; R.view.quai = 0; R.view.retard = L.ui.retard; R.view.mode = 'quai'; audio.setDim(false); audio.music('accueil');
+  show('train', `<div class="bubble in" id="bubble">${L.quai.debut}</div><div class="grow"></div>${btn('map', L.ui.monter, 'yellow')}`);
 }
 function bank(){ if(!runCubs) return; D().cubs = Math.max(0, D().cubs + runCubs); runCubs = 0; store.save(); }   // les cuberdons ramassés sont toujours gardés
 
@@ -228,6 +233,7 @@ const A = {
   restart(){ bank(); if(last.detour) goDetour(last.detour); else if(last.endless) goEndless(); else goStage(last.level, last.tour); }, continue(){ const prix = prixRetour(); if(D().cubs < prix){ audio.sfx('no'); toast(L.ui.notEnough); return; } if(prix){ D().cubs -= prix; store.save(); audio.sfx('buy'); } R.view.mode = 'game'; show('', ''); $('screen').hidden = true; $('hud').hidden = false; endMode = null; doContinue(); hudAll(); audio.music(airNow()); },
   cans(n){ n = Math.min(+n, CANETTE.max - D().cans); const prix = n*CANETTE.prix; if(n < 1){ audio.sfx('no'); toast(L.ui.canFull); return; } if(D().cubs < prix){ audio.sfx('no'); toast(L.ui.notEnough); return; } D().cubs -= prix; D().cans += n; store.save(); audio.sfx('cling', 1); garage(); },
   gar(d){ garageI = (garageI + +d + VEHICLES.length) % VEHICLES.length; R.view.orbit = .5; garage(); }, paint(i){ D().paint[VEHICLES[garageI].id] = +i; store.save(); garage(); }, drive(){ D().car = VEHICLES[garageI].id; store.save(); audio.sfx('good'); garage(); }, buy(){ const v = VEHICLES[garageI]; if(D().cubs < v.price){ audio.sfx('no'); toast(L.ui.notEnough); return; } D().cubs -= v.price; D().cars.push(v.id); D().car = v.id; if(v.id === CANETTE.avec && !D().cansGift){ D().cansGift = true; D().cans = CANETTE.cadeau; setTimeout(() => toast(L.ui.canNew), 1900); } store.save(); audio.sfx('buy'); R.burst(S.player.x, 3, 11, 'confetti', 70); garage(); toast(L.ui.newCar); },
+  train,
   f20(v, a, x){ D().frites20 = v === '1'; store.save(); A[a](x); },
   lang(k){ setLang(k); D().lang = k; store.save(); title(); }, tuto(){ D().tut = false; tour = 0; goStage(0, 0); }, reset(){ openSheet(`<p>${L.ui.resetAsk}</p><div class="two">${btn('close', L.ui.no, 'blue')}${btn('wipe', L.ui.yes, 'red')}</div>`); }, wipe(){ store.wipe(); tour = 0; applyCar(); title(); },
   set(k, v){ if(k === 'lang'){ setLang(v); D().lang = v; } else if(k === 'quality'){ D().quality = v; R.setQuality(v); } else if(k === 'cote') D().cote = v; else { D()[k] = v === '1'; if(k === 'calm') R.view.calm = D().calm; if(k === 'vib' && D().vib) emit('vib', 60); } store.save(); settings(); },
@@ -237,7 +243,7 @@ export function setLang(k){ L = LANGS[k] || LANGS.fr; document.documentElement.l
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(!b){ if(sheet && e.target.id === 'sheet') closeSheet(); return; } audio.unlock(); const [a, ...r] = b.dataset.a.split(':'); if(a !== 'go' && a !== 'buy' && a !== 'gar') audio.sfx('tap'); if(['map', 'garage', 'home'].includes(a) && ['over', 'pause', 'result'].includes(screen)) bank(); A[a] && A[a](...r); });
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if(!k) return; D()[k] = +e.target.value; e.target.style.setProperty('--v', D()[k]*100 + '%'); audio.unlock(); audio.setVolumes(D().music, D().sound); }); document.addEventListener('change', e => { if(e.target.dataset && e.target.dataset.k){ store.save(); if(e.target.dataset.k === 'sound') audio.sfx('coin'); } });
 // touche « retour » d'Android : vrai = géré ici, faux = l'appli peut se fermer
-window.brBack = () => { if(sheet){ closeSheet(); return true; } if(!screen){ if(S.mode === 'finale') skipFinale(); else pause(); return true; } if(screen === 'title') return false; if(screen === 'pause'){ resume(); return true; } if(screen === 'how' || screen === 'about'){ settings(); return true; } if(screen === 'settings'){ A.setback(); return true; } bank(); if(screen === 'over' || screen === 'result') map(); else title(); return true; };
+window.brBack = () => { if(sheet){ closeSheet(); return true; } if(!screen){ if(S.mode === 'finale') skipFinale(); else pause(); return true; } if(screen === 'title') return false; if(screen === 'pause'){ resume(); return true; } if(screen === 'how' || screen === 'about'){ settings(); return true; } if(screen === 'settings'){ A.setback(); return true; } bank(); if(screen === 'over' || screen === 'result' || screen === 'train') map(); else title(); return true; };
 window.brInsets = (t, r, b, l) => { const e = document.documentElement.style; e.setProperty('--st', t + 'px'); e.setProperty('--sr', r + 'px'); e.setProperty('--sb', b + 'px'); e.setProperty('--sl', l + 'px'); };
 window.brPause = () => { pause(); audio.suspend(); }; window.brResume = () => audio.resume();
 
@@ -263,6 +269,7 @@ export function step(dt){
   const m = S.mode; if(m === 'play' || m === 'dying' || m === 'title' || m === 'pause' || m === 'finale' || m === 'station') frame(dt); else { S.t += dt; if(S.fin) S.fin.t += dt; else if(m === 'leveldone' || m === 'bonusdone'){ S.pos += S.speed*.8*dt; for(const o of S.opp) o.s += o.spd*dt; } }
   if(endMode && performance.now() > endMode[1]){ const e = endMode[0]; endMode = null; if(e === 'leveldone') levelDone(); else if(e === 'bonusdone') bonusDone(); else over(); }
   if(!screen){ hud(); mirror(dt); } if(screen === 'pause' && (bub += dt) > 4.6){ bub = 0; const b = $('bubble'); if(b){ b.textContent = pick(L.guy); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); } }
+  if(screen === 'train'){ const n = Math.floor(R.view.quai/R.GORGEE); if(n !== gorgees){ gorgees = n; const b = $('bubble'); b.textContent = n >= 11 ? L.quai.fin : L.quai.suite[(n - 1) % L.quai.suite.length]; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); audio.sfx('glou1', n % 6); } }
   audio.tick(S, dt, R.view.vehicle, S.sky === 'pluie'); if(!menuOpaque) R.draw(dt);
 }
 export function start(){

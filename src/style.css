@@ -243,3 +243,5 @@ body.cine #hud>:not(#msgs){opacity:0!important;pointer-events:none;transition:op
 @media (prefers-reduced-motion:reduce){.logo,.panel,.card,.big i.on{animation-duration:.01s;animation-delay:0s}.skill.ready,.stage.cur .dot,#odin.on{animation:none}}
 @media (max-height:560px){#btns{bottom:calc(94px + var(--sb))}#btns span{position:absolute;left:88px;bottom:0;flex-direction:column;gap:8px}#btns #bR{margin-left:auto}body:has(#btns:not([hidden])) :is(#kA,#kZ){bottom:calc(98px + var(--sb))}body:has(#btns:not([hidden])) :is(#hud.agauche #kA,#hud.adroite #kZ){left:104px}body:has(#btns:not([hidden])) :is(#hud.adroite #kA,#hud.agauche #kZ){right:104px}:is(#hud.agauche:has(#kA:not([hidden])),#hud.adroite:has(#kZ:not([hidden]))) #btns span{left:190px}}
 @media (max-width:345px){.f20 img{display:none}}
+.scr-train .bubble{top:auto;bottom:62%;left:46%;width:max-content;max-width:74%}
+@media (max-height:560px){.scr-train .bubble{left:27%;bottom:60%;max-width:46%}.scr-train .btn{width:320px;align-self:flex-end}}
