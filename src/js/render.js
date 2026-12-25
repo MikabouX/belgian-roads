@@ -519,7 +519,7 @@ function drawOdin(dt, x, lift){
 function drawTraffic(){
   for(const o of S.opp){ const z = Z(o.s), x = OPP_X[o.lane]; if(z < -ZFAR) continue; put(o.van ? 'van' : CARV[(o.s*7 | 0) & 0], x, 0, z, 1, Math.PI, o.color); if(z > -90) shadowBlob(x, z + 2, 2, 4); lights(x, z + .1, .62, .72, true); }
   if(S.amb && !S.amb.blocked) headBeam(S.amb.x, S.amb.s, S.amb.warn/2, true);
-  const a = S.amb; if(a && a.warn <= 0){ const z = Z(a.s), on = Math.floor(time*7) % 2; put('ambulance', a.x, 0, z, 1); shadowBlob(a.x, z - 2.7, 2.2, 5.6); for(const s of [-1, 1]){ const k = (s > 0) === !!on ? 1.6 : .15; glow.put(a.x + s*.55, 2.55, z, 3.4*k, 0, _c.setRGB(.15*k, .35*k, 1*k)); streaksOnRoad.put(a.x + s*.9, .05, z + 1, 3.4*k, 0, _c.setRGB(.06*k, .14*k, .5*k), 0, 0, 1, 7); } }
+  const a = S.amb; if(a && a.warn <= 0){ const z = Z(a.s), on = Math.floor(time*7) % 2; put('ambulance', a.x, 0, z, 1, -clamp((a.vx || 0)*.026, -.3, .3)); shadowBlob(a.x, z - 2.7, 2.2, 5.6); for(const s of [-1, 1]){ const k = (s > 0) === !!on ? 1.6 : .15; glow.put(a.x + s*.55, 2.55, z, 3.4*k, 0, _c.setRGB(.15*k, .35*k, 1*k)); streaksOnRoad.put(a.x + s*.9, .05, z + 1, 3.4*k, 0, _c.setRGB(.06*k, .14*k, .5*k), 0, 0, 1, 7); } }
 }
 const SPIN = 2.1;
 function drawObjects(dt){
@@ -527,14 +527,14 @@ function drawObjects(dt){
     const z = Z(o.s); if(z < -ZFAR || z > 17) continue;
     if(sol && !o.ko && !o.skid && !o.bonus && RD.objet(o, z)) continue;
     if(o.ko){ const k = o.ko; const n = o.type === 'car' ? CARV[o.v] : { bcone:'bcone', baril:'baril', chou:'chou', pepe:'pepe', panne:'car0', speeder:'speeder', insere:'speeder', truck:'truck', caravan:'car2', tracteur:'tracteur', boar:'boar', velo:'velo', works:'barrier', acc:'car1', ...RD.KO }[o.type]; if(n) put(n, o.x, k.y, z, 1, k.r*.6, o.color, k.r*.25, k.r*.5); continue; }
-    if(o.skid){ const a = o.skid.r, h = o.l/2, n = o.type === 'car' ? CARV[o.v || 0] : { pepe:'pepe', ...RD.SKID }[o.type] || 'speeder'; put(n, o.x + h*Math.sin(a), 0, z - h + h*Math.cos(a), 1, a, o.color); shadowBlob(o.x, z - h, 3, o.l + 1); continue; }
+    if(o.skid){ const a = o.skid.r, h = o.l/2, n = o.type === 'car' ? CARV[o.v || 0] : { pepe:'pepe', ...RD.SKID }[o.type] || (DEFS[o.type] ? o.type : 'speeder'); put(n, o.x + h*Math.sin(a), 0, z - h + h*Math.cos(a), 1, a, o.color); shadowBlob(o.x, z - h, 3, o.l + 1); continue; }
     if(o.bonus){
       const n = o.type === 'item' ? o.item : o.type, far = z < -170; if(o.type === 'cub' && far) continue; const y = .55 + (o.y || 0) + Math.sin(time*3.4 + o.seed*2)*.12, s = (ITEM_SCALE[n] || 1)*(o.type === 'cub' ? 1 : 1.2);
       put(n, o.x, y, z - .6, s, n === 'finchantier' ? 0 : TILT[n] ? Math.sin(time*SPIN + o.seed*.5)*.8 : time*SPIN + o.seed*.5, null, TILT[n] || 0); if(z > -90){ blob.put(o.x, .03, z - .6, 1.3, 0, null, 0, 0, 1, 1.1); if(o.type !== 'cub'){ const g = o.type === 'item' ? .42 : 1; glow.put(o.x, y + .6, z - .9, 4.4 + Math.sin(time*5)*.4, 0, _c.setRGB(.5*g, .4*g, .14*g)); } } continue;
     }
     switch(o.type){
       case 'car': put(CARV[o.v || 0], o.x, 0, z, 1, o.choc ? Math.sin(time*21)*.13*o.choc : 0, o.color, 0, o.choc ? Math.sin(time*17)*.07*o.choc : 0); shadowBlob(o.x, z - 1.8, 2, 4); lights(o.x, z, .62, .74, false, o.brake || o.jam); break;
-      case 'truck': put(o.choux !== undefined ? 'chouxtruck' : 'truck', o.x, 0, z, 1, 0, o.color); shadowBlob(o.x, z - 5.3, 2.6, 11); lights(o.x, z, .86, .8, false, o.brake); break;
+      case 'truck': { const g = o.tangue, q = g ? Math.exp(-g.t*1.3)*Math.sin(g.t*8.5)*g.dir : 0; put(o.choux !== undefined ? 'chouxtruck' : 'truck', o.x, Math.abs(q)*.16, z, 1, -q*.1, o.color, 0, -q*.2); } shadowBlob(o.x, z - 5.3, 2.6, 11); lights(o.x, z, .86, .8, false, o.brake); break;
       case 'pepe': put('pepe', o.x, 0, z, 1, o.choc ? Math.sin(time*21)*.13*o.choc : 0); shadowBlob(o.x, z - 1.7, 1.8, 3.6); lights(o.x, z, .55, .7, false, Math.sin(time*2) > .3); if(Math.floor(time*2.6) % 2) glow.put(o.x + .6, .7, z + .1, 1.3, 0, _c.setRGB(1, .55, .1)); break;
       case 'tracteur': put('tracteur', o.x, 0, z, 1, 0, '#3f8f4a'); shadowBlob(o.x, z - 2, 2.4, 4.4); if(Math.floor(time*3) % 2) glow.put(o.x, 2.95, z - .7, 2.4, 0, _c.setRGB(1, .55, .1)); break;
       case 'grease': put('grease', o.x, 0, z, 1); break;

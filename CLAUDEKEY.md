@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 25/12/2026 (v2.6.0). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 25/12/2026 (v2.7.0). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -21,6 +21,7 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `render.js` | three.js : route courbée dans le shader (`bendW`), sol, lumières, particules, caméra, qualité automatique, vues `game`, `garage`, `aire`, `station` ; `thumb()` pour les vignettes. `put()` range les objets lointains (`OMBRE`) dans un lot sans ombre |
 | `detours.js` | Règles des six détours et de la station-service : rangées, objets, boutons d'action, saut, figures, mouette, dragon |
 | `modeles-detours.js`, `rendu-detours.js` | Modèles 3D et dessin des détours et de la station |
+| `ambulance.js` | Chemin de l'ambulance (module pur) : 5,5 s devant elle, sur quatre bandes |
 | `issue.js` | « Toujours une issue » : calcule si la route reste jouable |
 | `audio.js` | Musiques (`www/audio`, boucles parfaites via `loopStart` à 0,3 s) et bruitages fabriqués en direct |
 | `ui.js` | Écrans, compteurs, messages, gestes, touche retour (`brBack`), encoche (`brInsets`) |
@@ -34,6 +35,12 @@ Chauffard (v2.1) : il choisit sa bande dès son arrivée (`warn` 2,1 s) ; `headB
 Boss (v2.2, réglages `FINAL` dans data.js) : à 84 % de l'étape d'Anvers, `startRavito()` (8,5 s, route vide, tout est aspiré : vies, frites, fusées, cuberdons), puis `startBoss()`. Le canon à babeluttes se tire au bouton d'action, 2 s de recharge (`FINAL.tir`), 10 touches (tempête de frites = 2) ; le combat dure une trentaine de secondes. À la 10e, `startFinale()` : mode `finale`, script `SCENE` dans game.js, dessin `drawFinale()` et caméra `finCam()` dans render.js. L'étape se termine là, sous le panneau de la frontière. Un toucher passe la scène après 3,6 s. `AP` (render.js) donne par véhicule la place du canon, du coude et de la portière : à compléter pour tout nouveau véhicule.
 
 Coup de flanc (v2.4) : dans `update()`, un choc dont l'écart latéral vient de se fermer (`px0`) est un choc de côté : `pousser()` envoie la voiture hors de la route sans coûter de vie (types `POUSSE`) ; dans les détours, `ecarte()` la décale. Par l'avant, ou contre un camion, une caravane, un tracteur, un convoi : une vie. Test : `node tools/flanc.mjs`.
+
+Ambulance (v2.7) : `trajet()` choisit la suite de bandes la moins encombrée. Elle ne quitte sa bande qu'après avoir doublé le joueur ; si tout est bouché elle patiente derrière (`a.tient`), prend une bande ouverte ou repasse plus tard. Les véhicules `CEDE` s'écartent à 120 m (`cede()`), une voiture peut se ranger sur la bande d'urgence puis revient (`reprend()`). En dernier recours, celui qui la bloque part dans la berme. Test : `node tools/ambulances.mjs 10` (avant : 7 obstacles traversés par ambulance, maintenant 0,1 à 0,2).
+
+Série de cuberdons (v2.7, `SERIE` dans data.js) : `serie()` fait monter la note ; après la plus aiguë, 5 cuberdons d'affilée rendent une vie (10 la fois suivante, puis 15 dans la même étape), ou 500 points si la jauge est pleine. Roue de secours (`roue`, `ROUES` = 2 au plus) : `S.roues` agrandit `maxLives` et suit dans `reste()` ; on repart toujours avec trois vies au moins.
+
+Élan (v2.7) : un poids lourd à deux bandes ou plus, atteint d'un seul geste, se décale d'une place (`bousculer()`) et la voiture prend la sienne ; sans place à côté, ou si c'est une caravane ou un tracteur, il part dans la berme. Juste à côté, un grand geste ne compte pas : le choc coûte et la voiture rebondit. `o.pare` : le camion barre le passage tant qu'il est à notre hauteur (`barre()`). Test : `node tools/serie.mjs`.
 
 Canettes (v2.4, réglages `CANETTE` dans data.js) : débloquées quand le cuistax est au garage, 13 cuberdons pièce (ou bac de 24), réserve `D.cans` (99 au plus), 6 offertes. `useCanette()` (bouton `kB`, touche B) lance droit devant ; `updateJets()` : une canette écarte une voiture, trois un poids lourd ou une touche de boss, le convoi s'en moque, amende de 300 devant la police. Test : `node tools/canettes.mjs`.
 

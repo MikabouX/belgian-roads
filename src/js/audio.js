@@ -55,7 +55,8 @@ function corne(t0, pts, d, v, o = {}){
 let tourKlaxon = 0;
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const FX = {
-  coin(){ const n = performance.now(); combo = n - comboT < 520 ? Math.min(combo + 1, 10) : 0; comboT = n; const f = 587*Math.pow(2, PENTA[combo]/12); tone(f*.5, .07, { type:'triangle', v:.2, to:f }); tone(f, .16, { v:.22, t:.03 }); tone(f*2, .1, { v:.07, t:.035 }); },
+  coin(k){ const n = performance.now(); combo = k !== undefined ? k : n - comboT < 520 ? Math.min(combo + 1, 10) : 0; comboT = n; const f = 587*Math.pow(2, PENTA[combo]/12); tone(f*.5, .07, { type:'triangle', v:.2, to:f }); tone(f, .16, { v:.22, t:.03 }); tone(f*2, .1, { v:.07, t:.035 }); },
+  vie(){ [[0, 7], [.09, 12], [.18, 16], [.27, 19], [.42, 16], [.51, 19], [.62, 24]].forEach(([t, n], i) => { const f = 392*Math.pow(2, n/12), d = i === 6 ? .75 : .15; tone(f, d, { type:'square', v:.085, t, lp:3400 }); tone(f, d*1.3, { type:'triangle', v:.2, t }); tone(f*2, d, { v:.05, t:t + .01 }); }); [0, 4, 7].forEach(n => tone(392*Math.pow(2, n/12), .8, { type:'triangle', v:.1, t:.62 })); noise(.8, { f:6500, to:9500, v:.05, t:.62 }); },
   power(){ [0, 4, 7, 12, 16].forEach((n, i) => tone(523*Math.pow(2, n/12), .22, { type:'triangle', v:.2, t:i*.055 })); noise(.35, { f:5000, to:9000, v:.05 }); },
   lane(b){ noise(.13, { f:900, to:2200, v:.07, q:1.5 }); if(b) for(let i = 0; i < 4; i++) noise(.03, { f:180, v:.35, t:.05 + i*.045, q:2 }); },
   gear(g){ noise(.05, { f:1400, v:.16 }); tone([150, 200, 260][g], .14, { type:'sawtooth', v:.1, to:[110, 260, 380][g], lp:900 }); if(g === 2) noise(.4, { f:700, to:3200, v:.09, a:.08 }); },

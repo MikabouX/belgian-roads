@@ -73,7 +73,9 @@ export const DETOURS = ['digue', 'doudou', 'terril', 'ravel', 'dinant', 'dunes']
 // Sauts : durée (s) et hauteur (m) au bouton et au tremplin ; au-dessus de « passe » mètres, plus rien ne touche. « figure » : durée d'une figure.
 export const SAUT = { bouton:[1.05, 2.7], tremplin:[1.35, 3.8], passe:.9, figure:.62 };
 // à partir de quelle étape (0 = Bruxelles) chaque nouveauté apparaît ; tout est débloqué au tour 2 et sur le Ring sans fin
-export const UNLOCK = { cam:1, entree:1, pepe:1, tracteur:1, praline:1, speeder:2, speculoos:2, pistolet:2, caravan:3, choux:3, mayo:3, boar:4, ice:4, fog:4, convoi:5 };
+export const SERIE = { temps:.52, haut:10, encore:5 };                 // cuberdons d'affilée : la note monte jusqu'à « haut », et « encore » cuberdons plus tard, une vie revient (puis le double, le triple… dans la même étape)
+export const ROUES = 2;                                                // roues de secours au plus : autant de places de vie en plus
+export const UNLOCK = { roue:1, cam:1, entree:1, pepe:1, tracteur:1, praline:1, speeder:2, speculoos:2, pistolet:2, caravan:3, choux:3, mayo:3, boar:4, ice:4, fog:4, convoi:5 };
 
 // Entrées d'autoroute : la bretelle arrive de la droite en courbe et rejoint la bande d'urgence au bout de « len » mètres (u = mètres depuis son début).
 // Le chauffard s'insère à u = « ou », « devant » mètres devant la voiture, freine à « frein » fois l'allure pendant « tient » s, puis file. « vise » : délai (s) où la bande visée s'éclaire. « vide » : zone sans autre obstacle autour de l'insertion.
