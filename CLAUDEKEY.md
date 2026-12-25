@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 25/12/2026 (v2.5.4). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 25/12/2026 (v2.6.0). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -16,6 +16,7 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `data.js` | Tous les réglages : bandes, ciels, paysages, étapes, objectifs, bonus, véhicules, prix |
 | `game.js` | Règles pures, sans image ni son. État `S`. Envoie des événements (`emit`) : sfx, msg, pop, burst, mode, theme, boss, folk, word, radio, vib… |
 | `models.js` | Modèles 3D fabriqués par code (`Builder`). 4e canal de couleur = matière : PAINT (teintée par la couleur de l'objet), GLASS, GLOW (lumineux), METAL, MATTE |
+| `figures.js` | Figures sculptées, lues dans `www/modeles.bin`. `put()` les choisit à moins de 50 m (`LOIN`) ; au-delà, ou si le fichier manque, le modèle simple de `models.js` |
 | `scenery.js` | Ciels et silhouettes de villes (canvas), panneaux, ponts, tunnel, péage |
 | `render.js` | three.js : route courbée dans le shader (`bendW`), sol, lumières, particules, caméra, qualité automatique, vues `game`, `garage`, `aire`, `station` ; `thumb()` pour les vignettes. `put()` range les objets lointains (`OMBRE`) dans un lot sans ombre |
 | `detours.js` | Règles des six détours et de la station-service : rangées, objets, boutons d'action, saut, figures, mouette, dragon |
@@ -51,6 +52,8 @@ Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend
 Musiques (v2.5) : `AIR`, `AIR_ETAPE`, `AIR_BONUS` dans `ui.js`. Les 8 grandes boucles se chargent à la demande (`prepare`) et 200 secondes au plus restent décodées en mémoire. Sur le web, elles sont gardées hors ligne après la première écoute (cache `brm-` de `sw.js`). Sources sur le Mac : `~/Claude/Le prisme/Musique/Musiques Belgian Roads`. Crédits obligatoires dans `www/licences.txt`.
 
 Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.pos), le joueur est à z = -10 (`ZP`).
+
+Figures sculptées (v2.6, lot 1 de la réfection des images) : folklore des ponts, quatre spectateurs (`fan` à `fan4`), cuistax (`p_cuistax` pour le joueur, `q_cuistax` allégé pour la circulation). Une figure par fichier dans `tools/sculpture/` ; `python3 tools/sculpture/fabrique.py [noms]` refait `www/modeles.bin` (finesse réglée dans `M`), puis `npm run build` et `python3 tools/icones.py folk_<nom>` pour l'album. Garder nom, place et taille de l'ancien modèle. Toujours laisser le modèle simple dans `DEFS`. Plan complet des 8 lots : https://claude.ai/artifact/3vaQMZDpYafTmbrcfKX4wp. Poids mesuré : +18 à +29 % de triangles sur les ponts, 60 images/s sur le téléphone de Michaël.
 
 ## Fabriquer et tester
 - `npm install` puis `npm run build` (esbuild) → `www/`. three est bloqué en 0.186.

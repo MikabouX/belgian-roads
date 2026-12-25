@@ -1,0 +1,30 @@
+from sculpt import *
+def figure():
+    f=Figure('giants'); AC='#c3ccd4'; OR='#f0bf4a'; VI='#7a3fa0'; NR='#1f1d24'; RG='#cf2433'; BL='#fffdf6'; MA='#232c4d'; pl_=lambda v,n,c: c*(.90+.10*np.sin(np.arctan2(v[:,0:1]-np.sign(v[:,0:1])*.75,v[:,2:3])*16))
+    I=np.eye(3,dtype=F)
+    # ---- Goliath : cuirasse, casque et massue ----
+    x=-.78; f.brut(tour([(.0,.0),(.60,.0),(.62,.06),(.54,.7),(.43,1.42),(.0,1.44)],30,c=(x,0,0)),MA,MATTE,pl_,sdf=cone((x,.72,0),.72,.61,.43)); f.brut(tour([(.605,.05),(.622,.06),(.608,.17),(.596,.17)],30,c=(x,0,0)),OR,MATTE)
+    cu=un(ell((x,1.98,.02),(.47,.52,.37)),ell((x,2.28,.0),(.42,.24,.30)),cyl((x,1.55,0),.12,.41,.05),k=.12); f.part(cu,AC,METAL,900,B=1.6,centre=(x,1.95,0))
+    f.part(peint(cu,reg(lambda X,y,z: np.abs(y-1.60)-.055),.022),VI,MATTE,420,h=.02,B=1.5,centre=(x,1.6,0)); f.part(peint(cu,reg(lambda X,y,z: np.abs(y-1.475)-.018),.02),OR,METAL,300,h=.014,B=1.5,centre=(x,1.5,0)); noeud(f,(x+.33,1.58,.30),VI,1.7)
+    zc=pose(cu,x,2.04); f.part(ell((x,2.04,zc+.01),(.085,.085,.045)),OR,METAL,140,B=.6,centre=(x,2.04,zc))
+    for i in range(8): a=i*np.pi/4; X,y=x+np.cos(a)*.155,2.04+np.sin(a)*.155; f.part(ell((X,y,pose(cu,X,y)+.002),(.070,.036,.024),rot(0,0,a)),OR,METAL,70,h=.012,B=.5,centre=(X,y,zc))
+    for s in (-1,1):
+        for y in (1.80,1.92,2.04,2.16,2.28): X=x+s*(.33 if y<2.2 else .29); f.part(sph((X,y,pose(cu,X,y)),.020),OR,METAL,24,B=.4,centre=(X,y,.2))
+        e=(x+s*.47,2.28,0); c_=(x+s*.60,1.93,.06); w=(x+s*.50,1.72,.32); f.part(un(sph(e,.15),cap(e,c_,.15,.17),k=.05),VI,MATTE,260,B=.9,centre=c_); M=vers(A(c_)-A(e)); f.brut(tour([(.17,.0),(.182,.03),(.172,.10),(.16,.10)],18,c=c_,M=M),OR,MATTE); f.part(cap(c_,w,.105,.085),NR,MATTE,130,B=.8,centre=w); f.part(ell((w[0],w[1]+.01,w[2]+.08),(.075,.08,.075)),'#e0a27c',MATTE,120,B=.5,centre=w)
+    f.brut(tour([(.16,2.42),(.20,2.45),(.185,2.53),(.15,2.55)],20,c=(x,0,0)),AC,METAL); C=(x,2.86,.02); visage(f,C,.300,I,'#e0a27c',NR,'long','sourire',.9)
+    f.part(inter(ell((x,2.98,-.0),(.372,.375,.372)),plan((0,-1,-.12),-3.02),k=.015),AC,METAL,420,h=.022,B=1.,centre=(x,3.1,0)); f.brut(tour([(.325,-.02),(.400,-.035),(.405,-.015),(.330,.03)],26,c=(x,3.05,.02),M=rot(.12)),AC,METAL); f.brut(anneau((x,3.075,.02),.345,.018,rot(.12),seg=24,s2=5),OR,METAL)
+    f.part(un(ell((x,3.42,.05),(.075,.13,.10)),sph((x,3.55,.12),.062),cap((x,3.55,.15),(x,3.52,.22),.03,.012),*[ell((x+s*.12,3.50,-.02),(.10,.15,.03),rot(0,0,-s*.7)) for s in (-1,1)],k=.04),OR,METAL,420,h=.014,B=.7,centre=(x,3.48,.05))
+    q=A((x+.52,0,.46)); f.part(chain([tuple(q+A((0,.55,0))),tuple(q+A((0,1.7,0))),tuple(q+A((.0,2.55,0))),tuple(q+A((0,2.80,0)))],[.055,.075,.125,.13],k=.04),'#7b4a2a',MATTE,300,B=1.6,centre=tuple(q+A((0,1.7,0))))
+    for i in range(7): a=i*2.4; p=q+A((np.cos(a)*.11,2.35+.075*i,np.sin(a)*.11)); f.brut(tour([(.022,0),(.0,.075)],6,c=tuple(p),M=vers((np.cos(a),.1,np.sin(a)))),'#eef1f4',METAL)
+    # ---- Madame Goliath : voile, couronne de fleurs, corselet ----
+    x=.78; f.brut(tour([(.0,.0),(.60,.0),(.62,.06),(.55,.55),(.36,1.42),(.0,1.44)],30,c=(x,0,0)),MA,MATTE,pl_,sdf=cone((x,.72,0),.72,.61,.36)); ju=cone((x,.72,0),.72,.62,.375,.03); f.part(inter(off(ju,.036),reg(lambda X,y,z: np.maximum(np.abs(X-x)-(.10+(1.42-y)*.20),-z)),k=.01),BL,MATTE,300,h=.03,B=1.6,centre=(x,.7,.3),teinte=lambda v,n,c: c*(.94+.06*np.sin(v[:,0:1]*50)))
+    for s in (-1,1): tige(f,[(x+s*(.10+(1.42-y)*.20),y,pose(ju,x+s*(.10+(1.42-y)*.20),y)+.042) for y in np.linspace(.05,1.40,9)],.022,RG)
+    bu=un(ell((x,1.88,.0),(.33,.44,.26)),ell((x,1.98,.12),(.27,.17,.20)),ell((x,2.18,-.01),(.32,.16,.22)),k=.10); f.part(bu,MA,MATTE,650,B=1.4,centre=(x,1.9,0)); dec=lambda y: np.clip(.05+(y-1.46)*.32,.02,.25); f.part(peint(bu,reg(lambda X,y,z: np.maximum(np.maximum(np.abs(X-x)-dec(y),-z),y-2.26)),.012),BL,MATTE,300,h=.018,B=1.3,centre=(x,1.9,.1))
+    for s in (-1,1): tige(f,[(x+s*dec(y),y,pose(bu,x+s*float(dec(y)),y)+.012) for y in np.linspace(1.50,2.26,10)],.020,RG)
+    noeud(f,(x,1.50,pose(bu,x,1.52)+.05),RG,1.5)
+    for s in (-1,1): e=(x+s*.33,2.18,0); c_=(x+s*.46,1.83,.05); w=(x+s*.20,1.62,.33); f.part(un(sph(e,.13),cap(e,c_,.125,.115),cap(c_,w,.105,.075),k=.05),BL,MATTE,320,B=.9,centre=c_); f.part(ell((x+s*.13,1.62,.37),(.075,.065,.065)),'#f2c3a0',MATTE,90,B=.5,centre=w)
+    for i in range(12): a=i*2.4; r=.13*np.sqrt((i+.5)/12); f.part(sph((x+np.cos(a)*r,1.80+np.sin(a)*r*.8,.45-.5*r),.050),(RG,'#ffd23f','#ffffff','#f07ab2')[i%4],MATTE,40,B=.5,centre=(x,1.8,.45))
+    f.part(cap((x,2.25,0),(x,2.6,.02),.10,.10),'#f2c3a0',MATTE,60,B=.8,centre=(x,2.4,0)); C=(x,2.72,.02); visage(f,C,.270,I,'#f2c3a0',NR,'long','sourire',.9,levres='#c8283a'); f.brut(bouge(anneau((0,0,0),.115,.016,seg=14,s2=5),(x,2.36,.02)),OR,METAL)
+    for i in range(18): a=i/18*2*np.pi; f.part(sph((x+np.cos(a)*.268,2.93+.015*(i%2),.0+np.sin(a)*.268),.050),('#ffffff','#f07ab2','#5aa648','#ffd23f')[i%4],MATTE,36,B=.4,centre=(x,2.93,0))
+    f.brut(nappe(lambda u,v: (x+np.sin((v-.5)*3.5)*(.27+.30*u**.8),2.98-1.75*u,-.02-np.cos((v-.5)*3.5)*(.27+.26*u**.8)+.03*np.sin(v*22)*u),9,17,.012),'#ffffff',MATTE)
+    f.bilan(); return f.cuire(force=.9)

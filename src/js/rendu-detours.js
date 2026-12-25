@@ -72,7 +72,7 @@ export function objet(o, z){
     case 'lapin': { const g = (time*2.6 + a) % 1; put('lapin', o.x, o.marche ? Math.sin(g*PI)*.7 : 0, z, 1.35, cap(o), null, o.marche ? (.5 - g)*.7 : 0); shadowBlob(o.x, z, .8, .7); return true; }
     case 'kayak': put('kayak', o.x - Math.sign(o.vx)*1.75, Math.sin(time*2 + a)*.06, z - .5, 1, cap(o), o.color, 0, Math.sin(time*2.6 + a)*.06); return true;
     case 'wagonnet': put('wagonnet', o.x - Math.sign(o.vx)*.8, Math.abs(Math.sin(time*15 + a))*.03, z - .5, 1.05, cap(o)); shadowBlob(o.x, z - .5, 2, 1.8); return true;
-    case 'cuistax': put('p_cuistax', o.x, .04, z, 1, Math.sin(time*1.7 + a)*.05, o.color); shadowBlob(o.x, z - 1.5, 1.9, 3.2); return true;
+    case 'cuistax': put('q_cuistax', o.x, .04, z, 1, Math.sin(time*1.7 + a)*.05, o.color); shadowBlob(o.x, z - 1.5, 1.9, 3.2); return true;
     case 'baignoire': put('p_baignoire', o.x, Math.sin(time*2.1 + a)*.08 - .06, z, 1, Math.sin(time*1.1 + a)*.08, o.color, Math.sin(time*1.7 + a)*.04, Math.sin(time*2 + a)*.05); if(z > -70 && Math.random() < .25) burst(o.x + rand(-.8, .8), .15, -z - .2, 'ecume', 1); return true;
     case 'trottinette': put('trottinette', o.x, 0, z, 1.08, Math.sin(time*1.6 + a)*.07, o.color, 0, Math.sin(time*1.6 + a)*.05); shadowBlob(o.x, z - .5, .9, 1.4); return true;
     case 'motard': put('p_moto', o.x, Math.abs(Math.sin(time*11 + a))*.06, z, .95, Math.sin(time*2 + a)*.06, o.color, 0, Math.sin(time*2 + a)*.07); shadowBlob(o.x, z - 1.2, 1.1, 2.4); if(z > -80 && Math.random() < .3) burst(o.x, .2, -z - .2, S.theme === 'dunes' ? 'sable' : 'suie', 1); return true;

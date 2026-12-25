@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import { S, on, PPOS, vel, rand, pick, clamp, unlocked } from './game.js';
 import { ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
-import { model, DEFS, ITEM_SCALE, TILT } from './models.js';
+import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
+import { figure, nomFigure } from './figures.js';
+const model = n => n.endsWith('+') ? figure(n) : simple(n);
 import './modeles-detours.js';
 import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js';
 import { paintSky, paintSkyline, drawSign, SKY_W, SKY_H, HZ, SIL_W, SIL_H } from './scenery.js';
@@ -106,11 +108,11 @@ class Pool {
   }
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; } this.n = 0; }
 }
-const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, house:30, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
+const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
 Object.assign(CAP, { foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:60, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
-export function put(name, ...a){ const loin = a[2] < OMBRE, k = loin ? name + '~' : name; let p = pools[k]; if(!p) p = pools[k] = new Pool(model(name), CAP[name] || 14, matFx, { cast:!loin && !NOCAST[name], receive:true }); p.put(...a); }
+export function put(objet, ...a){ const name = nomFigure(objet, a[2]), loin = a[2] < OMBRE, k = loin ? name + '~' : name; let p = pools[k]; if(!p) p = pools[k] = new Pool(model(name), CAP[name.replace('+', '')] || 14, matFx, { cast:!loin && !NOCAST[name], receive:true }); p.put(...a); }
 
 export let beam, glow, blob;
 let railD, rails = [], bolts = [], boltP = [], ground, uG, skyMesh, silMesh, skyC, silC, rain, streaks, smoke, sparks, bits, noiseTex, flashQ;
@@ -467,7 +469,7 @@ function drawDeco(){
     }
   }
 }
-function crowd(z, y, seed, n = 9){ for(let i = 0; i < n; i++){ const X = -6 + ((seed*97 + i*37) % 15) - 0; put('fan', X, y + Math.abs(Math.sin(time*5 + i*1.7))*.16, z + 1.9, 1, Math.PI*0 + (i % 3 - 1)*.3, ['#d9423f', '#ffd02e', '#1d2027', '#2f74c4', '#f4f1e8'][(i + Math.floor(seed*5)) % 5]); } }
+function crowd(z, y, seed, n = 9){ for(let i = 0; i < n; i++){ const X = -6 + ((seed*97 + i*37) % 15) - 0; put(['fan', 'fan2', 'fan3', 'fan4'][(i*3 + Math.floor(seed*7)) % 4], X, y + Math.abs(Math.sin(time*5 + i*1.7))*.16, z + 1.9, 1, Math.PI*0 + (i % 3 - 1)*.3, ['#d9423f', '#ffd02e', '#1d2027', '#2f74c4', '#f4f1e8'][(i + Math.floor(seed*5)) % 5]); } }
 function drawBridges(){
   for(const b of S.bridges){
     const z = Z(b.s); if(z < -ZFAR - 10 && b.kind !== 'tunnel') continue; if(RD.ouvrage(b, z)) continue;
@@ -648,7 +650,7 @@ on('checkpoint', () => { burst(-4, 7, ZP + 14, 'confetti', 24); burst(4, 7, ZP +
 
 // vignettes (fabriquées une fois pour toutes par tools/icones.mjs)
 export function thumb(name, size = 192, o = {}){
-  const sc = new THREE.Scene(), g = model(name); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), d = b.getSize(new THREE.Vector3());
+  const sc = new THREE.Scene(), g = model(nomFigure(name, 0)); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), d = b.getSize(new THREE.Vector3());
   const m = new THREE.InstancedMesh(g, matFx, 1); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(o.ry === undefined ? .6 : o.ry).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z))); m.setColorAt(0, new THREE.Color(o.color || '#ffffff')); m.frustumCulled = false; sc.add(m);
   sc.add(new THREE.HemisphereLight('#ffffff', '#9a8f86', 2.4)); const l = new THREE.DirectionalLight('#fff4de', 3); l.position.set(-2, 4, 4); sc.add(l);
   const r = (o.r || .5*Math.hypot(d.x, d.y, d.z))*1.02, cm = new THREE.OrthographicCamera(-r, r, r, -r, .1, 100); const el = o.el === undefined ? .32 : o.el; cm.position.set(0, Math.sin(el)*30, Math.cos(el)*30);
