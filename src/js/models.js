@@ -90,7 +90,7 @@ function carBody(B, { w = 1.86, l = 3.9, belt = .92, top = 1.46, sill = .3, body
   wz = wz || [.72, l - .78];
   for(const z of wz) for(const s of [-1, 1]){ B.geo(new THREE.CylinderGeometry(wr + .07, wr + .07, .1, 14), '#14161a', MATTE, s*(w/2 - .05), wr, -z, { rz:Math.PI/2 }); B.wheel(s*(w/2 - .09), -z, wr, .22, hub); }
 }
-function pillar(B, x1, y1, z1, x2, y2, z2, t, color, mat){
+export function pillar(B, x1, y1, z1, x2, y2, z2, t, color, mat){
   const d = new THREE.Vector3(x2 - x1, y2 - y1, z2 - z1), L = d.length(), g = new THREE.BoxGeometry(.045, L, t);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); g.translate((x1 + x2)/2, (y1 + y2)/2, (z1 + z2)/2);
   B.geo(g, color, mat);
@@ -161,7 +161,7 @@ V.caravan = B => {     // la caravane qui louvoie, tirée par une voiture (coule
   B.box(.1, .1, 1.1, 0, .45, -4.4, DK, MATTE);
   const c = new Builder(); V.car2(c); shift(B, c, 0, 0, -4.9);
 };
-function shift(B, c, x, y, z, ry = 0, rz = 0, s = 1){
+export function shift(B, c, x, y, z, ry = 0, rz = 0, s = 1){
   _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(0, ry, rz)), _s.set(s, s, s)); const v = new THREE.Vector3();
   for(let i = 0; i < c.pos.length; i += 3){ v.set(c.pos[i], c.pos[i+1], c.pos[i+2]).applyMatrix4(_m); B.pos.push(v.x, v.y, v.z); v.set(c.nor[i], c.nor[i+1], c.nor[i+2]).applyQuaternion(_q); B.nor.push(v.x, v.y, v.z); }
   for(const x of c.col) B.col.push(x);
@@ -260,7 +260,7 @@ O.barrier = B => {       // barrière de chantier
   for(const s of [-1, 1]){ B.box(.08, 1.05, .08, s*1.0, 0, 0, '#c9ced6', METAL); B.box(.12, .06, .8, s*1.0, 0, 0, DK, MATTE); B.ball(.12, s*1.0, 1.2, 0, ORG, GLOW); }
 };
 O.worksign = B => { B.box(.08, 1.1, .08, 0, 0, 0, '#c9ced6', METAL); const sh = tri(.72); B.geo(sh, '#e03a26', MATTE, 0, 1.55, .02); B.geo(tri(.54), '#ffd42a', GLOW, 0, 1.53, .035); B.box(.07, .3, .02, -.05, 1.35, .05, DK, MATTE, { rz:-.3 }); B.blob(.09, .14, 1.4, .05, DK, MATTE, { d:0 }); B.ball(.07, -.08, 1.72, .05, DK, MATTE); };
-function tri(r){ const s = new THREE.Shape(); s.moveTo(0, r); s.lineTo(-r*.92, -r*.6); s.lineTo(r*.92, -r*.6); s.closePath(); return new THREE.ShapeGeometry(s); }
+export function tri(r){ const s = new THREE.Shape(); s.moveTo(0, r); s.lineTo(-r*.92, -r*.6); s.lineTo(r*.92, -r*.6); s.closePath(); return new THREE.ShapeGeometry(s); }
 O.digger = B => {        // petite pelleteuse des chantiers
   for(const s of [-1, 1]) B.rbox(.42, .5, 2.2, s*.68, 0, -1.4, DK, MATTE, .12);
   B.rbox(1.6, .7, 1.7, 0, .6, -1.3, '#f3b51c', PAINT, .12); B.side([[1.2,1.2],[1.25,2.1],[2.05,2.1],[2.15,1.2]], .75, GL, GLASS, { r:.04, x:-.4 }); B.rbox(.85, .08, .95, -.4, 2.1, -1.65, '#f3b51c', PAINT, .03);
@@ -343,7 +343,7 @@ D.house = B => {         // maison de briques à pignon à gradins, face à la r
   for(const s of [-1, 1]) for(const y of [1.0, 3.0]) for(const x of [-1.9, 1.9]){ B.box(1.05, 1.2, .08, x, y, s*2.82, '#f4f1e8', MATTE); B.box(.85, 1.0, .1, x, y + .1, s*2.83, '#ffdf9a', GLOW); }
   B.box(1.1, 2.1, .1, 0, 0, 2.83, '#2f5f4a', MATTE); B.box(.1, 1.4, 1.2, -3.22, 2.7, 0, '#f4f1e8', MATTE); B.box(.12, 1.2, 1.0, -3.23, 2.8, 0, '#ffdf9a', GLOW); B.box(6.5, .25, 5.7, 0, 0, 0, '#8d8a86', MATTE);
 };
-function roofG(w, h, d){ const s = new THREE.Shape(); s.moveTo(-d/2, 0); s.lineTo(d/2, 0); s.lineTo(0, h); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth:w, bevelEnabled:false }); g.translate(0, 0, -w/2); g.rotateY(Math.PI/2); return g; }
+export function roofG(w, h, d){ const s = new THREE.Shape(); s.moveTo(-d/2, 0); s.lineTo(d/2, 0); s.lineTo(0, h); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth:w, bevelEnabled:false }); g.translate(0, 0, -w/2); g.rotateY(Math.PI/2); return g; }
 D.tower = B => { B.box(1, 1, 1, 0, 0, 0, '#c6ccd8', MATTE); const r = 9; for(let j = 0; j < r; j++){ for(let i = 0; i < 5; i++){ const on = (i*7 + j*5) % 4 === 0; B.box(.13, .062, 1.012, -.38 + i*.19, .05 + j*.105, 0, on ? '#ffdf9a' : '#5b7391', on ? GLOW : GLASS); B.box(1.012, .062, .13, 0, .05 + j*.105, -.38 + i*.19, (i*3 + j) % 4 === 0 ? '#ffdf9a' : '#5b7391', (i*3 + j) % 4 === 0 ? GLOW : GLASS); } } };
 D.frit = B => {          // le fritkot
   B.rbox(4.6, 2.6, 2.6, 0, .35, 0, '#d9352b', PAINT, .08); B.box(4.7, .35, 2.7, 0, 0, 0, '#6a6f7a', MATTE);
@@ -373,7 +373,7 @@ D.bale = D.hay;
 
 // ---------- folklore (sur les ponts) ----------
 const F = {};
-const legs = (B, c, h = .8) => { for(const s of [-1, 1]) B.box(.2, h, .24, s*.14, 0, 0, c, MATTE); };
+export const legs = (B, c, h = .8) => { for(const s of [-1, 1]) B.box(.2, h, .24, s*.14, 0, 0, c, MATTE); };
 F.manneken = B => {      // petit bonhomme de bronze en costume de fête
   B.cyl(.7, .6, .9, 0, 0, 0, '#b9b3a6', MATTE); const y = .9; for(const s of [-1, 1]) B.box(.18, .7, .2, s*.13, y, 0, '#c9a052', METAL); B.rbox(.5, .62, .34, 0, y + .66, 0, '#c22f3a', PAINT, .1); B.ball(.26, 0, y + 1.52, 0, '#c9a052', METAL); B.ball(.28, 0, y + 1.6, -.04, '#a37c36', METAL, { sy:.8 }); B.box(.5, .06, .4, 0, y + .7, 0, '#ffd02e', PAINT);
   B.box(.12, .5, .12, .32, y + .75, .05, '#c22f3a', PAINT, { rz:.5 }); B.box(.12, .5, .12, -.32, y + .75, .05, '#c22f3a', PAINT, { rz:-.5 }); B.geo(new THREE.ConeGeometry(.26, .3, 8), '#c22f3a', PAINT, 0, y + 1.95, 0);

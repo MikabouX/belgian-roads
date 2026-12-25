@@ -2,6 +2,13 @@ BELGIAN ROADS – LICENCES DES ÉLÉMENTS UTILISÉS
 
 Le jeu, ses modèles 3D et ses textes : © 2026 MikabouX. Musique : MikabouX.
 
+==== Musiques ====
+Thèmes de MikabouX (« Le prisme »), arrangements de Claude (Anthropic). Instruments enregistrés utilisés pour les arrangements :
+- Sonatina Symphonic Orchestra, Mattias Westlund, licence Creative Commons Sampling Plus 1.0 (https://creativecommons.org/licenses/sampling+/1.0/)
+- Salamander Grand Piano, Alexander Holm, licence Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/)
+- Échantillons du Philharmonia Orchestra (guitare, mandoline, saxophone)
+- VSCO 2 Community Edition et VCSL (Versilian Studios), batterie Karoryfer : domaine public (CC0)
+
 ==== three.js (moteur 3D) ====
 The MIT License
 

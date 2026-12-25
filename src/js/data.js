@@ -30,6 +30,13 @@ export const THEMES = {
   bfr:  { sky:'jour',  sk:'val',  hill:.8, grass:'#9ac658', fields:['#ecc956','#9ac658','#ddb547','#b9ca59'], deco:{poplar:4,hay:5,tree:3,house:1,bush:2} },
   bde:  { sky:'jour',  sk:'mons', hill:1,  grass:'#68b04e', fields:['#68b04e','#86c658','#589c45'], deco:{fir:5,tree:4,turbine:2,bush:2,house:.6} },
   blux: { sky:'dore',  sk:'liege',hill:1.3,grass:'#84aa53', fields:['#84aa53','#abb855','#6c9c55'], deco:{fir:6,tree:4,house:1,bush:2} },
+  // « sol » : 1 digue, 2 pavés de la Grand-Place, 3 eau, 4 chemin (« piste » = sa couleur, « ornieres » = traces de roues) ; sinon : l'autoroute
+  digue:  { sky:'jour',  sk:'digue',  sol:1, hill:0,   grass:'#dcc896', fields:['#dcc896'], deco:{} },
+  gplace: { sky:'dore',  sk:'mons',   sol:2, hill:0,   grass:'#97918a', fields:['#97918a'], deco:{} },
+  dinant: { sky:'jour',  sk:'dinant', sol:3, hill:0,   grass:'#6f9a5a', fields:['#6f9a5a'], deco:{} },
+  terril: { sky:'dore',  sk:'val',    sol:4, hill:1.7, piste:'#4b4640', ornieres:1, grass:'#55564c', fields:['#4f5046','#5d6150','#47453f','#66704f'], deco:{bouleau:9,bush:4,coron:2.4,tas:4,chevalement:.5} },
+  ravel:  { sky:'jour',  sk:'liege',  sol:4, hill:.6,  piste:'#a39c8f', ornieres:0, grass:'#7cb654', fields:['#7cb654','#92c45f','#d9cd5a','#6aa84c'], deco:{tree:9,poplar:5,bush:5,cow:3,banc:2,house:1.2,gare:.5} },
+  dunes:  { sky:'lever', sk:'digue',  sol:4, hill:1.5, piste:'#dcc48e', ornieres:1, grass:'#cdbb84', fields:['#d8c48f','#c9b67c','#dccb99'], deco:{oyat:15,bush:1.5,ganivelle:2.5,blockhaus:.5} },
   bnl:  { sky:'jour',  sk:'anv',  hill:.05,grass:'#8cc165', fields:['#ea4b46','#f6da46','#8cc165','#f488b4','#a5d06c'], deco:{windmill:2,poplar:4,cow:4,turbine:1,bush:2,house:1}, red:1 },
 };
 // Étapes. len en mètres. obj = les étoiles 2 et 3 (la 1re : arriver au bout).
@@ -50,10 +57,21 @@ export const OBJ2 = [
 export const SKY2 = ['nuit','dore','pluie','nuit','lever','nuit'];
 export const BONUS = {
   fr:  { item:'croissant',   theme:'bfr',  len:1450, speed:31, route:'A2' },
-  de:  { item:'bretzel',     theme:'bde',  len:2800, speed:68, route:'A44' },
-  lux: { item:'jerrycan',    theme:'blux', len:1350, speed:31, route:'A6' },
+  de:  { item:'biere', items:['biere','choucroute','biere','choucroute','bretzel'], theme:'bde', len:2800, speed:68, route:'A44', kmh:[220, 260, 300] },
+  lux: { item:'jerrycan',    theme:'blux', len:1350, speed:31, route:'A6', scene:'station' },   // à la fin, on sort faire le plein
   nl:  { item:'stroopwafel', theme:'bnl',  len:1150, speed:27, route:'A16' },
+  // Détours : de vrais niveaux hors autoroute, avec des vies et trois étoiles. « apres » = l'étape (0 = Bruxelles) à finir pour l'ouvrir, « car » = ce qu'on conduit,
+  // « act » = ce que fait le bouton d'action, « recharge » en secondes, « arr » = distance à laquelle les obstacles sont préparés.
+  digue:  { detour:1, item:'glace',      theme:'digue',  len:1300, speed:16.5, kmh:[12, 18, 25], car:'cuistax',   act:'sonnette', recharge:3, apres:0, obj:[{k:'item',n:30},{k:'crash',n:1}] },
+  doudou: { detour:1, item:'lance',      theme:'gplace', len:1e9,  speed:19,   kmh:[13, 18, 24], car:'chinchin',  act:'lance',    recharge:.5, coups:6, apres:1, obj:[{k:'temps',n:65},{k:'crash',n:1}] },
+  terril: { detour:1, item:'gaillette',  theme:'terril', len:1900, speed:25.5,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:2, obj:[{k:'item',n:65},{k:'figures',n:8}] },
+  ravel:  { detour:1, item:'gosette',    theme:'ravel',  len:1400, speed:18,   kmh:[16, 24, 33], car:'velo',      act:'saut',     recharge:5, act2:'sonnette', recharge2:2.5, apres:3, obj:[{k:'item',n:32},{k:'crash',n:1}] },
+  dinant: { detour:1, item:'savon',      theme:'dinant', len:1300, speed:16.5, kmh:[7, 11, 16],  car:'baignoire', act:'seau',     recharge:2.4, apres:4, obj:[{k:'item',n:35},{k:'crash',n:1}] },
+  dunes:  { detour:1, item:'coquillage', theme:'dunes',  len:1950, speed:26,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:5, obj:[{k:'figures',n:8},{k:'crash',n:1}] },
 };
+export const DETOURS = ['digue', 'doudou', 'terril', 'ravel', 'dinant', 'dunes'], ARR_DETOUR = 300;
+// Sauts : durée (s) et hauteur (m) au bouton et au tremplin ; au-dessus de « passe » mètres, plus rien ne touche. « figure » : durée d'une figure.
+export const SAUT = { bouton:[1.05, 2.7], tremplin:[1.35, 3.8], passe:.9, figure:.62 };
 // à partir de quelle étape (0 = Bruxelles) chaque nouveauté apparaît ; tout est débloqué au tour 2 et sur le Ring sans fin
 export const UNLOCK = { cam:1, entree:1, pepe:1, tracteur:1, praline:1, speeder:2, speculoos:2, pistolet:2, caravan:3, choux:3, mayo:3, boar:4, ice:4, fog:4, convoi:5 };
 
@@ -64,14 +82,19 @@ export const rampeX = u => LANE_X[3] + ENTREE.large*Math.max(0, 1 - u/ENTREE.len
 export const CAR_COLORS = ['#d9423f','#f2f2ee','#2f74c4','#2c3038','#9aa3b0','#eeb43a','#3f9a5d','#7d3f86','#dd6a34','#1f8f95'];
 export const PAINTS = ['#4fb0f0','#e8413a','#ffd02e','#3fae5f','#f07ab2','#f4f1e8','#2b3040','#8d5bd6'];
 
-// Bonus : le speculoos et la mayonnaise durent jusqu'au prochain choc. La praline (mode ODIN) et la fusée restent temporaires.
+// Bonus : le speculoos et la mayonnaise durent « GARDE » secondes au plus, moins si un choc coûte un cornet ou une vie. La praline (mode ODIN) et la fusée restent courtes.
+export const GARDE = 60;
+export const FRITES20 = 20;                                        // option « départ avec 20 cornets »
+export const REPARE = { prix:60, vies:3 };                         // après une panne : 1er retour gratuit (une vie), puis 60, 120, 240… cuberdons pour repartir avec trois vies
+export const CHOU = { perd:8, frein:.85, t:.9 };                   // chou de Bruxelles : cuberdons tombés, ralentissement et sa durée
+export const PHARES = { t:1.5, pause:.25, portee:110, gain:150, grace:2.5 };  // grands phares, à volonté : durée, temps entre deux appels, portée en mètres, points, secondes de tranquillité sur la bande d'arrêt
 export const ODIN = 5;                                             // secondes d'invincibilité
 export const SLOW = { fort:.5, t:4.5, doux:.8 };                   // speculoos : gros ralenti au début, puis ralenti doux gardé jusqu'au choc
-export const GREASE = { wait:9, len:5 };                           // graisse de friture : secondes de recharge, longueur de la flaque
+export const GREASE = { wait:9, frite:.18, mini:1.8, len:5 };       // graisse de friture : secondes de recharge sans frites, gain par cornet ramassé, recharge la plus courte, longueur de la flaque
 export const HOG = { warn:2.1, back:14 };                          // chauffard : secondes derrière toi avant de doubler, distance
 
-// Boss final : à « at » du trajet, ravitaillement (secondes), puis canon à babeluttes (une toutes les « tir » secondes) ; « hp » touches et il explose.
-export const FINAL = { at:.84, ravito:8.5, hp:10, tir:1, stop:2.3, fin:7.4 };   // stop = durée du dérapage, fin = durée de la scène finale
+// Boss final : à « at » du trajet, ravitaillement (secondes), puis canon à babeluttes (« tir » secondes de recharge) ; « hp » touches et il explose.
+export const FINAL = { at:.84, ravito:8.5, hp:10, tir:2, stop:2.3, fin:7.4 };   // stop = durée du dérapage, fin = durée de la scène finale
 
 // Garage. perk = avantage propre à la voiture (décrit dans les textes).
 export const VEHICLES = [
@@ -86,4 +109,4 @@ export const VEHICLES = [
 // « vite » : vitesse par rapport à la voiture (m/s), « pause » entre deux lancers, « lourd » : canettes pour un poids lourd ou une touche de boss, « pv » : l'amende devant la police.
 export const CANETTE = { avec:'cuistax', prix:13, bac:24, max:99, cadeau:6, vite:46, pause:.28, lourd:3, pv:300 };
 export const FOLK_IDS = ['manneken','gilles','giants','dragon','tchantches','moussis','stilts','brabo'];
-export const WORDS = 20;             // mots du petit lexique belge (textes dans src/js/lang/)
+export const WORDS = 31;             // mots du petit lexique belge (textes dans src/js/lang/)

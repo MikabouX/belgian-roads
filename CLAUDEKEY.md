@@ -1,12 +1,12 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 24/12/2026 (v2.4.0). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 25/12/2026 (v2.5.0). Projet de Michaël (tutoiement, français).
 
 ## Quoi
-Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, un boss (le Chantier Éternel, à 80 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 20 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
+Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 31 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
 
 ## Où
-- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (v2.2.2 en ligne depuis le 24/12/2026, dossier `www/`). Ancienne v1.2 : `/v1/`.
+- Dépôt public MikabouX/belgian-roads, branche `main`. Site : https://mikaboux.github.io/belgian-roads/ (dossier `www/`). Ancienne v1.2 : `/v1/`.
 - Page d'essai privée (artefact claude.ai) : https://claude.ai/artifact/7GAwoa9UYS2u6ifLFuBNTL
 - Mac mini : code dans `~/Claude/GitHub/belgian-roads`, compilation par « Menu Claude.command » (script `~/Claude/Outils/compiler-belgian.sh`).
 
@@ -17,19 +17,22 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `game.js` | Règles pures, sans image ni son. État `S`. Envoie des événements (`emit`) : sfx, msg, pop, burst, mode, theme, boss, folk, word, radio, vib… |
 | `models.js` | Modèles 3D fabriqués par code (`Builder`). 4e canal de couleur = matière : PAINT (teintée par la couleur de l'objet), GLASS, GLOW (lumineux), METAL, MATTE |
 | `scenery.js` | Ciels et silhouettes de villes (canvas), panneaux, ponts, tunnel, péage |
-| `render.js` | three.js : route courbée dans le shader (`bendW`), sol, lumières, particules, caméra, qualité automatique, vues `game`, `garage`, `aire` ; `thumb()` pour les vignettes |
+| `render.js` | three.js : route courbée dans le shader (`bendW`), sol, lumières, particules, caméra, qualité automatique, vues `game`, `garage`, `aire`, `station` ; `thumb()` pour les vignettes. `put()` range les objets lointains (`OMBRE`) dans un lot sans ombre |
+| `detours.js` | Règles des six détours et de la station-service : rangées, objets, boutons d'action, saut, figures, mouette, dragon |
+| `modeles-detours.js`, `rendu-detours.js` | Modèles 3D et dessin des détours et de la station |
+| `issue.js` | « Toujours une issue » : calcule si la route reste jouable |
 | `audio.js` | Musiques (`www/audio`, boucles parfaites via `loopStart` à 0,3 s) et bruitages fabriqués en direct |
 | `ui.js` | Écrans, compteurs, messages, gestes, touche retour (`brBack`), encoche (`brInsets`) |
 | `store.js` | Sauvegarde sur l'appareil, clé `br2` |
 | `lang/` | Textes fr, nl, en : mêmes clés dans les trois fichiers |
 
-Bonus (v2.1) : speculoos (`S.slowOn`, ralenti `SLOW`) et mayonnaise (`S.mayo`) durent jusqu'au prochain choc (`crash()` les retire, événement `lost`), même si un cornet encaisse. Praline = mode ODIN (`S.star`, 5 s, événements `odin` et `strike`, éclairs dans `drawOdin`). La fusée reste temporaire : en vol, rien ne touche la voiture.
+Bonus (v2.5) : speculoos (`S.slowOn`, ralenti `SLOW`) et mayonnaise (`S.mayo`) durent 60 s au plus (`GARDE`), moins si un choc coûte un cornet ou une vie (`crash()` les retire, événement `lost`). `reste()` et `coffre()` font passer cornets, fusées, vies et bonus d'un niveau à l'autre (`D.stock`). Praline = mode ODIN (`S.star`, 5 s, événements `odin` et `strike`, éclairs dans `drawOdin`). La fusée reste temporaire : en vol, rien ne touche la voiture.
 
-Chauffard (v2.1) : il choisit sa bande dès son arrivée (`warn` 2,1 s) ; `headBeam()` éclaire cette bande sur la route, `mirror()` la dessine dans le rétroviseur (droite = droite). Graisse de friture : `useGrease()`, touche G, recharge 9 s, flaque sur sa bande et les deux voisines, à partir de Valenciennes (`greaseOpen`). L'ambulance passe toujours.
+Chauffard (v2.1) : il choisit sa bande dès son arrivée (`warn` 2,1 s) ; `headBeam()` éclaire cette bande sur la route, `mirror()` la dessine dans le rétroviseur (droite = droite). Huile de friture : `useGrease()`, touche G, flaque sur sa bande et les deux voisines, à partir de Valenciennes (`greaseOpen`) ; recharge 9 s, plus rapide avec les cornets ramassés (`GREASE.frite`). L'ambulance passe toujours.
 
-Boss (v2.2, réglages `FINAL` dans data.js) : à 84 % de l'étape d'Anvers, `startRavito()` (8,5 s, route vide, tout est aspiré : vies, frites, fusées, cuberdons), puis `startBoss()`. Le canon à babeluttes tire tout seul droit devant (`S.shots`), 10 touches (tempête de frites = 2). À la 10e, `startFinale()` : mode `finale`, script `SCENE` dans game.js, dessin `drawFinale()` et caméra `finCam()` dans render.js. L'étape se termine là, sous le panneau de la frontière. Un toucher passe la scène après 3,6 s. `AP` (render.js) donne par véhicule la place du canon, du coude et de la portière : à compléter pour tout nouveau véhicule.
+Boss (v2.2, réglages `FINAL` dans data.js) : à 84 % de l'étape d'Anvers, `startRavito()` (8,5 s, route vide, tout est aspiré : vies, frites, fusées, cuberdons), puis `startBoss()`. Le canon à babeluttes se tire au bouton d'action, 2 s de recharge (`FINAL.tir`), 10 touches (tempête de frites = 2) ; le combat dure une trentaine de secondes. À la 10e, `startFinale()` : mode `finale`, script `SCENE` dans game.js, dessin `drawFinale()` et caméra `finCam()` dans render.js. L'étape se termine là, sous le panneau de la frontière. Un toucher passe la scène après 3,6 s. `AP` (render.js) donne par véhicule la place du canon, du coude et de la portière : à compléter pour tout nouveau véhicule.
 
-Coup de flanc (v2.4) : dans `update()`, un choc dont l'écart latéral vient de se fermer (`px0`) est un choc de côté : `pousser()` écarte la voiture d'une bande sans coûter de vie (types `POUSSE`), ou l'éjecte s'il n'y a pas de place. Par l'avant, ou contre un camion, une caravane, un tracteur, un convoi : une vie. Test : `node tools/flanc.mjs`.
+Coup de flanc (v2.4) : dans `update()`, un choc dont l'écart latéral vient de se fermer (`px0`) est un choc de côté : `pousser()` envoie la voiture hors de la route sans coûter de vie (types `POUSSE`) ; dans les détours, `ecarte()` la décale. Par l'avant, ou contre un camion, une caravane, un tracteur, un convoi : une vie. Test : `node tools/flanc.mjs`.
 
 Canettes (v2.4, réglages `CANETTE` dans data.js) : débloquées quand le cuistax est au garage, 13 cuberdons pièce (ou bac de 24), réserve `D.cans` (99 au plus), 6 offertes. `useCanette()` (bouton `kB`, touche B) lance droit devant ; `updateJets()` : une canette écarte une voiture, trois un poids lourd ou une touche de boss, le convoi s'en moque, amende de 300 devant la police. Test : `node tools/canettes.mjs`.
 
@@ -37,13 +40,22 @@ Entrées d'autoroute (v2.3, réglages `ENTREE` dans data.js, à partir de la 2e 
 
 Toujours une issue (v2.2.2, `src/js/issue.js`, module pur) : `projette()` calcule où sera chaque véhicule dans les 20 s, `murs()` compte les moments sans aucun chemin pour un humain (0,3 s pour changer de bande, 0,4 s pour regarder). `spawnRow()` ne garde une rangée que si elle n'ajoute aucun mur aux trois vitesses ; une voiture ne se rabat pas et un chou ne tombe pas si ça ferme la route ; `degager()` (4 fois par seconde) change un peu l'allure d'un véhicule si un mur se forme quand même. Tout nouvel obstacle doit avoir `hit`, `s`, `l`, `w`, `x`, `spd` justes pour être vu par ce calcul.
 
+Bouton d'action (v2.5) : `action(n)` dit quoi faire et si c'est prêt, `useAction(n)` le fait. Sur la route : phares (`PHARES`, police devant quand on roule sur la BAU), huile, canon. Dans les détours : `PRET`, `actionDetour()`. Le RAVeL a deux boutons (saut et sonnette). Côté choisi dans les réglages (`D.cote`). Touches E et K. Réparer après une panne : `prixRetour()`, réglage `REPARE`. Un chou (`toucheChou`) ralentit et vide 8 cuberdons (`CHOU`).
+
+Détours (v2.5) : décrits dans `BONUS` avec `detour:1` (véhicule `car`, objet `item`, actions `act` et `act2`, objectifs `obj`, étape à finir `apres`), liste `DETOURS`. Étoiles sous la clé `d-<nom>`. Un mur de promeneurs porte `mur` : `issue.js` l'ignore, il est fait pour être sauté. Personne n'est jamais blessé : les gens sautent de côté (`plonge`). `S.saut` et `S.haut` : le saut ; `S.figure` : la figure en l'air ; `S.doudou` : le dragon, qui vise (`vise`), fouette (`fouette`), puis est pris. Décor : `decoDetour()`. Sol : `THEMES.sol` 1 digue, 2 pavés, 3 eau, 4 chemin. Test : `node tools/detours.mjs 20`.
+
+Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend la bretelle, puis mode `station` (`updateStation`, dessin `RD.station`).
+
+Musiques (v2.5) : `AIR`, `AIR_ETAPE`, `AIR_BONUS` dans `ui.js`. Les 8 grandes boucles se chargent à la demande (`prepare`) et 200 secondes au plus restent décodées en mémoire. Sur le web, elles sont gardées hors ligne après la première écoute (cache `brm-` de `sw.js`). Sources sur le Mac : `~/Claude/Le prisme/Musique/Musiques Belgian Roads`. Crédits obligatoires dans `www/licences.txt`.
+
 Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.pos), le joueur est à z = -10 (`ZP`).
 
 ## Fabriquer et tester
 - `npm install` puis `npm run build` (esbuild) → `www/`. three est bloqué en 0.186.
 - `node tools/simule.mjs 8 1` : un pilote joue toutes les étapes sans affichage (2e nombre = adresse, 0,35 = joueur moyen).
-- `node tools/impasses.mjs 10` : compte les impasses de chaque étape aux trois vitesses (v2.2.1 : 2,4 par partie ; v2.2.2 : 0,17). À lancer après tout changement d'obstacles.
-- `node tools/humain.mjs 80 6 1 .18` : joueur aux réflexes humains (étape, tour, retard). **À regarder avant de publier un réglage** : le pilote de `simule.mjs` réussit tout et cache la difficulté. Repères v2.2.2, tour 1, sur 80 : 76, 54, 67, 55, 40, 40.
+- `node tools/impasses.mjs 10` : compte les impasses de chaque étape aux trois vitesses (v2.2.1 : 2,4 par partie ; v2.2.2 : 0,17 ; v2.5.0 : 0,04). À lancer après tout changement d'obstacles.
+- `node tools/humain.mjs 80 6 1 .18` : joueur aux réflexes humains (étape, tour, retard). **À regarder avant de publier un réglage** : le pilote de `simule.mjs` réussit tout et cache la difficulté. Repères v2.5.0, tour 1, sur 60 : étape 2 : 40, étape 3 : 49, étape 5 : 30, étape 6 : 32 (v2.4.0 mesurée le même jour : 43, 46, 28, 33).
+- `node tools/detours.mjs 20` : règles des détours, puis deux joueurs et recherche d'impasses. `node tools/regles.mjs` : règles de la v2.5. `node tools/langues.mjs` : mêmes textes dans les trois langues.
 - Dans la page : `#dev` expose `window.__br` ; `#dev-stop` ne démarre pas la boucle (vignettes).
 - `python3 tools/icones.py` (vignettes), `tools/icones-appli.py` (icônes, à partir de `boutique/icone-source.png`, image de Michaël recadrée sans l'Atomium), `tools/captures.py` (images du Store ; il faut `/tmp/overpass.ttf`, la police en graisse 850), `tools/musique.py` (musiques, depuis les partitions du Prisme).
 

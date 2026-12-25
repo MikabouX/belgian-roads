@@ -13,6 +13,9 @@ Gratuit, sans publicité, sans compte, jouable hors ligne. En français, néerla
 | Glisser ↑ ↓ | ↑ ↓ | Trois vitesses |
 | Bouton frites (à 3 cornets) | Espace | Tempête de frites |
 | Bouton fusée | Entrée ou F | Voler au-dessus du trafic |
+| Bouton d'action, à gauche ou à droite | E | Phares, huile, canon, sonnette, saut, figure… selon le moment |
+| Second bouton (RAVeL) | K | Sonnette |
+| Bouton canette | B | Lancer une canette |
 | Pause | Échap ou P | Aire de repos |
 
 ## Le dépôt

@@ -9,6 +9,12 @@ Fait en v2.0 : rétroviseur, tunnel, étoiles, garage, véhicules, musique et mo
 2. Envoyer le fichier .aab compilé sur le Mac.
 3. Test fermé : 12 testeurs pendant 14 jours, puis demander l'accès à la production.
 
+## À confirmer par Michaël (v2.5.0)
+- L'horloge de la digue : modèle inventé, à l'heure réelle. Pense-t-il à une horloge précise ?
+- Les musiques : la valse va au Luxembourg, le thème français à Dinant, le thème hollandais au RAVeL.
+- Le boss dure une trentaine de secondes depuis que le canon recharge en 2 secondes (15 avant).
+- Essai sur un vrai téléphone.
+
 ## Pistes
 - Voix belge pour l'info trafic (ElevenLabs).
 - Classement en ligne (il faudrait un accès internet et revoir la confidentialité).

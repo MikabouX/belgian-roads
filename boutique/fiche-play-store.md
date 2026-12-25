@@ -11,7 +11,7 @@ Tout est prêt à copier dans la Play Console. Images : ce dossier `boutique/`.
 | Confidentialité | https://mikaboux.github.io/belgian-roads/confidentialite.html |
 | Icône | `icone-512.png` |
 | Bannière | `banniere-1024x500.png` |
-| Captures | `fr/`, `nl/`, `en/` (7 images de 1080 × 1920) |
+| Captures | `fr/`, `nl/`, `en/` (8 images de 1080 × 1920) |
 
 ## Français (langue par défaut)
 
@@ -35,11 +35,12 @@ SUR LA ROUTE
 • Des cornets de frites : un bouclier, et à trois, la tempête de frites
 • Une fusée pour s'envoler au-dessus des bouchons
 • Une praline qui réveille Odin : cinq secondes d'éclairs et d'invincibilité
-• Speculoos et mayonnaise, dont le pouvoir dure jusqu'au prochain choc
-• De la graisse de friture à lâcher sous les roues des chauffards
+• Speculoos et mayonnaise, une minute de pouvoir si tu évites les chocs
+• De l'huile de friture à lâcher sous les roues des chauffards
 
 AU PROGRAMME
 • 12 étapes avec trois étoiles à gagner, et le Ring sans fin
+• 6 détours : la digue en cuistax, saint Georges face au Doudou, le RAVeL à vélo, la régate de baignoires et deux parcours de motocross
 • 4 étapes bonus en France, en Allemagne, au Luxembourg et aux Pays-Bas
 • 6 véhicules à débloquer, de la friterie ambulante au cuistax
 • Un album de folklore : les Gilles, le Doudou, Tchantchès et les autres
@@ -74,11 +75,12 @@ OPRAPEN
 • Puntzakken friet: een schild, en met drie een frietstorm
 • Een raket om over de file te vliegen
 • Een praline die Odin wekt: vijf seconden bliksem en onkwetsbaarheid
-• Speculoos en mayonaise, die werken tot je volgende botsing
-• Frituurvet om onder de wielen van wegpiraten te lozen
+• Speculoos en mayonaise, een minuut kracht als je niet botst
+• Frituurolie om onder de wielen van wegpiraten te lozen
 
 IN HET SPEL
 • 12 etappes met drie sterren, en de Eindeloze Ring
+• 6 omwegen: met de gocart op de dijk, Sint-Joris tegen de Doudou, met de fiets op de RAVeL, de badkuipenregatta en twee motorcrossritten
 • 4 bonusetappes in Frankrijk, Duitsland, Luxemburg en Nederland
 • 6 voertuigen, van de rijdende frituur tot de gocart van de dijk
 • Een folklore-album: de Gilles, de Doudou, Brabo en de anderen
@@ -113,11 +115,12 @@ PICK UP
 • Cones of fries: a shield, and with three of them, a storm of fries
 • A rocket to fly over the traffic
 • A praline that wakes Odin: five seconds of lightning and invincibility
-• Speculoos and mayonnaise, whose powers last until your next crash
-• Frying fat to drop under the wheels of road hogs
+• Speculoos and mayonnaise, a minute of power if you avoid crashes
+• Frying oil to drop under the wheels of road hogs
 
 IN THE GAME
 • 12 stages with three stars each, plus the Endless Ring
+• 6 detours: the seafront in a pedal cart, Saint George against the Doudou, the RAVeL by bike, the bathtub regatta and two motocross rides
 • 4 bonus stages in France, Germany, Luxembourg and the Netherlands
 • 6 vehicles to unlock, from the fries van to the seaside pedal cart
 • A folklore album: the Gilles, the Doudou, Brabo and friends
@@ -139,8 +142,8 @@ Zero alcohol and zero phone behind the wheel. Safe travels, and good luck.
 **Public cible** : 13 ans et plus. Ne pas cocher les tranches d'âge enfants, qui imposent d'autres règles.
 
 **Classification du contenu (IARC)** :
-- Violence : accrochages de voitures de dessin animé, sans blessé ni sang. Une poule est éjectée, elle râle et repart.
-- Alcool : oui. Un homme boit une cannette à une table (écran de pause, avec le rappel « zéro alcool au volant »), le personnage en ouvre une à la fin, à l'arrêt, et le joueur peut acheter des canettes avec la monnaie gagnée dans le jeu (jamais d'argent réel) pour les lancer sur les autres voitures. À déclarer tel quel : l'âge conseillé peut monter.
+- Violence : accrochages de voitures de dessin animé, sans blessé ni sang. Une poule est éjectée, elle râle et repart. Dans les détours, les passants sautent de côté et personne n'est blessé ; à Mons, on lance des lances sur un dragon de procession.
+- Alcool : oui. Un homme boit une cannette à une table (écran de pause, avec le rappel « zéro alcool au volant »), le personnage en ouvre une à la fin, à l'arrêt, et le joueur peut acheter des canettes avec la monnaie gagnée dans le jeu (jamais d'argent réel) pour les lancer sur les autres voitures. Dans le bonus allemand, on ramasse des chopes de bière et des choucroutes, avec la mention « à consommer à l'arrêt ». À déclarer tel quel : l'âge conseillé peut monter.
 - Drogue, sexe, langage grossier, jeux d'argent : non.
 - Échanges entre joueurs, partage de position : non.
 

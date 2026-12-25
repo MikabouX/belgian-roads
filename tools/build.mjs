@@ -6,10 +6,11 @@ for(const f of ['index.html', 'manifest.webmanifest']) cpSync(path.join(root, 's
 writeFileSync(path.join(W, 'style.css'), (await build({ entryPoints:[path.join(root, 'src/style.css')], write:false, bundle:true, minify:true, external:['fonts/*'] })).outputFiles[0].text);
 // liste des fichiers pour jouer hors ligne sur le web
 const files = []; const walk = (d, p = '') => { for(const f of readdirSync(d).sort()){ const a = path.join(d, f); if(statSync(a).isDirectory()) walk(a, p + f + '/'); else if(!/^(sw\.js|\.nojekyll)$/.test(f) && !/^(confidentialite|v1\/)/.test(p + f)) files.push(p + f); } }; walk(W);
-const h = createHash('sha1'); for(const f of files) h.update(readFileSync(path.join(W, f)));
-writeFileSync(path.join(W, 'sw.js'), `const C = 'br-${h.digest('hex').slice(0, 10)}', F = ${JSON.stringify(['./', ...files])};
+// les grandes musiques ne sont pas téléchargées d'avance : chacune est gardée la première fois qu'on l'entend
+const lourde = f => f.startsWith('audio/') && !['accueil', 'route', 'boss', 'gagne', 'perdu', 'kermesse'].some(n => f === `audio/${n}.mp3`), empreinte = l => { const h = createHash('sha1'); for(const f of l) h.update(readFileSync(path.join(W, f))); return h.digest('hex').slice(0, 10); };
+writeFileSync(path.join(W, 'sw.js'), `const C = 'br-${empreinte(files)}', M = 'brm-${empreinte(files.filter(lourde))}', F = ${JSON.stringify(['./', ...files.filter(f => !lourde(f))])};
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x.startsWith('br-')).map(x => caches.delete(x)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', e => { if(e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return; e.respondWith(caches.match(e.request, { ignoreSearch:true }).then(r => r || fetch(e.request))); });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== M && /^brm?-/.test(x)).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => { if(e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return; e.respondWith(caches.match(e.request, { ignoreSearch:true }).then(r => r || fetch(e.request).then(n => { if(n.status === 200 && /\\/audio\\//.test(e.request.url)){ const k = n.clone(); caches.open(M).then(c => c.put(e.request, k)); } return n; }))); });
 `);
 const kb = n => Math.round(statSync(path.join(W, n)).size/1024) + ' Ko'; console.log('game.js', kb('game.js'), '· style.css', kb('style.css'), '·', files.length, 'fichiers');

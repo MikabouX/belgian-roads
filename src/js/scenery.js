@@ -4,6 +4,7 @@ import { Builder, DEFS, PAINT, GLASS, GLOW, METAL, MATTE } from './models.js';
 import { SKY } from './data.js';
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), C = parseInt(b.slice(1), 16), c = s => Math.round((A >> s & 255)*(1 - t) + (C >> s & 255)*t); return `rgb(${c(16)},${c(8)},${c(0)})`; };
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 let seed = 1; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647;
 
@@ -46,7 +47,7 @@ export const SIL_W = 4096, SIL_H = 256;
 export function paintSkyline(c, theme, sky){
   c = c || canvas(SIL_W, SIL_H); const x = c.getContext('2d'), T = SKY[sky], [far, near] = T.sil, B = SIL_H;
   x.clearRect(0, 0, SIL_W, SIL_H); seed = 21;
-  const lit = T.lights > .4, hills = { bxl:.35, mons:.5, val:.55, liege:1, ard:1.35, anv:.12 }[theme];
+  const lit = T.lights > .4, hills = { bxl:.35, mons:.5, val:.55, liege:1, ard:1.35, anv:.12, digue:0, dinant:1.15 }[theme] || 0;
   const ridge = (base, amp, col, f) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, B); for(let i = 0; i <= SIL_W; i += 8){ const a = i/SIL_W*Math.PI*2; x.lineTo(i, B - base - amp*(.5 + .28*Math.sin(a*f + 1) + .16*Math.sin(a*(f*2 + 1) + 2) + .08*Math.sin(a*(f*5) + 4))); } x.lineTo(SIL_W, B); x.fill(); };
   ridge(12, 74*hills, far, 5);
   const P = (px, col, pts) => { x.fillStyle = col; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(px + p[0], B - p[1]) : x.moveTo(px + p[0], B - p[1])); x.closePath(); x.fill(); };
@@ -74,6 +75,14 @@ export function paintSkyline(c, theme, sky){
     at(.3, px => { R(px - 9, 18, 84, near); P(px, near, [[-11, 84], [0, 118], [11, 84]]); R(px + 14, 40, 34, near); });
     at(.2, px => { x.strokeStyle = near; x.lineWidth = 4; for(let i = 0; i < 9; i++){ x.beginPath(); x.ellipse(px, B - 6, 88 - i*3, 52 - i*4, 0, Math.PI, 0); x.stroke(); } });                                                          // grande verrière
     at(.41, px => { R(px, 14, 100, near); R(px + 22, 12, 84, near); P(px + 60, near, [[-18, 0], [-9, 60], [9, 60], [18, 0]]); });      // industrie
+  } else if(theme === 'digue'){                                        // à gauche la mer et ses éoliennes, à droite les immeubles et le phare
+    for(const o of [0, .5]){ const X = (f, w, fn) => { for(let q = 0; q < w; q++) fn((o + f[0] + rnd()*(f[1] - f[0]))*SIL_W); };
+      X([.02, .21], 15, px => { R(px, 2, 30, far, 12); for(let i = 0; i < 3; i++){ const a = i*2.09 + px; x.strokeStyle = far; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 1, B - 42); x.lineTo(px + 1 + Math.cos(a)*13, B - 42 + Math.sin(a)*13); x.stroke(); } }); X([.1, .2], 1, px => { R(px, 46, 6, near, 12); R(px + 30, 10, 12, near, 18); });   // un cargo
+      X([.265, .47], 40, px => { const w = 16 + rnd()*22, h = 34 + rnd()*62; R(px, w, h, near); win(px, w, 12, h - 4); }); X([.27, .47], 22, px => R(px, 20 + rnd()*24, 22 + rnd()*36, far)); }
+    at(.262, px => { P(px, near, [[-7, 0], [-4, 78], [4, 78], [7, 0]]); R(px - 7, 14, 5, near, 78); R(px - 4, 8, 10, near, 83); P(px, near, [[-6, 93], [0, 101], [6, 93]]); });      // le phare
+  } else if(theme === 'dinant'){                                       // la vallée, le rocher et sa citadelle
+    ridge(26, 120, far, 6); ridge(8, 74, near, 9); trees(150, near); for(const f of [.2, .315]) at(f, px => P(px, near, [[-150, 0], [-120, 70], [-84, 96], [-30, 104], [40, 100], [96, 78], [140, 30], [160, 0]]));
+    at(.2, px => { R(px - 70, 116, 16, near, 100); for(const s of [-70, -30, 14, 42]) R(px + s, 14, 12, near, 112); R(px - 6, 26, 30, near, 104); P(px + 7, near, [[-17, 134], [0, 146], [17, 134]]); });
   } else if(theme === 'ard'){
     trees(420, near, true);
     at(.27, px => { P(px, near, [[-90, 0], [-52, 48], [52, 48], [90, 0]]); R(px - 40, 80, 26, near, 46); for(const s of [-40, -8, 30]){ R(px + s - 8, 17, 48, near, 46); P(px + s, near, [[-11, 94], [0, 122], [11, 94]]); } win(px - 38, 76, 52, 78); });   // château fort
@@ -84,6 +93,7 @@ export function paintSkyline(c, theme, sky){
     at(.19, px => { R(px - 24, 48, 70, near); R(px - 14, 28, 24, near, 70); win(px - 24, 48, 14, 68); });
   }
   const g = x.createLinearGradient(0, B*.45, 0, B); g.addColorStop(0, rgba(T.haze, 0)); g.addColorStop(1, rgba(T.haze, .85)); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(0, 0, SIL_W, B); x.globalCompositeOperation = 'source-over';
+  if(theme === 'digue') for(const o of [0, .5, 1]){ const m = x.createLinearGradient(0, B - 14, 0, B); m.addColorStop(0, mix(far, T.haze, .3)); m.addColorStop(1, T.haze); x.fillStyle = m; x.fillRect((o - .02)*SIL_W, B - 14, .27*SIL_W, 14); }      // la mer jusqu'à l'horizon
   return c;
 }
 
@@ -92,6 +102,10 @@ export const FONT = '"Overpass", "Arial Narrow", Arial, sans-serif';
 function fit(x, txt, max, size, w = 800){ do { x.font = `${w} ${size}px ${FONT}`; size -= 2; } while(x.measureText(txt).width > max && size > 12); return size + 2; }
 function rr(x, a, b, w, h, r){ x.beginPath(); x.roundRect(a, b, w, h, r); }
 export function drawSign(d){
+  if(d.kind === 'pompe'){                                             // l'écran de la pompe
+    const c = canvas(256, 136), x = c.getContext('2d'); x.fillStyle = '#0b130e'; x.fillRect(0, 0, 256, 136); x.strokeStyle = '#59636d'; x.lineWidth = 8; x.strokeRect(0, 0, 256, 136); x.fillStyle = '#7dffa0'; x.textBaseline = 'middle'; x.textAlign = 'right'; d.lines.forEach((t, i) => { x.font = `800 50px ${FONT}`; x.fillText(t, 236, 40 + i*56); });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
   const c = canvas(1024, d.kind === 'border' ? 448 : 288), x = c.getContext('2d'), Wd = c.width, H = c.height; x.textBaseline = 'middle';
   if(d.kind === 'vms'){                                               // panneau lumineux
     x.fillStyle = '#0c0e13'; rr(x, 0, 0, Wd, H, 18); x.fill(); x.strokeStyle = '#4b515d'; x.lineWidth = 10; x.stroke(); x.textAlign = 'center'; x.fillStyle = '#ffb52e'; x.shadowColor = '#ff9a1f'; x.shadowBlur = 14;
