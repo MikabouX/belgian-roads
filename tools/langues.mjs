@@ -7,7 +7,7 @@ const compare = (a, b, ch, nom) => {
   if(a && typeof a === 'object'){ for(const k of Object.keys(a)) k in b ? compare(a[k], b[k], ch ? ch + '.' + k : k, nom) : err(`${nom} : il manque ${ch}.${k}`); for(const k of Object.keys(b)) if(!(k in a)) err(`${nom} : ${ch}.${k} n'existe pas en français`); return; }
   if(typeof a === 'string'){ if(a && !b) err(`${nom} ${ch} : texte vide`); if(vars(a) !== vars(b)) err(`${nom} ${ch} : variables ${vars(b) || 'aucune'} au lieu de ${vars(a) || 'aucune'}`); }
 };
-compare(fr, nl, '', 'nl'); compare(fr, en, '', 'en'); for(const L of [fr, nl, en]){ const doubles = L.words.map(w => w[0]).filter((w, i, t) => t.indexOf(w) !== i); if(doubles.length) err(`${L.code} : mots en double ${doubles}`); if(L.words.length !== 32) err(`${L.code} : ${L.words.length} mots`); if(/[—]/.test(JSON.stringify(L))) err(`${L.code} : tiret long`); }
+compare(fr, nl, '', 'nl'); compare(fr, en, '', 'en'); for(const L of [fr, nl, en]){ const doubles = L.words.map(w => w[0]).filter((w, i, t) => t.indexOf(w) !== i); if(doubles.length) err(`${L.code} : mots en double ${doubles}`); if(L.words.length !== 33) err(`${L.code} : ${L.words.length} mots`); if(/[—]/.test(JSON.stringify(L))) err(`${L.code} : tiret long`); }
 // les messages demandés par le jeu existent bien
 import { readFileSync, readdirSync } from 'fs'; const js = readdirSync(new URL('../src/js/', import.meta.url)).filter(f => f.endsWith('.js')).map(f => readFileSync(new URL('../src/js/' + f, import.meta.url), 'utf8')).join('\n');
 for(const m of js.matchAll(/\bmsg\('([\w.]+)'/g)) if(!m[1].endsWith('.') && !fr.msg[m[1]]) err('message absent : ' + m[1]);
