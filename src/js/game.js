@@ -5,14 +5,15 @@ import { projette, murs, quand, moment, gene, PAS } from './issue.js';
 import { trajet, DUR } from './ambulance.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startDoudou, startSortie, updateStation, passeStation } from './detours.js';
 export { lacheMouette } from './detours.js';
-import { tutDebut, tutFait, tutRate, tutTick, tutChoc, tutAction } from './didacticiel.js';
+import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
+import { prevoit, leconRalenti, leconFaite, leconTick, leconChoc } from './lecons.js';
 
 // ---------- événements ----------
 const handlers = {};
 export function on(name, fn){ (handlers[name] = handlers[name] || []).push(fn); }
 export function emit(name, ...a){ const h = handlers[name]; if(h) for(const f of h) f(...a); }
 export const sfx = (n, o) => emit('sfx', n, o);
-export const msg = (key, tone, p) => { if(!S.tut) emit('msg', key, tone, p); };   // message au centre
+export const msg = (key, tone, p) => { if(!S.tut && !S.lecon) emit('msg', key, tone, p); };   // message au centre
 export const pop = (txt, tone) => emit('pop', txt, tone);                // petit gain qui s'envole de la voiture
 
 // ---------- outils ----------
@@ -56,7 +57,7 @@ function fillWorld(){
 function resetRun(){
   S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
   S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
-  S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.tunnel = 0;
+  S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.lecon = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
 }
@@ -86,7 +87,7 @@ export function startLevel(o){
   S.marks.sort((a, b) => a.at - b.at);
   S.sched = lv.sched.map(x => ({ at:x[0]*lv.len, kind:x[1] }));
   S.bridgeNext = S.pos + 260; S.entreeNext = S.pos + rand(150, 450); S.radioNext = rand(.12, .38); S.fogNext = rand(10, 25);
-  if(o.tutorial) tutDebut();
+  prevoit(); if(o.tutorial) tutDebut();
   else preSpawn(d === 0 ? 150 : 110);
   setMode('play');
   emit('start', 'level');
@@ -268,7 +269,7 @@ function rangee(arr){
     ['boar', U('boar') && ard ? 5 : 0], ['ice', U('ice') && ard ? 6 : 0],
     ['praline', U('praline') ? 3 : 0], ['speculoos', U('speculoos') ? 3 : 0], ['pistolet', U('pistolet') ? (S.lives < S.maxLives ? 2.4 : .8) : 0], ['roue', U('roue') && S.roues < ROUES && !S.objs.some(o => o.type === 'roue') ? 1.4 : 0], ['mayo', U('mayo') && S.mayo < 12 ? 3 : 0],
   ]);
-  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !(S.sched[0].kind === 'amb' && (S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane)))) kind = S.sched.shift().kind;
+  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !((S.sched[0].kind === 'amb' || S.sched[0].kind === 'speeder') && (S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane)))) kind = S.sched.shift().kind;
   const push = o => { S.objs.push(o); return o; };
   const veh = (type, l, spd, w, len, extra) => { push({ type, lane:l, x:LANE_X[l], s:at(spd), w, l:len, spd, v0:spd, hit:true, solid:true, seed:Math.random(), ...extra }); take(l, len + 2); };
   const item = (type, l) => push({ type, lane:l, x:LANE_X[l], s:meet, w:1.9, l:1.9, spd:0, bonus:true, seed:Math.random() });
@@ -390,6 +391,7 @@ export function crash(type, o){
   const p = S.player, det = S.bonus && S.bonus.detour;
   if(p.inv > 0 || S.fly > 0 || S.star > 0) return;
   if(S.tut){ tutChoc(); return; }
+  if(S.lecon && S.lecon.lent){ if(o && (KNOCKABLE[type] || det)) knock(o); leconChoc(); return; }
   if(type === 'chou'){ toucheChou(o); return; }
   S.nearC = null;
   emit('impact', type);
@@ -429,7 +431,7 @@ function pousser(o, dir){
 // Canettes : on les lance droit devant. Une seule fait déguerpir une voiture, les poids lourds en demandent trois.
 export function useCanette(){
   if(S.mode !== 'play' || S.bonus || S.cans < 1 || S.canT > 0 || S.fly > 0) return false;
-  const p = S.player; S.cans--; S.canT = CANETTE.pause; S.jets.push({ x:p.x + (S.cans % 2 ? .5 : -.5), but:p.x, s:PPOS() + 2.6, y:1.5, vy:4.6, r:rand(0, 6) }); sfx('lancer'); emit('canette', S.cans);
+  const p = S.player; S.cans--; S.canT = CANETTE.pause; S.jets.push({ x:p.x + (S.cans % 2 ? .5 : -.5), but:p.x, s:PPOS() + 2.6, y:1.5, vy:4.6, r:rand(0, 6) }); sfx('lancer'); emit('canette', S.cans); leconFaite('canette');
   const flic = S.objs.find(o => o.type === 'police' && !o.pv && o.s > PPOS() && o.s < PPOS() + 75); if(flic){ flic.pv = true; lose(CANETTE.pv); pop('−' + CANETTE.pv, 'bad'); msg('canette.pv', 'bad'); }   // jeter ses canettes devant la police…
   return true;
 }
@@ -552,7 +554,10 @@ export function action(n = 1){
 export const radarDevant = () => S.gear === 2 && !S.fly && S.objs.find(o => o.type === 'cam' && !o.checked && o.s > PPOS() + 2 && o.s < PPOS() + RADAR);
 function useFrein(){ if(S.mode !== 'play' || S.gear < 2) return false; shift(-1); emit('vib', 40); if(S.tut) tutFait('radar'); return true; }
 const FAIRE = { frein:useFrein, canon:() => useCanon(), graisse:() => useGrease(), phares:() => useFeux() };
-export function useAction(n = 1){ if(S.bonus) return !!S.bonus.detour && useActionDetour(n); return n === 1 && FAIRE[action().quoi](); }
+export function useAction(n = 1){
+  const a = action(n), ok = S.bonus ? !!S.bonus.detour && useActionDetour(n) : n === 1 && FAIRE[a.quoi]();
+  if(ok && a) leconFaite(a.quoi); return ok;
+}
 function skidOff(o){
   const p = S.player;
   o.skid = { t:0, r:0, dir:o.lane < p.lane ? -1 : o.lane > p.lane ? 1 : pick([-1, 1]) }; o.hit = false; o.solid = false; o.warn = 0;
@@ -974,7 +979,7 @@ export function frame(dt){
     S.star = Math.max(0, S.star - dt); S.slow = Math.max(0, S.slow - dt); S.grease = Math.max(0, S.grease - dt/attenteHuile()); S.tir = Math.max(0, S.tir - dt); S.feu = Math.max(0, S.feu - dt); if(S.bonus && S.bonus.detour){ const B = BONUS[S.bonus.kind]; S.actT = Math.max(0, S.actT - dt/B.recharge); S.actT2 = Math.max(0, S.actT2 - dt/(B.recharge2 || 1)); }
     if(S.mayo > 0 && (S.mayo -= dt) <= 0){ S.mayo = 0; emit('fini', 'mayo'); } if(S.slowOn && (S.slowT -= dt) <= 0){ S.slowT = 0; S.slowOn = false; emit('fini', 'speculoos'); }
     if(star && S.star <= 0) S.player.inv = Math.max(S.player.inv, .8);
-    S.ts += ((S.slow > 0 ? SLOW.fort : S.slowOn ? SLOW.doux : 1) - S.ts)*Math.min(1, dt*7);
+    leconTick(dt); if(S.mode !== 'play') return; S.ts += ((S.slow > 0 ? SLOW.fort : S.slowOn ? SLOW.doux : 1)*leconRalenti() - S.ts)*Math.min(1, dt*7);
     update(dt*S.ts);
   } else if(S.mode === 'finale') updateFinale(dt); else if(S.mode === 'station') updateStation(dt);
   else if(S.mode === 'dying'){

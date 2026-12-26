@@ -1,5 +1,6 @@
 // Belgian Roads – interface : écrans, compteurs, messages, réglages et commandes tactiles.
 import { tutAction, tutFin, lecon, LECONS } from './didacticiel.js';
+import { leconsDe } from './lecons.js';
 import { S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, shift, useCornets, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
 import { LEVELS, BONUS, DETOURS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, REPARE } from './data.js';
 import * as store from './store.js';
@@ -188,7 +189,7 @@ export const preload = () => Promise.all(['mir_ambulance', 'mir_speeder', 'cub',
 const mc = () => $('mirror').getContext('2d'); let mirA = 0, imgs = {}; const img = n => imgs[n] || (imgs[n] = Object.assign(new Image(), { src:'img/' + n + '.webp' }));
 function mirror(dt){
   const P = PPOS(), a = S.amb && !S.amb.blocked && (S.amb.warn > 0 || S.amb.s < P - 1) ? S.amb : null, h = !a && S.objs.find(o => o.type === 'speeder' && !o.dead && !o.ko && (o.warn > 0 || o.s < P - 1)), o = a || h;
-  const on = S.mode === 'play' && !!o, el = $('mirror'); mirA += ((on ? 1 : 0) - mirA)*Math.min(1, dt*9); el.style.opacity = mirA; el.style.transform = `translateX(-50%) translateY(${(1 - mirA)*-34}px)`; if(!on) return;
+  const on = S.mode === 'play' && !!o, el = $('mirror'); cls('hud', 'retro', on); mirA += ((on ? 1 : 0) - mirA)*Math.min(1, dt*9); el.style.opacity = mirA; el.style.transform = `translateX(-50%) translateY(${(1 - mirA)*-34}px)`; if(!on) return;
   const g = mc(), W = 320, H = 104, t = performance.now()/1000, px = S.player.x, y0 = H*.36, T = R.skyColors();
   // vue vers l'arrière : k = 0 à l'horizon, 1 au pare-chocs ; la droite reste à droite, comme dans un vrai rétroviseur
   const Y = k => y0 + (H*1.04 - y0)*k, X = (x, k) => W/2 + (x - px)*(1.5 + 25*k), K = d => 11/(Math.max(0, d) + 11);
@@ -239,6 +240,15 @@ function tutShow(k, x){
   else { const m = k === 'flanc' ? (x > 0 ? 'h r' : 'h l') : TUTI[k]; el.innerHTML = `${m ? `<i class="hand ${m}"></i>` : im(TUTIMG[k])}<p>${pas(k)}${T[k]}</p>${bas}`; }
   el.className = 'on';
 }
+// mini-leçon : la première fois qu'une nouveauté se présente
+const LIMG = { frein:'cam', canon:'babelutte', choux:'chou', sonnette:'klaxon', fog:'' }; leconsDe(() => D().vus);
+on('lecon', (k, b) => {
+  const el = $('tut'); if(k && k !== 'bien'){ D().vus.push(k); store.save(); }
+  $('hud').dataset.tut = k && k !== 'bien' && b || '';  if(!k){ el.className = ''; return; }
+  if(k === 'bien') el.innerHTML = `<p class="ok">${ic('star')}${pick(L.tut.bien)}</p>`; else { const [t, x] = L.lecons[k], i = LIMG[k] === undefined ? k : LIMG[k]; el.innerHTML = `${i ? im(i) : ''}<p><b class="pas">${t}</b>${x}</p>`; }
+  el.className = 'on eclair';
+});
+on('start', () => { if(!S.tut){ $('tut').className = ''; $('hud').dataset.tut = ''; } });
 $('tut').addEventListener('click', e => { if(e.target.closest('#tutX')){ audio.sfx('tap'); tutFin(); } });
 on('tut', tutShow);
 
@@ -252,7 +262,7 @@ const A = {
   gar(d){ garageI = (garageI + +d + VEHICLES.length) % VEHICLES.length; R.view.orbit = .5; garage(); }, paint(i){ D().paint[VEHICLES[garageI].id] = +i; store.save(); garage(); }, drive(){ D().car = VEHICLES[garageI].id; store.save(); audio.sfx('good'); garage(); }, buy(){ const v = VEHICLES[garageI]; if(D().cubs < v.price){ audio.sfx('no'); toast(L.ui.notEnough); return; } D().cubs -= v.price; D().cars.push(v.id); D().car = v.id; if(v.id === CANETTE.avec && !D().cansGift){ D().cansGift = true; D().cans = CANETTE.cadeau; setTimeout(() => toast(L.ui.canNew), 1900); } store.save(); audio.sfx('buy'); R.burst(S.player.x, 3, 11, 'confetti', 70); garage(); toast(L.ui.newCar); },
   train,
   f20(v, a, x){ D().frites20 = v === '1'; store.save(); A[a](x); },
-  lang(k){ setLang(k); D().lang = k; store.save(); title(); }, tuto(){ D().tut = false; tour = 0; goStage(0, 0); }, reset(){ openSheet(`<p>${L.ui.resetAsk}</p><div class="two">${btn('close', L.ui.no, 'blue')}${btn('wipe', L.ui.yes, 'red')}</div>`); }, wipe(){ store.wipe(); tour = 0; applyCar(); title(); },
+  lang(k){ setLang(k); D().lang = k; store.save(); title(); }, tuto(){ D().tut = false; D().vus = []; tour = 0; goStage(0, 0); }, reset(){ openSheet(`<p>${L.ui.resetAsk}</p><div class="two">${btn('close', L.ui.no, 'blue')}${btn('wipe', L.ui.yes, 'red')}</div>`); }, wipe(){ store.wipe(); tour = 0; applyCar(); title(); },
   set(k, v){ if(k === 'lang'){ setLang(v); D().lang = v; } else if(k === 'quality'){ D().quality = v; R.setQuality(v); } else if(k === 'cote') D().cote = v; else { D()[k] = v === '1'; if(k === 'calm') R.view.calm = D().calm; if(k === 'vib' && D().vib) emit('vib', 60); } store.save(); settings(); },
 };
 const nb = v => typeof v === 'string' ? v.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : Array.isArray(v) ? v.map(nb) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, nb(b)])) : v; LANGS.fr = L = nb(fr);   // espaces insécables du français
