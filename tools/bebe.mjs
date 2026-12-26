@@ -1,0 +1,6 @@
+// Mode bébé : dix minutes à appuyer n'importe comment ; la voiture ne s'arrête jamais et rien ne la touche.  Usage : node tools/bebe.mjs
+import * as G from '../src/js/game.js'; const S = G.S; G.initState(); let chocs = 0, touche = 0, lent = 0, perdus = 0, klax = 0; for(const e of ['impact', 'dying', 'amb', 'odin', 'lecon', 'radio']) G.on(e, x => { if(x) chocs++; }); 
+G.startEndless({ bebe:true }); let v0 = null, max = 0; const fps = 30;
+for(let t = 0; t < 600; t += 1/fps){ if(Math.random() < .12) G.move(Math.random() < .5 ? -1 : 1); if(Math.random() < .02) G.shift(Math.random() < .5 ? -1 : 1); const p0 = S.pos; G.frame(1/fps); const v = (S.pos - p0)*fps; if(v0 === null) v0 = v; if(Math.abs(v - v0) > .5) lent++; if(S.mode !== 'play') perdus++; max = Math.max(max, S.objs.length);
+  const P = G.PPOS(); for(const o of S.objs) if(!o.bonus && Math.abs(o.x - S.player.x) < 1.75 && o.s < P + 3 && o.s + o.l > P + .4) touche++; }
+console.log({ metres:Math.round(S.dist), vitesse:G.kmh(), ramassés:S.bebe.n, chocs, contacts:touche, ralentis:lent, arrêts:perdus, objets:max, theme:S.theme, bebe:!!S.bebe }); const ok = !chocs && !touche && !lent && !perdus && S.theme === 'bxl'; G.startLevel({ level:1, tour:0 }); console.log(ok && !S.bebe ? 'tout est bon' : 'RATÉ'); process.exit(ok && !S.bebe ? 0 : 1);

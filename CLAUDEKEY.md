@@ -60,6 +60,8 @@ Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend
 
 Didacticiel (v2.9) : `src/js/didacticiel.js` (ordre dans `ETAPES`, décor dans `DECOR`, reprise après un raté dans `RETOUR`), textes `L.tut`, contrôle par `node tools/didacticiel.mjs`. Frein devant un radar : `radarDevant()` et `RADAR`.
 
+Mode bébé (page d'essai seulement, branche `v2.10`, pas sur `main`) : `src/js/bebe.js` (règles), `tools/essai/bebe-ecran.js` (écran, deux flèches) et `tools/essai/essai.js` (panneau de la page d'essai). Contrôle : `node tools/bebe.mjs`.
+
 Vitesses (v2.10) : quatre sur les étapes et la route sans fin (`GEAR_SPEED`, `vitesses()`), trois ailleurs ; bonus bloqués à 150 km/h (`fige`, `LIMITE`), sauf l'Allemagne.
 
 Routes bonus (v2.10) : `src/js/fourche.js` (`planBonus` place péages et séparations, `rangeeBonus` pose les objets, `borne()` interdit de changer de côté). Réglages dans `BONUS` : `peages`, `nPeages`, `fourche`. L'écartement de la route n'est qu'à l'image (`fou()` dans `bendW`, `uFou`). Gain = objets × `S.bonus.mult`. Le multiplicateur = flèches vertes franchies (`verts`), ou le chronomètre en Allemagne (`chrono`, `CHRONO`, `chronoTick`). Contrôle : `node tools/bonus.mjs`.
