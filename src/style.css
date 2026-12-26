@@ -245,3 +245,12 @@ body.cine #hud>:not(#msgs){opacity:0!important;pointer-events:none;transition:op
 @media (max-width:345px){.f20 img{display:none}}
 .scr-train .bubble{top:auto;bottom:62%;left:46%;width:max-content;max-width:74%}
 @media (max-height:560px){.scr-train .bubble{left:27%;bottom:60%;max-width:46%}.scr-train .btn{width:320px;align-self:flex-end}}
+/* didacticiel et détecteur de radar */
+#hud #tut{top:calc(118px + var(--st));gap:10px}#hud #tut>img{width:56px;height:56px;object-fit:contain}#hud #tut p{font-size:18px}@media (max-height:640px){#hud #tut{top:calc(64px + var(--st));gap:6px}#hud #tut>img{display:none}}
+.hand.h.r.grand{animation-name:hrg}@keyframes hrg{0%{transform:translateX(-120px);opacity:0}15%{opacity:1}70%{transform:translateX(120px);opacity:1}100%{transform:translateX(120px);opacity:0}}
+#tut .pas{display:block;font-size:14px;color:var(--jaune);margin-bottom:3px}#tut p.ok{color:var(--jaune);font-size:24px}#tut p.ok{display:flex;align-items:center;gap:8px;font-size:24px}#tut p.ok svg{width:24px;height:24px;margin-top:-4px}#tut p.rate{box-shadow:0 0 0 3px var(--rouge)}
+#tutX{pointer-events:none;border:0;border-radius:99px;background:#0d1320a8;color:#fff;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:10px 16px 8px}#tut.on #tutX{pointer-events:auto}
+#hud[data-tut=kC] #kC,#hud[data-tut=kR] #kR{outline:4px solid #fff;outline-offset:6px;animation:montre 1s infinite}@keyframes montre{50%{outline-color:#fff0;transform:scale(1.12)}}
+#kA.alerte{background:var(--rouge);box-shadow:inset 0 0 0 4px #fff,0 0 34px 8px #ff2a1ec0;animation:alerte .5s infinite}#kA.alerte em{background:var(--rouge);font-size:17px;box-shadow:0 0 0 2px #fff}#kA.alerte i{display:none}
+@keyframes alerte{0%,49%{background:var(--rouge);transform:scale(1.14)}50%,100%{background:#5c0d10;box-shadow:inset 0 0 0 4px #ffffff70;transform:scale(1)}}#kA.alerte.doux{animation:none;transform:scale(1.14)}
+@media (prefers-reduced-motion:reduce){#kA.alerte,#hud[data-tut] .skill{animation:none!important}}

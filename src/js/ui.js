@@ -1,4 +1,5 @@
 // Belgian Roads – interface : écrans, compteurs, messages, réglages et commandes tactiles.
+import { tutAction, tutFin, lecon, LECONS } from './didacticiel.js';
 import { S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, shift, useCornets, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
 import { LEVELS, BONUS, DETOURS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, REPARE } from './data.js';
 import * as store from './store.js';
@@ -166,7 +167,7 @@ function train(){                                                      // on ren
 function bank(){ if(!runCubs) return; D().cubs = Math.max(0, D().cubs + runCubs); runCubs = 0; store.save(); }   // les cuberdons ramassés sont toujours gardés
 
 // ---------- compteurs ----------
-const ACT = { phares:'phares', graisse:'graisse', canon:'babelutte', sonnette:'klaxon', lance:'lance', figure:'figure', saut:'saut', seau:'seau' };      // image du bouton d'action
+const ACT = { phares:'phares', frein:'cam', graisse:'graisse', canon:'babelutte', sonnette:'klaxon', lance:'lance', figure:'figure', saut:'saut', seau:'seau' };      // image du bouton d'action
 const cacheT = {}; const put = (id, v) => { if(cacheT[id] !== v){ cacheT[id] = v; $(id).textContent = v; } }; const cls = (id, c, onn) => { const k = id + c; if(cacheT[k] !== onn){ cacheT[k] = onn; $(id).classList.toggle(c, onn); } }; const sty = (id, p, v) => { const k = id + p; if(cacheT[k] !== v){ cacheT[k] = v; $(id).style.setProperty(p, v); } };
 function hudAll(){ for(const k in cacheT) delete cacheT[k]; lives(); skills(); const bo = S.bonus, det = bo && bo.detour; $('hud').classList.toggle('bonus', !!bo && !det); $('dest').textContent = det ? L.detours[bo.kind].dest : bo ? '' : S.endless ? '' : L.levels[S.lv.id].to; $('hudItem').src = 'img/' + (bo ? BONUS[bo.kind].item : 'cub') + '.webp'; $('ticks').hidden = !!bo || S.endless; $('radio').className = ''; $('boss').hidden = true; $('btns').hidden = !D().buttons; $('hud').classList.toggle('agauche', D().cote !== 'd'); $('hud').classList.toggle('adroite', D().cote === 'd'); $('gear').querySelector('small').textContent = L.ui.kmh; hud(); }
 function lives(){ $('lives').innerHTML = S.bonus && !S.bonus.detour ? '' : [...Array(Math.max(S.maxLives, S.lives))].map((_, i) => ic('wheel', i < S.lives ? 'on' : '')).join(''); }
@@ -176,7 +177,7 @@ function hud(){
   const P = S.star > 0 ? ['praline', S.star/ODIN] : S.fly > 0 ? ['roadstar', S.fly/S.flyMax] : S.ravito ? ['mayo', clamp((S.ravito.end - PPOS())/(S.ravito.end - S.ravito.s0), 0, 1)] : null; const id = P ? P[0] : ''; if(cacheT.pw !== id){ cacheT.pw = id; $('power').hidden = !P; if(P) $('powerI').src = 'img/' + id + '.webp'; } if(P) sty('power', '--p', Math.round(P[1]*360) + 'deg');
   for(const [id, on, t] of [['bS', S.slowOn, S.slowT], ['bM', S.mayo > 0, S.mayo]]){ cls(id, 'on', on); if(on){ sty(id, '--p', Math.round(t/GARDE*360) + 'deg'); cls(id, 'fin', t < 6); } }
   cls('odin', 'on', S.star > 0 && S.mode === 'play');
-  for(const [id, n] of [['kA', 1], ['kZ', 2]]){ const a = S.tut || S.auto ? null : action(n), qa = a ? a.quoi : ''; if(cacheT[id] !== qa){ cacheT[id] = qa; $(id).hidden = !a; if(a){ $(id + 'i').src = 'img/' + ACT[a.quoi] + '.webp'; $(id + 't').textContent = L.ui.act[a.quoi]; $(id).setAttribute('aria-label', L.ui.act[a.quoi]); } } if(a){ cls(id, 'has', a.charge >= 1); cls(id, 'charge', a.charge < 1); cls(id, 'ready', a.pret); sty(id, '--p', Math.round(clamp(a.charge, 0, 1)*100) + '%'); } }
+  for(const [id, n] of [['kA', 1], ['kZ', 2]]){ const a = (S.tut && !tutAction()) || S.auto ? null : action(n), qa = a ? a.quoi : ''; if(cacheT[id] !== qa){ cacheT[id] = qa; $(id).hidden = !a; if(a){ $(id + 'i').src = 'img/' + ACT[a.quoi] + '.webp'; $(id + 't').textContent = L.ui.act[a.quoi]; $(id).setAttribute('aria-label', L.ui.act[a.quoi]); } } if(a){ cls(id, 'has', a.charge >= 1); cls(id, 'charge', a.charge < 1); cls(id, 'ready', a.pret); cls(id, 'alerte', !!a.alerte); cls(id, 'doux', D().calm); sty(id, '--p', Math.round(clamp(a.charge, 0, 1)*100) + '%'); } }
   const bo = store.cansOpen() && !S.bonus; if(cacheT.bo !== bo){ cacheT.bo = bo; $('kB').hidden = !bo; $('skills').classList.toggle('trois', bo); }
   if(bo){ const P = PPOS(); cls('kB', 'has', S.cans > 0); cls('kB', 'ready', S.cans > 0 && !S.fly && (!!(S.boss && S.boss.st !== 'dead' && Math.abs(S.boss.x - S.player.x) < 3.5) || S.objs.some(o => o.hit && o.solid && !o.ko && o.type !== 'works' && o.type !== 'acc' && o.type !== 'convoi' && o.s > P + 4 && o.s < P + 55 && Math.abs(o.x - S.player.x) < 1.6))); if(cacheT.nb !== S.cans){ cacheT.nb = S.cans; $('nB').textContent = S.cans; } }
   const b = S.boss; if((!!b && b.st !== 'dead') === $('boss').hidden) $('boss').hidden = !(b && b.st !== 'dead'); if(b) sty('boss', '--p', Math.round(b.hp/b.max*100) + '%');
@@ -228,8 +229,17 @@ on('fondu', on2 => { $('fondu').className = on2 ? 'on' : ''; }); on('station', (
 on('leg', () => { const T = L.levels[S.lv.id]; toast(T.name); if(last.endless) audio.music(airPays()); if(S.sky === 'pluie') learn(0); });
 on('vib', p => { if(!D().vib) return; try{ if(native && native.vibrate) native.vibrate(JSON.stringify([].concat(p))); else if(navigator.vibrate) navigator.vibrate(p); }catch(e){} });
 on('mode', m => { document.body.classList.toggle('cine', m === 'finale' || m === 'station'); if(m !== 'station') $('fondu').className = ''; if(m === 'leveldone' || m === 'bonusdone') endMode = [m, performance.now() + (S.fin ? 250 : 900)]; }); on('dying', () => { endMode = ['dying', performance.now() + 1500]; audio.music(null); });
-const TUTI = { right:'h r', left:'h l', up:'v u', down:'v d', cub:'' };
-function tutShow(k){ const el = $('tut'); if(k === 'done'){ D().tut = true; store.save(); el.innerHTML = `<p>${L.tut.done}</p>`; setTimeout(() => { el.className = ''; if(S.mode === 'play') roadSign(); }, 1900); return; } el.innerHTML = `${TUTI[k] ? `<i class="hand ${TUTI[k]}"></i>` : im('cub')}<p>${L.tut[k]}</p>`; el.className = 'on'; }
+const TUTI = { right:'h r', left:'h l', up:'v u', down:'v d', vite:'v u', bau:'h r', gauche:'h l', camion:'h r grand' }, TUTB = { frites:'kC', fusee:'kR' }, TUTIMG = { cub:'cub', travaux:'works', radar:'cam', police:'police', frites:'frite', fusee:'roadstar' };
+function tutShow(k, x){
+  const el = $('tut'), T = L.tut; $('hud').dataset.tut = TUTB[k] || '';
+  if(k === 'done'){ D().tut = true; store.save(); el.innerHTML = `<p>${T.done}</p>`; setTimeout(() => { if(S.tut) return; el.className = ''; if(S.mode === 'play') roadSign(); }, 2200); return; }
+  const pas = q => `<b class="pas">${lecon(q)}/${LECONS}</b>`, bas = `<button id="tutX">${T.passer}</button>`;
+  if(k === 'bien') el.innerHTML = `<p class="ok">${ic('star')}${pick(T.bien)}</p>`;
+  else if(k === 'rate') el.innerHTML = `<p class="rate">${pas(x)}${T.rate[x]}</p>${bas}`;
+  else { const m = k === 'flanc' ? (x > 0 ? 'h r' : 'h l') : TUTI[k]; el.innerHTML = `${m ? `<i class="hand ${m}"></i>` : im(TUTIMG[k])}<p>${pas(k)}${T[k]}</p>${bas}`; }
+  el.className = 'on';
+}
+$('tut').addEventListener('click', e => { if(e.target.closest('#tutX')){ audio.sfx('tap'); tutFin(); } });
 on('tut', tutShow);
 
 // ---------- actions ----------
@@ -258,7 +268,7 @@ window.brPause = () => { pause(); audio.suspend(); }; window.brResume = () => au
 let tp = null; const pad = $('pad');
 pad.addEventListener('pointerdown', e => { audio.unlock(); skipFinale(); tp = { id:e.pointerId, x:e.clientX, y:e.clientY, done:false }; }, { passive:true });
 pad.addEventListener('pointermove', e => { if(!tp || tp.id !== e.pointerId) return; const dx = e.clientX - tp.x, dy = e.clientY - tp.y, T = 26; if(Math.abs(dx) > T && Math.abs(dx) > Math.abs(dy)*1.1){ move(Math.sign(dx)); tp.x = e.clientX; tp.y = e.clientY; tp.done = true; tp.h = 1; } else if(Math.abs(dy) > T*1.35 && Math.abs(dy) > Math.abs(dx)*1.2 && !tp.v){ shift(-Math.sign(dy)); tp.x = e.clientX; tp.y = e.clientY; tp.done = tp.v = true; } }, { passive:true });
-const end = e => { if(tp && tp.id === e.pointerId){ if(!tp.done && e.type === 'pointerup' && !S.tut && Math.abs(e.clientX - tp.x) < 12 && Math.abs(e.clientY - tp.y) < 12) move(e.clientX < innerWidth/2 ? -1 : 1); tp = null; } }; pad.addEventListener('pointerup', end, { passive:true }); pad.addEventListener('pointercancel', end, { passive:true });
+const end = e => { if(tp && tp.id === e.pointerId){ if(!tp.done && e.type === 'pointerup' && !(S.tut && S.tut.step < 4) && Math.abs(e.clientX - tp.x) < 12 && Math.abs(e.clientY - tp.y) < 12) move(e.clientX < innerWidth/2 ? -1 : 1); tp = null; } }; pad.addEventListener('pointerup', end, { passive:true }); pad.addEventListener('pointercancel', end, { passive:true });
 $('bP').addEventListener('click', () => { audio.sfx('tap'); pause(); }); const press = (id, f) => $(id).addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.unlock(); f(); }); press('kC', () => { if(!useCornets()){ audio.sfx('no'); if(S.cornets < 3) toast(L.items.frite[1]); } }); press('kB', () => { if(!useCanette()){ audio.sfx('no'); if(S.cans < 1) toast(L.ui.canEmpty); } }); press('kA', () => { if(!useAction()) audio.sfx('no'); }); press('kZ', () => { if(!useAction(2)) audio.sfx('no'); }); press('kR', () => { if(!useRoadstar()) audio.sfx('no'); }); press('bL', () => move(-1)); press('bR', () => move(1)); press('bU', () => shift(1)); press('bD', () => shift(-1));
 document.addEventListener('keydown', e => { const k = e.key; if(!screen){ if(!e.repeat) skipFinale(); const m = { ArrowLeft:() => move(-1), ArrowRight:() => move(1), ArrowUp:() => shift(1), ArrowDown:() => shift(-1), q:() => move(-1), a:() => move(-1), d:() => move(1), z:() => shift(1), w:() => shift(1), s:() => shift(-1), ' ':useCornets, Enter:useRoadstar, f:useRoadstar, e:() => useAction(), k:() => useAction(2), g:useGrease, h:useFeux, b:useCanette, c:useCanette, Escape:pause, p:pause }[k]; if(m && !e.repeat){ e.preventDefault(); audio.unlock(); m(); } } else if(k === 'Escape'){ e.preventDefault(); window.brBack(); } });
 document.addEventListener('visibilitychange', () => { if(document.hidden) pause(); }); document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault());

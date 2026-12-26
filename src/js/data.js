@@ -89,6 +89,7 @@ export const GARDE = 60;
 export const FRITES20 = 20;                                        // option « départ avec 20 cornets »
 export const REPARE = { prix:60, vies:3 };                         // après une panne : 1er retour gratuit (une vie), puis 60, 120, 240… cuberdons pour repartir avec trois vies
 export const CHOU = { perd:8, frein:.85, t:.9 };                   // chou de Bruxelles : cuberdons tombés, ralentissement et sa durée
+export const RADAR = 230;           // le détecteur prévient à cette distance, en mètres
 export const PHARES = { t:1.5, pause:.25, portee:110, gain:150, grace:2.5 };  // grands phares, à volonté : durée, temps entre deux appels, portée en mètres, points, secondes de tranquillité sur la bande d'arrêt
 export const ODIN = 5;                                             // secondes d'invincibilité
 export const SLOW = { fort:.5, t:4.5, doux:.8 };                   // speculoos : gros ralenti au début, puis ralenti doux gardé jusqu'au choc

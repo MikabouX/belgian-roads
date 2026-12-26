@@ -58,6 +58,8 @@ Détours (v2.5) : décrits dans `BONUS` avec `detour:1` (véhicule `car`, objet 
 
 Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend la bretelle, puis mode `station` (`updateStation`, dessin `RD.station`).
 
+Didacticiel (v2.9) : `src/js/didacticiel.js` (ordre dans `ETAPES`, décor dans `DECOR`, reprise après un raté dans `RETOUR`), textes `L.tut`, contrôle par `node tools/didacticiel.mjs`. Frein devant un radar : `radarDevant()` et `RADAR`.
+
 Info trafic parlée (v2.9) : `audio/radio/<langue>-<annonce>.mp3` (annonce = région + rang dans `L.radio`, ou `n` + étape pour `L.news`), `VOIX` et `radio()` dans `audio.js`. Changer ou déplacer une phrase de `fr.js` oblige à refaire son enregistrement. Outils : `tools/radio/coupe.py` puis `sortie.py`. Une annonce par étape, contrôlée par `node tools/radio.mjs`.
 
 Musiques (v2.8) : `AIR`, `AIR_ETAPE`, `AIR_BONUS`, `airPays` dans `ui.js` ; `quai` suit `perdu` (`SUITE`), `accueil` sert aussi à la scène finale. `tools/musique.py` ne sert plus que pour `perdu`. Les grandes boucles se chargent à la demande (`prepare`) et 200 secondes au plus restent décodées en mémoire. Sur le web, elles sont gardées hors ligne après la première écoute (cache `brm-` de `sw.js`). Sources sur le Mac : `~/Claude/Le prisme/Musique/Musiques Belgian Roads`. Crédits obligatoires dans `www/licences.txt`.
