@@ -6,7 +6,7 @@ import { trajet, DUR } from './ambulance.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startDoudou, startSortie, updateStation, passeStation } from './detours.js';
 export { lacheMouette } from './detours.js';
 import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
-import { planBonus, rangeeBonus, borne, pres } from './fourche.js';
+import { chronoTick, planBonus, rangeeBonus, borne, pres } from './fourche.js';
 import { prevoitBascule, poseBascule, basculeTick, separe, dedans, HORS_BASCULE } from './bascule.js';
 import { prevoit, leconRalenti, leconFaite, leconTick, leconChoc } from './lecons.js';
 
@@ -130,7 +130,7 @@ export function startBonus(kind, o = {}){
     if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); return;
   }
   S.marks = [{ at:90, kind:'vms', bonus:kind }]; if(bo.scene) S.marks.push({ at:bo.len - 4, kind:'sortie', len:ENTREE.len });
-  const plan = planBonus(kind); S.marks.push(...plan.marks); Object.assign(S.bonus, { mult:1, bande:2, fourches:plan.fourches, peages:plan.marks.filter(m => m.kind === 'toll').map(m => m.at) }); if(fige()) S.gear = 2;
+  const plan = planBonus(kind); S.marks.push(...plan.marks); Object.assign(S.bonus, { mult:bo.chrono ? 7 : 1, verts:0, bande:2, fourches:plan.fourches, peages:plan.marks.filter(m => m.kind === 'toll').map(m => m.at) }); if(fige()) S.gear = 2;
   S.marks.push({ at:bo.scene ? bo.len - 26 : bo.len, kind:'gantry', final:true, bonusEnd:true }); S.marks.sort((a, b) => a.at - b.at);
   S.bridgeNext = S.pos + 200; S.radioNext = 1e9;
   preSpawn(110); setMode('play'); emit('start', 'bonus');
@@ -385,7 +385,7 @@ export function crash(type, o){
   emit('impact', type);
   if(o && (KNOCKABLE[type] || det)) knock(o);
   if(S.bonus && !det){                                                        // en bonus : pas de vie perdue, mais des objets
-    const lost = Math.min(3, S.bonus.n); S.bonus.n -= lost; p.inv = 1.2; S.shake = .4; S.drag = .6;
+    const lost = Math.min(3, S.bonus.n); S.bonus.n -= lost; S.bonus.chocs = (S.bonus.chocs || 0) + 1; p.inv = 1.2; S.shake = .4; S.drag = .6;
     msg('crash.' + type, 'bad'); if(lost) pop('−' + lost, 'bad'); sfx('crash', .6); emit('vib', [120, 50, 120]); return;
   }
   S.mult = 1; S.multP = 0; emit('mult', 1);
@@ -746,6 +746,7 @@ export function update(dt){
   if(!bo) S.speed = S.base*(1 + .1*pr + (!S.endless && pr > .86 ? .06 : 0));   // ça accélère au fil de l'étape
   if(!bo && lv.boss && !S.bossDone && pr >= FINAL.at){ S.bossDone = true; startRavito(); }
   if(S.ravito && PPOS() > S.ravito.end){ S.ravito = null; startBoss(); }
+  if(bo && BONUS[bo.kind].chrono && S.mode === 'play' && S.dist < bo.len) chronoTick(dt);
   const fight = !!(S.ravito || S.boss);
   S.chouT = Math.max(0, S.chouT - dt); if(S.chouT <= 0) S.drag = Math.max(0, S.drag - dt*.85);
   const v = vel();
@@ -792,7 +793,7 @@ export function update(dt){
       if(!br.hint && br.s - P < (bo.kind === 'de' ? 260 : 130)){ br.hint = true; msg('toll.hint', 'good', { n:bo.mult + 1 }); }
       if(br.s <= P + 1.5){
         br.done = true;
-        if(p.lane === br.open){ bo.mult++; S.score += 500; pop('×' + bo.mult, 'gold'); msg('toll.ok', 'gold', { n:bo.mult }); sfx('mult', Math.min(5, bo.mult)); sfx('good'); emit('vib', [30, 40, 30]); }
+        if(p.lane === br.open){ bo.verts++; bo.mult = Math.max(1, bo.verts); S.score += 500; pop('×' + bo.mult, 'gold'); msg('toll.ok', 'gold', { n:bo.mult }); sfx('mult', Math.min(5, bo.mult)); sfx('good'); emit('vib', [30, 40, 30]); }
         else { const lost = Math.min(3, bo.n); bo.n -= lost; lose(150); S.shake = .45; S.drag = .5; msg('toll.no', 'bad', { n:bo.mult }); if(lost) pop('−' + lost, 'bad'); sfx('crash', .6); emit('burst', p.x, 1, ZP + 3.4, 'spark', 16); emit('vib', [160,60,160]); }
       }
     }

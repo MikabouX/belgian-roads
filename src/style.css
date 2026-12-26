@@ -260,3 +260,4 @@ body.cine #hud>:not(#msgs){opacity:0!important;pointer-events:none;transition:op
 .aide{margin-top:12px;padding-top:10px;border-top:2px solid rgba(255,255,255,.16)}.aide .sub{margin:0 0 8px}
 .chev i:nth-child(4){display:none}.v4 .chev{gap:3px}.v4 .chev i{height:10px}.v4 .chev i:nth-child(4){display:block}.g3 i{background:var(--jaune)}.g3 i:nth-child(n+3){background:var(--rouge)}.g3 #gname{color:#ff8a70}
 #gear.fige .chev,#gear.fige #gname{display:none}#gear.fige{padding:12px 15px}.haul .fois{color:var(--jaune)}
+#chrono{display:inline-flex;align-items:center;gap:5px;margin-top:-6px;padding:6px 11px 6px 8px;border-radius:18px;background:#0d1320b8;color:var(--jaune);font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}#chrono[hidden]{display:none}#chrono svg{width:18px;height:18px;fill:currentColor}#chrono.tard{color:#ff8a70}

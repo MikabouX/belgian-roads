@@ -1,6 +1,6 @@
 // Belgian Roads – routes bonus : péages qui multiplient, et route qui se sépare en deux autour d'une borne.
 // Le jeu garde ses quatre bandes ; pendant la séparation, c'est l'image qui écarte tout ce qui est à droite du milieu (bendW, dans render.js).
-import { S, PPOS, rand, pick, shuffle, clamp, addCar, vel } from './game.js'; import { BONUS, LANE_X, CAR_COLORS } from './data.js';
+import { S, pop, PPOS, rand, pick, shuffle, clamp, addCar, vel } from './game.js'; import { BONUS, GEAR_SPEED, LANE_X, CAR_COLORS } from './data.js';
 
 export const ILOT = 5.5;                                                 // largeur de l'îlot d'herbe, en mètres
 const doux = t => { t = Math.min(1, Math.max(0, t)); return t*t*(3 - 2*t); };
@@ -11,9 +11,18 @@ export const pres = (d, m) => suite().some(f => d > f.at - m && d < f.at + f.len
 // La borne est au milieu : plus moyen de changer de côté, un peu avant et jusqu'à la fin de l'îlot.
 export const borne = () => suite().some(f => S.dist > f.at - 10 && S.dist < f.at + f.len - 4);
 
+// Allemagne : le chronomètre part du temps idéal (tout le trajet à fond). Chaque « cran » de secondes perdues, et chaque choc, coûte 1 au multiplicateur.
+export const CHRONO = { marge:1.5, cran:3 };
+export const ideal = bo => bo.len/(BONUS[bo.kind].speed*GEAR_SPEED[2]);
+export function chronoTick(dt){
+  const bo = S.bonus; bo.t = (bo.t || 0) + dt; const perdu = Math.max(0, bo.t - S.dist/bo.len*ideal(bo) - CHRONO.marge), avant = bo.mult;
+  bo.mult = clamp(7 - Math.ceil(perdu/CHRONO.cran) - (bo.chocs || 0), 1, 7);
+  if(bo.mult < avant) pop('×' + bo.mult, 'bad');
+}
+
 export function planBonus(kind){                                         // péages réguliers, et trois séparations entre eux
   const B = BONUS[kind], [t0, pas] = B.peages, marks = [], fourches = []; if(!B.peages) return { marks, fourches };
-  for(let i = 0; i < B.nPeages; i++) marks.push({ at:t0 + i*pas, kind:'toll', open:Math.floor(Math.random()*4) });
+  if(!B.chrono) for(let i = 0; i < B.nPeages; i++) marks.push({ at:t0 + i*pas, kind:'toll', open:Math.floor(Math.random()*4) });
   const [ap, r, plat] = B.fourche; let cote = Math.random() < .5 ? 0 : 1;
   for(const i of shuffle([...Array(B.nPeages - 1).keys()]).slice(0, 3).sort((a, b) => a - b)){
     const at = t0 + i*pas + ap; fourches.push({ at, r, len:2*r + plat, riche:cote }); marks.push({ at:at - ap/2, kind:'vms', cote, bonusItem:kind }); cote = Math.random() < .7 ? 1 - cote : cote;
