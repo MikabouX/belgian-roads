@@ -15,8 +15,9 @@ concurrency:
 
 jobs:
   appli:
-    runs-on: macos-latest
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { mac: [macos-26, macos-15] } }
     steps:
       - uses: actions/checkout@v4
       - name: Xcode
