@@ -6,7 +6,11 @@
 #import <UIKit/UIKit.h>
 #include "../pont/pont.h"
 
-void pont_journal(const char *t) { NSLog(@"BR_JEU %s", t); }
+// Journal du système ; pendant l'essai automatique, aussi dans un fichier que le script relit.
+void pont_journal(const char *t) {
+    NSLog(@"BR_JEU %s", t); static FILE *f; static dispatch_once_t une; dispatch_once(&une, ^{ if (getenv("BR_ESSAI")) f = fopen([NSTemporaryDirectory() stringByAppendingPathComponent:@"journal.txt"].fileSystemRepresentation, "w"); });
+    if (f) { fprintf(f, "%s\n", t); fflush(f); }
+}
 
 @interface Jeu : GCEventViewController <GLKViewDelegate>
 - (void)arrete;
@@ -61,7 +65,7 @@ static void nombre(JSContextRef c, const char *k, double v) { JSStringRef s = JS
     js = JSGlobalContextCreate(NULL); fonction(js, "__ms", fMs); fonction(js, "__fichier", fFichier); fonction(js, "__hud", fHud); fonction(js, "__musique", fMusique); nombre(js, "__larg", 1920); nombre(js, "__haut", 1080); pont_installe(js);
     NSString *code = [NSString stringWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"tv" ofType:@"js"] encoding:NSUTF8StringEncoding error:nil];
     if (!code || !pont_lance(js, code.UTF8String, "tv.js") || !pont_lance(js, essai ? "BR.demarre(true).catch(e => console.error(e))" : "BR.demarre(false).catch(e => console.error(e))", "demarre")) { attente.text = @"Le jeu n'a pas pu démarrer."; return; }
-    JSValueRef v = pont_lance(js, "BR.image", "image"); if (!v) return; image = (JSObjectRef)v; JSValueProtect(js, v); [attente removeFromSuperview];
+    JSValueRef v = pont_lance(js, "BR.image", "image"); if (!v) return; image = (JSObjectRef)v; JSValueProtect(js, v); pont_journal("boucle lancée"); [attente removeFromSuperview];
     horloge = [CADisplayLink displayLinkWithTarget:self selector:@selector(bat:)]; [horloge addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes]; UIApplication.sharedApplication.idleTimerDisabled = YES;
 }
 - (void)sortie { GLint f = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &f); pont_ecran = (GLuint)f; }
@@ -69,9 +73,9 @@ static void nombre(JSContextRef c, const char *k, double v) { JSStringRef s = JS
 - (void)glkView:(GLKView *)v drawInRect:(CGRect)r {
     if (!image) return; [self sortie]; JSValueRef a[2] = { JSValueMakeNumber(js, ms), JSValueMakeUndefined(js) }, e = NULL;
     if (touches.count) { JSStringRef s = JSStringCreateWithUTF8CString([touches componentsJoinedByString:@" "].UTF8String); a[1] = JSValueMakeString(js, s); JSStringRelease(s); [touches removeAllObjects]; }
-    JSObjectCallAsFunction(js, image, NULL, 2, a, &e); if (e && nImages < 100000) { char *t = pont_texte(js, e); NSLog(@"BR_JEU ERREUR image %s", t); mesure.text = @(t); free(t); }
-    if (++nImages == 2) { GLenum g; while ((g = glGetError())) NSLog(@"BR_JEU OpenGL %x", g); }
-    if (essai && nImages % 60 == 0) NSLog(@"BR_JEU image %d : %@", nImages, mesure.text);
+    JSObjectCallAsFunction(js, image, NULL, 2, a, &e); if (e && nImages < 100000) { char *t = pont_texte(js, e); pont_journal(t); mesure.text = @(t); free(t); }
+    if (++nImages == 2) { GLenum g; while ((g = glGetError())) pont_journal([NSString stringWithFormat:@"OpenGL %x", g].UTF8String); }
+    if (essai && nImages % 60 == 0) pont_journal([NSString stringWithFormat:@"image %d : %@", nImages, mesure.text].UTF8String);
     glBindFramebuffer(GL_FRAMEBUFFER, pont_ecran);
 }
 
