@@ -16,7 +16,7 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `data.js` | Tous les réglages : bandes, ciels, paysages, étapes, objectifs, bonus, véhicules, prix |
 | `game.js` | Règles pures, sans image ni son. État `S`. Envoie des événements (`emit`) : sfx, msg, pop, burst, mode, theme, boss, folk, word, radio, vib… |
 | `models.js` | Modèles 3D fabriqués par code (`Builder`). 4e canal de couleur = matière : PAINT (teintée par la couleur de l'objet), GLASS, GLOW (lumineux), METAL, MATTE |
-| `figures.js` | Figures sculptées, lues dans `www/modeles.bin`. `put()` les choisit à moins de 50 m (`LOIN`) ; au-delà, ou si le fichier manque, le modèle simple de `models.js` |
+| `figures.js` | Figures sculptées, lues dans `www/modeles.bin`. Trois niveaux de détail selon la distance (`PALIERS`) ; le modèle simple de `models.js` ne sert que si le fichier manque |
 | `scenery.js` | Ciels et silhouettes de villes (canvas), panneaux, ponts, tunnel, péage |
 | `render.js` | three.js : route courbée dans le shader (`bendW`), sol, lumières, particules, caméra, qualité automatique, vues `game`, `garage`, `aire`, `station` ; `thumb()` pour les vignettes. `put()` range les objets lointains (`OMBRE`) dans un lot sans ombre |
 | `detours.js` | Règles des six détours et de la station-service : rangées, objets, boutons d'action, saut, figures, mouette, dragon |
@@ -64,7 +64,7 @@ Musiques (v2.8) : `AIR`, `AIR_ETAPE`, `AIR_BONUS`, `airPays` dans `ui.js` ; `qua
 
 Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.pos), le joueur est à z = -10 (`ZP`).
 
-Figures sculptées (v2.6, lot 1 de la réfection des images) : folklore des ponts, quatre spectateurs (`fan` à `fan4`), cuistax (`p_cuistax` pour le joueur, `q_cuistax` allégé pour la circulation). Une figure par fichier dans `tools/sculpture/` ; `python3 tools/sculpture/fabrique.py [noms]` refait `www/modeles.bin` (finesse réglée dans `M`), puis `npm run build` et `python3 tools/icones.py folk_<nom>` pour l'album. Garder nom, place et taille de l'ancien modèle. Toujours laisser le modèle simple dans `DEFS`. Plan complet des 8 lots : https://claude.ai/artifact/3vaQMZDpYafTmbrcfKX4wp. Poids mesuré : +18 à +29 % de triangles sur les ponts, 60 images/s sur le téléphone de Michaël.
+Figures sculptées (v2.6, lot 1 de la réfection des images) : folklore des ponts, quatre spectateurs (`fan` à `fan4`), cuistax (`p_cuistax` pour le joueur, `q_cuistax` allégé pour la circulation). Une figure par fichier dans `tools/sculpture/` ; `python3 tools/sculpture/fabrique.py [noms]` refait `www/modeles.bin` (finesse réglée dans `M`), puis **toujours** `node tools/sculpture/lointain.mjs` (versions du lointain), `npm run build` et `python3 tools/icones.py folk_<nom>` pour l'album. Garder nom, place et taille de l'ancien modèle. Toujours laisser le modèle simple dans `DEFS`. Plan complet des 8 lots : https://claude.ai/artifact/3vaQMZDpYafTmbrcfKX4wp. Poids mesuré : +18 à +29 % de triangles sur les ponts, 60 images/s sur le téléphone de Michaël.
 
 ## Fabriquer et tester
 - `npm install` puis `npm run build` (esbuild) → `www/`. three est bloqué en 0.186.
