@@ -4,8 +4,10 @@ import { VOIE, regleVoies, LIMITE, SERIE, ROUES, ZP, ZFAR, ZBACK, ARR, LANE_X, G
 import { projette, murs, quand, moment, gene, PAS } from './issue.js';
 import { trajet, DUR } from './ambulance.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startDoudou, startSortie, updateStation, passeStation } from './detours.js';
+import { debutBalade, sceneBalade, passeBalade } from './balade.js';
 export { lacheMouette } from './detours.js';
 import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
+import { BEBE, rangeeBebe, objetBebe, secousseBebe } from './bebe.js';
 import { chronoTick, planBonus, rangeeBonus, borne, pres } from './fourche.js';
 import { prevoitBascule, poseBascule, basculeTick, separe, dedans, HORS_BASCULE } from './bascule.js';
 import { prevoit, leconRalenti, leconFaite, leconTick, leconChoc } from './lecons.js';
@@ -29,7 +31,7 @@ export function weighted(t){ let s = 0; for(const x of t) s += x[1]; let r = Mat
 export const S = { mode:'boot', player:{ lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 } };
 export const PPOS = () => S.pos + ZP;                              // arrière de la voiture du joueur
 const STAT0 = () => ({ cub:0, crash:0, holes:0, amb:0, near:0, flash:0, fast:0, mult:1, cpCrash:0, passed:0, grease:0, temps:0, figures:0, said:{} });
-export const fige = () => !!S.bonus && !!BONUS[S.bonus.kind].fige;        // routes bonus : une seule vitesse, 150 km/h
+export const fige = () => !!S.bebe || !!S.bonus && !!BONUS[S.bonus.kind].fige;        // routes bonus : une seule vitesse, 150 km/h
 const allure = g => fige() ? LIMITE : GEAR_SPEED[g];
 export const vitesses = () => S.bonus || S.tut ? 3 : 4;                 // combien de vitesses ici
 export const vel = () => S.speed * allure(S.gear) * (S.fly > 0 ? 1.12 : 1) * (1 - .55*S.drag);
@@ -47,7 +49,7 @@ export function initState(){
     nextSpawn:0, objs:[], deco:[], bridges:[], opp:[], amb:null, bau:0, shake:0, flash:0, stop:0, drag:0,
     t:0, sirenT:0, gear:1, cornets:0, roadstars:0, fly:0, decoNext:0, oppNext:0, bridgeNext:200, vibT:2, camBeep:0,
     mult:1, multP:0, laneEnd:[0,0,0,0], smoothFrom:1e9, bonus:null, star:0, slow:0, slowOn:false, slowT:0, ts:1, mayo:0, chouT:0, feu:0, conts:0, frites:0, grease:0, lock:0, fog:0, fogT:0, fogNext:0,
-    radioNext:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, entreeNext:0, ravito:null, shots:[], tir:0, recul:0, fin:null, cans:0, canT:0, jets:[], actT:0, actT2:0, saut:null, haut:0, figure:null, vols:[], mouette:null, doudou:null, george:null, station:null, auto:false, murNext:0, murs:0,
+    radioNext:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, entreeNext:0, ravito:null, shots:[], tir:0, recul:0, fin:null, cans:0, canT:0, jets:[], actT:0, actT2:0, saut:null, haut:0, figure:null, vols:[], mouette:null, doudou:null, george:null, station:null, scene:null, auto:false, murNext:0, murs:0,
     theme:'bxl', sky:'aube', tunnel:0, legN:0, perk:null });
   S.player = { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 };
 }
@@ -60,8 +62,8 @@ function fillWorld(){
   S.oppNext = S.pos;
 }
 function resetRun(){
-  regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
-  S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
+  S.bebe = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
+  S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
   S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
@@ -102,10 +104,11 @@ export function startEndless(o){
   S.level = 0; S.tour = 0; S.endless = true; S.perk = o.perk || null; S.d = 1; S.legN = 0;
   S.lv = { id:'ring', route:'R0', ring:true, len:1e9, km:0, jam:8, works:10, folk:LEVELS[0].folk, theme:'bxl' };
   S.bonus = null; S.score = 0;
-  S.base = S.speed = 28.5;
-  resetRun(); coffre(o); setTheme('bxl'); fillWorld();
+  S.base = S.speed = o.bebe ? BEBE.base : 28.5; S.bebe = null;
+  resetRun(); if(o.bebe) S.bebe = { n:0 }; coffre(o); setTheme('bxl'); fillWorld();
   S.marks = [{ at:S.leg - 130, kind:'tunnel', len:180, leg:true }];
   S.bridgeNext = S.pos + 200; S.entreeNext = S.pos + rand(300, 600); S.radioNext = 10; S.fogNext = rand(10, 25);
+  if(S.bebe){ S.marks = []; S.entreeNext = S.radioNext = S.fogNext = 1e12; preSpawn(60); setMode('play'); emit('start', 'bebe'); return; }
   prevoitBascule(ARR + 110, S.leg - 130); preSpawn(110); setMode('play'); emit('start', 'endless');
 }
 const LEG_THEMES = ['bxl','mons','val','liege','ard','anv'];
@@ -126,8 +129,8 @@ export function startBonus(kind, o = {}){
   resetRun(); if(bo.detour) coffre(o); setTheme(bo.theme); S.smoothFrom = -1e9;   // les routes sont lisses à l'étranger
   fillWorld();
   if(bo.detour){
-    S.marks = kind === 'doudou' ? [] : [...(kind === 'digue' ? [{ at:bo.len*.46, kind:'horloge' }] : []), ...(kind === 'dinant' ? [{ at:bo.len*.5, kind:'pontsax' }] : []), { at:bo.len, kind:'arche', final:true, bonusEnd:true }];
-    if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); return;
+    S.marks = kind === 'doudou' || kind === 'balade' ? [] : [...(kind === 'digue' ? [{ at:bo.len*.46, kind:'horloge' }] : []), ...(kind === 'dinant' ? [{ at:bo.len*.5, kind:'pontsax' }] : []), { at:bo.len, kind:'arche', final:true, bonusEnd:true }];
+    if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); if(kind === 'balade' && o.scene) debutBalade(); return;
   }
   S.marks = [{ at:90, kind:'vms', bonus:kind }]; if(bo.scene) S.marks.push({ at:bo.len - 4, kind:'sortie', len:ENTREE.len });
   const plan = planBonus(kind); S.marks.push(...plan.marks); Object.assign(S.bonus, { mult:bo.chrono ? 7 : 1, verts:0, bande:2, fourches:plan.fourches, peages:plan.marks.filter(m => m.kind === 'toll').map(m => m.at) }); if(fige()) S.gear = 2;
@@ -142,7 +145,7 @@ export function setMode(m){ S.mode = m; emit('mode', m); }
 
 // ---------- décor ----------
 function addDeco(){
-  const T = THEMES[S.theme], s = S.decoNext; if(T.sol && T.sol < 4) return decoDetour();
+  const T = THEMES[S.theme], s = S.decoNext; if(T.sol && T.sol !== 4) return decoDetour();
   S.decoNext += rand(3.4, 7.4);
   if(inTunnel(s, 6)) return;
   const left = Math.random() < (T.sol ? .5 : .4);
@@ -221,6 +224,7 @@ const compte = (g, opt) => murs(S.pos, S.t, S.speed*allure(g), opt);            
 const HORIZON = 20;                                                   // secondes : le temps d'atteindre, en vitesse 1, ce qui vient d'être placé
 export const bouche = opt => { projette(S.objs, opt ? opt.duree : HORIZON); return compte(S.gear, opt); };
 function spawnRow(arr){
+  if(S.bebe) return rangeeBebe(arr);
   const det = S.bonus && S.bonus.detour; if(S.bonus && !det) return rangeeBonus(arr);
   projette(S.objs, HORIZON); const avant = [0, 1, 2, 3].slice(0, vitesses()).map(g => compte(g));
   for(let essai = 0; ; essai++){
@@ -377,7 +381,7 @@ function knock(o, soft){                                              // l'obsta
 const KNOCKABLE = { car:1, pepe:1, panne:1, chou:1, bcone:1, baril:1, velo:0, speeder:1, insere:1 };
 export function crash(type, o){
   const p = S.player, det = S.bonus && S.bonus.detour;
-  if(p.inv > 0 || S.fly > 0 || S.star > 0) return;
+  if(S.bebe || p.inv > 0 || S.fly > 0 || S.star > 0) return;
   if(S.tut){ tutChoc(); return; }
   if(S.lecon && S.lecon.lent){ if(o && (KNOCKABLE[type] || det)) knock(o); leconChoc(); return; }
   if(type === 'chou'){ toucheChou(o); return; }
@@ -467,6 +471,7 @@ export function move(dir){
   if(S.mode !== 'play' || S.auto) return;
   if(S.lock > 0){ S.buf = dir; return; }
   const p = S.player, n = clamp(p.lane + dir, VOIE.min, VOIE.max), from = p.lane;
+  if(S.bebe){ if(n === from) secousseBebe(); else { p.lane = n; sfx('lane', dir); } return; }
   if(n === from) return;
   if((n === 3 && separe()) || (n + from === 3 && borne()) || (S.fly <= 0 && S.star <= 0 && barre(n))){ sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
   p.lane = n; sfx('lane', n === 3); S.elan = S.elan && S.elan.dir === dir && S.t - S.elan.t < ELAN.geste ? { ...S.elan, t:S.t } : { dir, de:from, t:S.t };
@@ -616,7 +621,7 @@ export function stepWorld(dt, v){
           let moved = false;
           if(o.type === 'car' && !amb && o.s - S.pos > 70){
             for(const nl of shuffle([o.lane - 1, o.lane + 1])){
-              if(nl < 0 || nl > 2 || (S.bonus && nl + o.lane === 3) || (A && nl === A.lane && o.s > A.s - 9 && o.s - A.s < SIRENE)) continue;
+              if(nl < (S.theme === 'ville' ? 1 : 0) || nl > 2 || (S.bonus && nl + o.lane === 3) || (A && nl === A.lane && o.s > A.s - 9 && o.s - A.s < SIRENE)) continue;
               if(solids.some(q => q !== o && q.lane === nl && q.s < o.s + o.l + 15 && q.s + q.l > o.s - 11)) continue;
               const de = o.lane, avant = S.bonus || S.mode !== 'play' ? 99 : bouche(); o.lane = nl;
               if(avant < 99 && bouche() > avant){ o.lane = de; continue; }          // il ne se rabat pas si ça ferme la route
@@ -721,7 +726,7 @@ function updateFinale(dt){
   if(f.v > 4 && u > .15 && Math.random() < dt*50) emit('burst', p.x + rand(-1.4, 1.4), .3, ZP + rand(-1, 3), 'dust', 2);
   while(f.ev < SCENE.length && t >= SCENE[f.ev][0]) SCENE[f.ev++][1]();
 }
-export function skipFinale(){ passeStation(); const f = S.fin; if(S.mode === 'finale' && f.t > 3.6 && f.ev < SCENE.length){ f.ev = SCENE.length - 1; f.t = FINAL.fin; } }
+export function skipFinale(){ passeStation(); passeBalade(); const f = S.fin; if(S.mode === 'finale' && f.t > 3.6 && f.ev < SCENE.length){ f.ev = SCENE.length - 1; f.t = FINAL.fin; } }
 
 function checkpoint(br){
   const ok = S.st.cpCrash === 0; S.st.cpCrash = 0;
@@ -743,7 +748,8 @@ export function update(dt){
   const p = S.player, lv = S.lv, bo = S.bonus, len = bo ? bo.len : lv.len, pr = progress();
   if(S.stop > 0){ S.stop -= dt; return; }                              // arrêt sur image d'un centième au choc
   const det = bo && bo.detour, scene = bo && BONUS[bo.kind].scene; if(det) S.speed = S.base*(1 + (BONUS[bo.kind].pente ? .3 : .2)*pr)*(S.doudou && S.doudou.st === 'pris' ? Math.max(.02, 1 - S.doudou.fin/1.5) : 1);
-  if(!bo) S.speed = S.base*(1 + .1*pr + (!S.endless && pr > .86 ? .06 : 0));   // ça accélère au fil de l'étape
+  if(S.bebe){ S.speed = S.base; S.bau = S.drag = S.chouT = 0; S.lives = 3; }
+  else if(!bo) S.speed = S.base*(1 + .1*pr + (!S.endless && pr > .86 ? .06 : 0));   // ça accélère au fil de l'étape
   if(!bo && lv.boss && !S.bossDone && pr >= FINAL.at){ S.bossDone = true; startRavito(); }
   if(S.ravito && PPOS() > S.ravito.end){ S.ravito = null; startBoss(); }
   if(bo && BONUS[bo.kind].chrono && S.mode === 'play' && S.dist < bo.len) chronoTick(dt);
@@ -772,10 +778,10 @@ export function update(dt){
 
   while(S.marks.length && S.marks[0].at - S.dist <= ZFAR + 15) pushMark(S.marks.shift());
   if(S.pos >= S.nextSpawn) S.nextSpawn = S.pos + spawnRow(portee());
-  if((!bo || det) && !fight && !S.tut && (S.veille -= dt) <= 0){ S.veille = .25; degager(); }
+  if((!bo || det) && !fight && !S.tut && !S.bebe && (S.veille -= dt) <= 0){ S.veille = .25; degager(); }
   if(S.pos >= S.bridgeNext && S.dist < len - ZFAR - 60 && !fight){ addBridge(); S.bridgeNext = S.pos + rand(170, 300); }
   if(S.pos >= S.entreeNext && !bo && !fight && !S.tut && unlocked('entree')) S.entreeNext = S.pos + addEntree();
-  if(!bo && !fight && !S.tut) poseBascule(); basculeTick();
+  if(!bo && !fight && !S.tut && !S.bebe) poseBascule(); basculeTick();
   S.tunnel = 0;
   for(const br of S.bridges){
     if(br.kind === 'entree' && !br.fait && !fight && br.s + ENTREE.ou - ENTREE.devant - P <= v*ENTREE.duree){   // le voilà en haut de la bretelle
@@ -813,7 +819,7 @@ export function update(dt){
   updateJets(dt, v); if(S.mode !== 'play') return;
   const magnet = S.ravito ? 14 : S.mayo > 0 ? 9 : S.perk === 'magnet' ? 5.2 : 0;
   for(const o of S.objs){
-    if(o.ko || o.type === 'separ') continue;
+    if(o.ko || o.type === 'separ') continue; if(S.bebe){ objetBebe(o, dt); continue; }
     if(o.skid){ updateSkid(o, dt, v); continue; } if(det && objetDetour(o, dt, v)) continue;
     if(o.drop) o.s += o.spd*dt;
     const z = o.s - S.pos;
@@ -971,7 +977,7 @@ export function frame(dt){
     if(star && S.star <= 0) S.player.inv = Math.max(S.player.inv, .8);
     leconTick(dt); if(S.mode !== 'play') return; S.ts += ((S.slow > 0 ? SLOW.fort : S.slowOn ? SLOW.doux : 1)*leconRalenti() - S.ts)*Math.min(1, dt*7);
     update(dt*S.ts);
-  } else if(S.mode === 'finale') updateFinale(dt); else if(S.mode === 'station') updateStation(dt);
+  } else if(S.mode === 'finale') updateFinale(dt); else if(S.mode === 'station') updateStation(dt); else if(S.mode === 'balade') sceneBalade(dt);
   else if(S.mode === 'dying'){
     S.t += dt; S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt);
     S.drag = 1; const v = vel()*Math.max(0, S.dieV = (S.dieV === undefined ? 1 : S.dieV) - dt*1.1); S.pos += v*dt;

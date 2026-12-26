@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 26/12/2026 (v2.10.0, en ligne sur `main`). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 26/12/2026 (v2.11.0, en ligne sur `main`). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -20,6 +20,7 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `scenery.js` | Ciels et silhouettes de villes (canvas), panneaux, ponts, tunnel, péage |
 | `render.js` | three.js : route courbée dans le shader (`bendW`), sol, lumières, particules, caméra, qualité automatique, vues `game`, `garage`, `aire`, `station` ; `thumb()` pour les vignettes. `put()` range les objets lointains (`OMBRE`) dans un lot sans ombre |
 | `detours.js` | Règles des six détours et de la station-service : rangées, objets, boutons d'action, saut, figures, mouette, dragon |
+| `balade.js`, `modeles-balade.js`, `rendu-balade.js` | « Baby on board » (détour `balade`, v2.11) : règles et déroulé des deux scènes (`S.scene`, mode `balade`, temps dans `T`), modèles, dessin et caméra |
 | `modeles-detours.js`, `rendu-detours.js` | Modèles 3D et dessin des détours et de la station |
 | `ambulance.js` | Chemin de l'ambulance (module pur) : 5,5 s devant elle, sur quatre bandes |
 | `issue.js` | « Toujours une issue » : calcule si la route reste jouable |
@@ -59,6 +60,8 @@ Détours (v2.5) : décrits dans `BONUS` avec `detour:1` (véhicule `car`, objet 
 Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend la bretelle, puis mode `station` (`updateStation`, dessin `RD.station`).
 
 Didacticiel (v2.9) : `src/js/didacticiel.js` (ordre dans `ETAPES`, décor dans `DECOR`, reprise après un raté dans `RETOUR`), textes `L.tut`, contrôle par `node tools/didacticiel.mjs`. Frein devant un radar : `radarDevant()` et `RADAR`.
+
+Mode bébé (règles présentes dans le code, mais aucun accès dans le jeu public : écran sur la page d'essai seulement) : `src/js/bebe.js` (règles), `tools/essai/bebe-ecran.js` (écran, deux flèches) et `tools/essai/essai.js` (panneau de la page d'essai). Contrôle : `node tools/bebe.mjs`.
 
 Vitesses (v2.10) : quatre sur les étapes et la route sans fin (`GEAR_SPEED`, `vitesses()`), trois ailleurs ; bonus bloqués à 150 km/h (`fige`, `LIMITE`), sauf l'Allemagne.
 

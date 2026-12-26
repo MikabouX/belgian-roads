@@ -29,7 +29,7 @@ export const leconRalenti = () => S.lecon && S.lecon.lent ? LENT : 1;
 export function leconFaite(q){ const l = S.lecon; if(l && l.fait === q){ l.fait = ''; l.reste = .5; emit('lecon', 'bien'); sfx('good'); } }
 // « dt » : temps réel
 export function leconTick(dt){
-  if(!vues || S.tut) return; const l = S.lecon;
+  if(!vues || S.tut || S.bebe) return; const l = S.lecon;
   if(l){ l.reste -= dt; if(l.reste <= 0){ S.lecon = null; S.leconT = REPOS; emit('lecon', null); } return; }
   if((S.leconT = (S.leconT || 0) - dt) > 0 || S.fly > 0 || S.star > 0 || S.stop > 0 || S.auto) return;
   const deja = vues();
