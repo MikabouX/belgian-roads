@@ -30,4 +30,6 @@ net(); va(1); const f0 = S.frites; S.objs.push({ type:'frite', lane:1, x:LANE_X[
 // canon à babeluttes : manuel, deux secondes de recharge
 net(); S.objs = []; S.boss = { off:18, x:0, tx:0, hp:X.FINAL.hp, max:X.FINAL.hp, st:'fight', t:5, atk:99, chargeNext:99, moveT:99, hitT:0, beep:0, splats:[] }; S.bossDone = true; S.tir = 0; va(1); roule(3, () => S.player.inv = 1); verifie('canon : il ne tire plus tout seul', S.boss.hp === X.FINAL.hp); verifie('action : canon prêt face au boss', G.action().quoi === 'canon' && G.action().pret);
 let tirs = 0; roule(6.1, () => { S.player.inv = 1; if(G.useAction()) tirs++; }); verifie('canon : un tir toutes les 2 secondes', tirs === 4, tirs + ' tirs en 6 s, ' + (X.FINAL.hp - S.boss.hp) + ' touches');
+// le bus : la bande d'arrêt d'urgence est sa bande bus
+for(const perk of ['bande', null]){ net({ perk }); va(3); const sc = []; roule(8, () => { S.player.inv = 1; }); const amende = dit.includes('bau'); net({ perk }); va(3); S.objs.push({ type:'police', lane:-1, x:8.6, s:P() + 30, w:1, l:4, spd:0 }); roule(3, () => { S.player.inv = 1; }); const flash = dit.includes('flash.bau'); verifie(perk ? 'bus : ni amende ni flash sur la bande d’arrêt d’urgence' : 'les autres : amende et flash, comme avant', perk ? !amende && !flash : amende && flash); }
 console.log(rate ? rate + ' raté(s)' : 'tout est bon'); process.exit(rate ? 1 : 0);

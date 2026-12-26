@@ -650,7 +650,7 @@ function drawBoss(dt){
   }
 }
 // Points d'appui par véhicule (mètres, avant agrandissement) : canon [hauteur, recul], coude [côté, hauteur, recul], baraki [côté, recul], charnière de portière (0 = pas de portière)
-const AP = { titine:{ c:[1.95, -1], e:[-.8, 1.55, -1.72], g:[-1.3, -1.6], h:-2.45 }, camion:{ c:[2.03, -2.5], e:[-.93, 1.5, -2.1], g:[-1.36, -2], h:-2.95 }, break:{ c:[1.9, -1.1], e:[-.82, 1.5, -1.8], g:[-1.34, -1.7], h:-2.55 }, cuistax:{ c:[1.98, -1.2], e:[-.78, 1.3, -1.7], g:[-1.2, -1.6], h:0 }, tracteur:{ c:[2.4, -1], e:[-1.0, 1.44, -.75], g:[-1.5, -.65], h:0 }, roadstar:{ c:[1.28, -.85], e:[-.84, 1.16, -1.75], g:[-1.3, -1.65], h:0 } };
+const AP = { titine:{ c:[1.95, -1], e:[-.8, 1.55, -1.72], g:[-1.3, -1.6], h:-2.45 }, camion:{ c:[2.03, -2.5], e:[-.93, 1.5, -2.1], g:[-1.36, -2], h:-2.95 }, break:{ c:[1.9, -1.1], e:[-.82, 1.5, -1.8], g:[-1.34, -1.7], h:-2.55 }, cuistax:{ c:[1.98, -1.2], e:[-.78, 1.3, -1.7], g:[-1.2, -1.6], h:0 }, tracteur:{ c:[2.4, -1], e:[-1.0, 1.44, -.75], g:[-1.5, -.65], h:0 }, bus:{ c:[2.5, -1.6], e:[-1.0, 1.72, -3.5], g:[-1.5, -3.3], h:0 }, roadstar:{ c:[1.28, -.85], e:[-.84, 1.16, -1.75], g:[-1.3, -1.65], h:0 } };
 let traces = [], roues = [], canP = [0, 1, 0];
 export const lisse = (t, a, d) => { const u = clamp((t - a)/d, 0, 1); return u*u*(3 - 2*u); }, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v)*k);
 function drawFinale(dt){

@@ -235,6 +235,27 @@ V.p_cuistax = B => {    // le cuistax de la Côte
   for(const [x, c1, c2] of [[-.3, '#2f74c4', '#7a4a26'], [.32, '#d9423f', '#e9c46a']]){ B.rbox(.36, .5, .26, x, .8, -.85, c1, MATTE, .08); B.ball(.17, x, 1.46, -.87, '#e7b48f', MATTE); B.ball(.18, x, 1.51, -.84, c2, MATTE, { sy:.85 }); }
 };
 V.p_tracteur = B => { const c = new Builder(); V.tracteur(c); shift(B, c, 0, 0, 0, 0, 0, .84); B.rbox(.9, .5, .5, 0, .9, .15, '#a5793f', MATTE, .05); };
+// le bus « Tantôt » : un petit bus de ligne tout rond, nom et dessin inventés (couleur = le haut de la caisse)
+const LETTRES = { T:[[0,1,1,1],[.5,0,.5,1]], A:[[0,0,.5,1],[.5,1,1,0],[.22,.36,.78,.36]], N:[[0,0,0,1],[0,1,1,0],[1,0,1,1]], O:[[.25,0,.75,0],[.75,0,1,.3],[1,.3,1,.7],[1,.7,.75,1],[.75,1,.25,1],[.25,1,0,.7],[0,.7,0,.3],[0,.3,.25,0]], '^':[[.2,1.22,.5,1.44],[.5,1.44,.8,1.22]], 7:[[0,1,1,1],[1,1,.35,0]], 1:[[.15,.75,.5,1],[.5,1,.5,0]] };
+function mot(B, txt, h, sens, u0, y, n, color, mat){           // sens : 'g' et 'd' = flancs, 'a' = arrière ; u0 = le milieu du mot, n = la face
+  const l = h*.62, pas = h*.86, t = h*.17, N = txt.replace(/\^/g, '').length, P = (u, v) => sens === 'a' ? [u0 + u, y + v, n] : [n, y + v, u0 + (sens === 'd' ? -u : u)]; let i = -1;
+  for(const c of txt){ if(c !== '^') i++; const x = (i - (N - 1)/2)*pas - l/2; for(const [a, b, d, e] of LETTRES[c]) pillar(B, ...P(x + a*l, b*h), ...P(x + d*l, e*h), t, color, mat); }
+}
+V.p_bus = B => {
+  const RG = '#d8262e', VI = '#22303d', N = -4.18, X = .92;
+  B.rbox(1.84, 1.2, 4.2, 0, 1.24, -2.1, W, PAINT, .12); B.rbox(1.86, .74, 4.2, 0, .3, -2.1, RG, METAL, .1); B.box(1.87, .07, 4.0, 0, .98, -2.1, '#fbfbf8', MATTE); B.rbox(1.5, .16, 2.2, 0, 2.42, -2.3, '#e9ebee', MATTE, .06);          // caisse, bas rouge, filet blanc, clim
+  for(const s of [-1, 1]){
+    B.box(.03, .72, 3.5, s*X, 1.42, -2.0, VI, GLASS); for(let i = 0; i < 4; i++) B.box(.045, .74, .07, s*X, 1.41, -.62 - i*.86, W, PAINT);
+    B.wheel(s*.82, -.86, .36, .22, '#c9ced6'); B.wheel(s*.82, -3.26, .36, .22, '#c9ced6'); for(const z of [-.86, -3.26]) B.geo(new THREE.TorusGeometry(.42, .05, 6, 14, Math.PI), DK, MATTE, s*.93, .36, z, { ry:Math.PI/2 });
+    B.rbox(.09, .34, .16, s*1.1, 1.62, N - .02, DK, MATTE, .03); pillar(B, s*.9, 2.0, N + .1, s*1.1, 1.9, N, .04, DK, MATTE); B.rbox(.34, .17, .06, s*.62, .62, N - .01, HL, GLOW, .03);
+    B.rbox(.15, .34, .05, s*.76, .64, .0, TL, GLOW, .03); B.rbox(.15, .13, .05, s*.76, 1.04, .0, ORG, GLOW, .03);
+  }
+  for(const z of [-1.1, -2.72]) B.box(.035, 1.52, .72, .935, .5, z, '#2b3a47', GLASS); for(const z of [-1.1, -2.72]) B.box(.05, 1.52, .04, .94, .5, z, '#f4f4f0', MATTE);        // deux portes, côté trottoir
+  mot(B, 'TANTO^T', .3, 'g', -2.05, .56, -.945, '#ffffff', MATTE); mot(B, 'TANTO^T', .22, 'd', -1.92, .6, .945, '#ffffff', MATTE);
+  B.rbox(1.62, .86, .05, 0, 1.12, N - .01, VI, GLASS, .05); B.rbox(1.3, .24, .05, 0, 2.06, N - .02, '#14171c', MATTE, .03); B.box(1.1, .1, .03, 0, 2.13, N - .05, '#ffb02e', GLOW);
+  B.rbox(1.3, .52, .05, 0, 1.38, .0, VI, GLASS, .05); B.rbox(1.0, .34, .05, 0, 1.98, .01, '#14171c', MATTE, .03); mot(B, '71', .22, 'a', -.2, 2.04, .045, '#ffb02e', GLOW); B.ball(.075, .24, 2.15, .04, '#ffb02e', GLOW);
+  mot(B, 'TANTO^T', .2, 'a', 0, .72, .025, '#ffffff', MATTE); B.rbox(1.7, .12, .1, 0, .3, .03, '#2b2e34', MATTE, .03); B.box(.46, .13, .02, 0, .47, .03, '#f4f4f0', MATTE);
+};
 V.p_roadstar = B => {   // cabriolet rouge à fusées
   B.side([[.04,.28],[0,.5],[.08,.78],[.6,.86],[2.1,.8],[3.0,.64],[3.44,.46],[3.48,.34],[3.4,.28]], 1.74, W, PAINT, { r:.13 });
   B.side([[.75,.78],[.75,.84],[1.95,.84],[1.95,.78]], 1.3, '#2a1a16', MATTE, { r:.03 });

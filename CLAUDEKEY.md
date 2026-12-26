@@ -104,3 +104,5 @@ Une WebView plein écran, sans permission internet (WebViewAssetLoader), vibrati
 
 ## Règles de Michaël
 Il rassemble ses remarques, aucune modification avant son GO. Expliquer simplement. Fin de projet = « Ave Maria ». Avant un store : sa liste de conformité.
+
+Bus « Le Tantôt » (branche `v2.10`, pas sur `main` sans le GO) : `V.p_bus` dans `models.js`, avantage `bande` (ni amende ni flash sur la bande d'arrêt d'urgence). Nom et dessin inventés : ne jamais mettre le nom ni le logo d'une vraie société de transport.

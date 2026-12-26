@@ -863,7 +863,7 @@ export function update(dt){
         break;
       case 'police':
         if(S.feu > 0 && !o.checked && !o.ebloui && o.s > P && o.s < P + PHARES.portee){ o.ebloui = true; S.bau = -PHARES.grace; gain(PHARES.gain, 'gold'); addMult(1); msg('phares.ok', 'gold'); sfx('good'); emit('ebloui', o); }
-        if(!o.checked && o.s <= P + 2){ o.checked = true; if(p.lane === 3 && !S.fly && !o.ebloui){ S.flash = .3; lose(300); S.st.flash++; pop('−300', 'bad'); msg('flash.bau', 'warn'); sfx('shutter'); emit('vib', 120); } } break;
+        if(!o.checked && o.s <= P + 2){ o.checked = true; if(p.lane === 3 && !S.fly && !o.ebloui && S.perk !== 'bande'){ S.flash = .3; lose(300); S.st.flash++; pop('−300', 'bad'); msg('flash.bau', 'warn'); sfx('shutter'); emit('vib', 120); } } break;
       case 'cam':
         if(!o.checked){
           const zc = o.s - P;
@@ -943,7 +943,7 @@ export function update(dt){
       if(a.s - S.pos > 220) S.amb = null;
     }
   }
-  if(p.lane === 3 && !S.fly && !S.tut && !bo && !S.ravito){
+  if(p.lane === 3 && !S.fly && !S.tut && !bo && !S.ravito && S.perk !== 'bande'){
     S.bau += dt; if(S.bau > 3.4){ S.bau = 0; lose(150); pop('−150', 'bad'); msg('bau', 'warn'); sfx('bad'); emit('vib', 100); }
   } else S.bau = 0;
   if(!bo && lv.country && !S.endless && S.dist > lv.len*.72){ S.vibT -= dt; if(S.vibT <= 0){ S.vibT = rand(1.2, 2.8); emit('vib', 35); } }   // stress à l'approche de la frontière
