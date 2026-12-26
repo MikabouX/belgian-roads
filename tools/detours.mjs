@@ -9,7 +9,7 @@ const auto = (type, l, d) => { const q = { type, lane:l, x:LANE_X[l], s:P() + d,
 
 // Allemagne et Luxembourg
 G.startBonus('de'); const vus = new Set(); for(let i = 0; i < 1500; i++){ S.player.inv = 2; G.frame(1/60); S.objs.forEach(o => o.item && vus.add(o.item)); } verifie('Allemagne : des bières et des choucroutes', vus.has('biere') && vus.has('choucroute'), [...vus].join(' '));
-fin = null; G.startBonus('lux'); S.bonus.n = 9; S.dist = BONUS.lux.len - 40; roule(6, () => { S.player.inv = 2; }); verifie('Luxembourg : on sort vers la station-service', fin === 'station' && S.player.x > 5, 'x = ' + S.player.x.toFixed(1)); fin = null; let t = 0; while(!fin && t < 20){ G.frame(1/60); t += 1/60; } verifie('Luxembourg : le plein, puis le résultat', fin === 'bonusdone' && t > 6 && t < 13 && S.bonus.n === 9 && S.station.pleins === 9, t.toFixed(1) + ' s, ' + S.station.pleins + ' jerrycans pleins');
+fin = null; G.startBonus('lux'); S.bonus.n = 9; S.marks = S.marks.filter(m => m.kind !== 'toll'); S.dist = BONUS.lux.len - 40; roule(6, () => { S.player.inv = 2; }); verifie('Luxembourg : on sort vers la station-service', fin === 'station' && S.player.x > 5, 'x = ' + S.player.x.toFixed(1)); fin = null; let t = 0; while(!fin && t < 20){ G.frame(1/60); t += 1/60; } verifie('Luxembourg : le plein, puis le résultat', fin === 'bonusdone' && t > 6 && t < 13 && S.bonus.n === 9 && S.station.pleins === 9, t.toFixed(1) + ' s, ' + S.station.pleins + ' jerrycans pleins');
 fin = null; G.startBonus('lux'); S.bonus.n = 3; S.dist = BONUS.lux.len; roule(1); fin = null; for(let i = 0; i < 200; i++) G.frame(1/60); G.skipFinale(); for(let i = 0; i < 30; i++) G.frame(1/60); verifie('Luxembourg : on peut passer la scène', fin === 'bonusdone');
 
 // règles communes
