@@ -6,6 +6,7 @@ import { trajet, DUR } from './ambulance.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startDoudou, startSortie, updateStation, passeStation } from './detours.js';
 export { lacheMouette } from './detours.js';
 import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
+import { planBonus, rangeeBonus, borne, pres } from './fourche.js';
 import { prevoitBascule, poseBascule, basculeTick, separe, dedans, HORS_BASCULE } from './bascule.js';
 import { prevoit, leconRalenti, leconFaite, leconTick, leconChoc } from './lecons.js';
 
@@ -28,7 +29,8 @@ export function weighted(t){ let s = 0; for(const x of t) s += x[1]; let r = Mat
 export const S = { mode:'boot', player:{ lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 } };
 export const PPOS = () => S.pos + ZP;                              // arrière de la voiture du joueur
 const STAT0 = () => ({ cub:0, crash:0, holes:0, amb:0, near:0, flash:0, fast:0, mult:1, cpCrash:0, passed:0, grease:0, temps:0, figures:0, said:{} });
-const allure = g => S.bonus && !S.bonus.detour && S.bonus.kind !== 'de' ? Math.min(LIMITE, GEAR_SPEED[g]) : GEAR_SPEED[g];
+export const fige = () => !!S.bonus && !!BONUS[S.bonus.kind].fige;        // routes bonus : une seule vitesse, 150 km/h
+const allure = g => fige() ? LIMITE : GEAR_SPEED[g];
 export const vitesses = () => S.bonus || S.tut ? 3 : 4;                 // combien de vitesses ici
 export const vel = () => S.speed * allure(S.gear) * (S.fly > 0 ? 1.12 : 1) * (1 - .55*S.drag);
 export const kmh = () => S.bonus && BONUS[S.bonus.kind].kmh ? Math.round(BONUS[S.bonus.kind].kmh[S.gear]*(1 - .55*S.drag))
@@ -128,7 +130,7 @@ export function startBonus(kind, o = {}){
     if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); return;
   }
   S.marks = [{ at:90, kind:'vms', bonus:kind }]; if(bo.scene) S.marks.push({ at:bo.len - 4, kind:'sortie', len:ENTREE.len });
-  if(kind === 'fr') for(let s = 330; s < bo.len - 120; s += 380) S.marks.push({ at:s, kind:'toll', open:Math.floor(Math.random()*4) });
+  const plan = planBonus(kind); S.marks.push(...plan.marks); Object.assign(S.bonus, { mult:1, bande:2, fourches:plan.fourches, peages:plan.marks.filter(m => m.kind === 'toll').map(m => m.at) }); if(fige()) S.gear = 2;
   S.marks.push({ at:bo.scene ? bo.len - 26 : bo.len, kind:'gantry', final:true, bonusEnd:true }); S.marks.sort((a, b) => a.at - b.at);
   S.bridgeNext = S.pos + 200; S.radioNext = 1e9;
   preSpawn(110); setMode('play'); emit('start', 'bonus');
@@ -164,7 +166,7 @@ function addDeco(){
 function addOpp(s){ const file = S.bridges.some(b => b.kind === 'bascule'); if(!THEMES[S.theme].sol) S.opp.push({ lane:file ? 2 : Math.floor(Math.random()*3), s, spd:-S.speed*(file ? .8 : rand(.75, 1)), color:pick(CAR_COLORS), v:Math.floor(Math.random()*4), van:Math.random() < .16, cam:Math.random() < .14 }); const o = S.opp[S.opp.length - 1]; if(o && o.cam && !file) o.lane = 2; }
 function inTunnel(s, m = 0){ return S.bridges.some(b => b.kind === 'tunnel' && s > b.s - m && s < b.s + b.len + m); }
 function addBridge(){
-  const s = S.pos + ZFAR + 20;
+  const s = S.pos + ZFAR + 20; if(S.bonus && !S.bonus.detour && pres(S.dist + ZFAR + 10, 45)) return;      // pas de pont au-dessus d'une séparation
   if(S.bridges.some(b => b.kind === 'entree' ? s > b.s - 75 && s < b.s + b.len + 25 : Math.abs(b.s + (b.len || 0)/2 - s) < 45 + (b.len || 0)/2)) return;      // pas deux ouvrages collés
   if(!S.bonus && Math.random() < .27){ S.bridges.push({ kind:'vms', s, n:Math.random() }); return; }
   const folk = !S.bonus && Math.random() < .72 ? pick(S.lv.folk) : null;
@@ -219,7 +221,7 @@ const compte = (g, opt) => murs(S.pos, S.t, S.speed*allure(g), opt);            
 const HORIZON = 20;                                                   // secondes : le temps d'atteindre, en vitesse 1, ce qui vient d'être placé
 export const bouche = opt => { projette(S.objs, opt ? opt.duree : HORIZON); return compte(S.gear, opt); };
 function spawnRow(arr){
-  const det = S.bonus && S.bonus.detour; if(S.bonus && !det) return spawnBonusRow(arr);
+  const det = S.bonus && S.bonus.detour; if(S.bonus && !det) return rangeeBonus(arr);
   projette(S.objs, HORIZON); const avant = [0, 1, 2, 3].slice(0, vitesses()).map(g => compte(g));
   for(let essai = 0; ; essai++){
     const n = S.objs.length, le = [...S.laneEnd], murN = [S.murNext, S.murs], gap = det ? rangeeDetour(arr) : rangee(arr), neufs = S.objs.slice(n);
@@ -342,31 +344,7 @@ export function cubLine(l, s, n, ls){
   for(let i = 0; i < n; i++){ const k = i < n/2 ? l : zig; S.objs.push({ type:'cub', lane:k, x:LANE_X[k], s:s + i*4.2, w:2, l:1.4, spd:0, bonus:true, seed:i }); }
 }
 // niveaux bonus : des rangées d'objets à ramasser et quelques obstacles
-function spawnBonusRow(arr){
-  const bo = S.bonus, B = BONUS[bo.kind], b = S.speed, P = PPOS(), meet = P + arr, at0 = S.dist + arr;
-  let gap = rand(5, 11);
-  if(at0 > bo.len - (B.scene ? 95 : 40)) return gap;                // au Luxembourg, la voie est libre pour sortir
-  if(S.marks.concat(S.bridges).some(t => t.kind === 'toll' && (t.at !== undefined ? Math.abs(at0 - t.at) : Math.abs(meet - t.s)) < 44)) return 20;   // place libre autour du péage
-  const at = spd => P + arr*(1 - spd/b), pas = bo.kind === 'de' ? 9 : 4.6;      // plus on roule vite, plus ils sont espacés
-  const item = (l, s, i) => S.objs.push({ type:'item', item:B.items ? pick(B.items) : B.item, lane:l, x:LANE_X[l], s, w:2, l:1.8, spd:0, bonus:true, seed:i });
-  const n = Math.round(rand(5, 9)), l0 = Math.floor(Math.random()*4);
-  if(Math.random() < .3){                                             // un peu de monde, et une file d'objets dans une bande libre
-    const pris = shuffle(bo.kind === 'nl' ? [0,1,2,3] : [0,1,2]).slice(0, Math.random() < .35 ? 2 : 1);
-    pris.forEach(l => {
-      if(bo.kind === 'nl'){ const spd = rand(4, 7); S.objs.push({ type:'velo', lane:l, x:LANE_X[l] + rand(-.6, .6), s:at(spd), w:1, l:1.8, spd, hit:true, free:true, seed:Math.random()*9, color:pick(['#ff7a1a','#2f74c4','#e8413a','#3f9a5d']) }); }
-      else if(bo.kind === 'de' && l > 0 && Math.random() < .5){ const spd = b*.3; S.objs.push({ type:'truck', lane:l, x:LANE_X[l], s:at(spd), w:2.5, l:11, spd, v0:spd, hit:true, solid:true, color:pick(['#d9423f','#2f74c4','#eeb43a']) }); }
-      else { const spd = b*rand(.35, .5); addCar(l, at(spd), spd); }
-    });
-    const l = pick([0,1,2,3].filter(q => !pris.includes(q))); for(let i = 0; i < n; i++) item(l, meet + i*pas, i);
-  } else switch(weighted([['large', 34], ['slalom', 26], ['tapis', bo.kind === 'de' ? 0 : 16], ['fleche', 24]])){
-    case 'large': { const ls = shuffle([0,1,2,3]).slice(0, Math.random() < .5 || bo.kind === 'de' ? 2 : 3); for(let i = 0; i < n; i++) for(const l of ls) item(l, meet + i*pas, i); break; }   // deux ou trois files côte à côte
-    case 'slalom': { let l = l0; for(let i = 0; i < n + 3; i++){ if(i && i % 3 === 0) l = clamp(l + (l === 0 ? 1 : l === 3 ? -1 : pick([-1, 1])), 0, 3); item(l, meet + i*pas, i); } gap += 3*pas; break; }
-    case 'tapis': for(let i = 0; i < 4; i++) for(let l = 0; l < 4; l++) item(l, meet + i*pas, i); gap -= (n - 4)*pas; break;                        // toute la largeur : on en a plein le coffre
-    case 'fleche': for(let i = 0; i < 4; i++) for(let l = 0; l < 4; l++) if(Math.abs(l - 1.5) - .5 <= i) item(l, meet + (i + Math.abs(l - 1.5))*pas, i); gap -= (n - 5)*pas; break;
-  }
-  return gap + n*pas;
-}
-function addCar(lane, s, spd, jam){
+export function addCar(lane, s, spd, jam){
   S.objs.push({ type:'car', lane, x:LANE_X[lane], s, w:2, l:3.4, spd, v0:spd, color:pick(CAR_COLORS), v:Math.floor(Math.random()*4), hit:true, solid:true, jam });
 }
 
@@ -490,7 +468,7 @@ export function move(dir){
   if(S.lock > 0){ S.buf = dir; return; }
   const p = S.player, n = clamp(p.lane + dir, VOIE.min, VOIE.max), from = p.lane;
   if(n === from) return;
-  if((n === 3 && separe()) || (S.fly <= 0 && S.star <= 0 && barre(n))){ sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
+  if((n === 3 && separe()) || (n + from === 3 && borne()) || (S.fly <= 0 && S.star <= 0 && barre(n))){ sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
   p.lane = n; sfx('lane', n === 3); S.elan = S.elan && S.elan.dir === dir && S.t - S.elan.t < ELAN.geste ? { ...S.elan, t:S.t } : { dir, de:from, t:S.t };
   // « ric-rac » : on se déporte au tout dernier moment devant un obstacle
   const P = PPOS() + 3.2, v = vel();
@@ -499,7 +477,7 @@ export function move(dir){
   if(S.tut) tutFait(dir > 0 ? 'right' : 'left');
 }
 export function shift(dir){
-  if(S.mode !== 'play') return;
+  if(S.mode !== 'play' || fige()) return;
   const g = clamp(S.gear + dir, 0, vitesses() - 1);
   if(g !== S.gear){ S.gear = g; sfx('gear', g); }
   if(S.tut) tutFait(dir > 0 ? 'up' : 'down');
@@ -638,7 +616,7 @@ export function stepWorld(dt, v){
           let moved = false;
           if(o.type === 'car' && !amb && o.s - S.pos > 70){
             for(const nl of shuffle([o.lane - 1, o.lane + 1])){
-              if(nl < 0 || nl > 2 || (A && nl === A.lane && o.s > A.s - 9 && o.s - A.s < SIRENE)) continue;
+              if(nl < 0 || nl > 2 || (S.bonus && nl + o.lane === 3) || (A && nl === A.lane && o.s > A.s - 9 && o.s - A.s < SIRENE)) continue;
               if(solids.some(q => q !== o && q.lane === nl && q.s < o.s + o.l + 15 && q.s + q.l > o.s - 11)) continue;
               const de = o.lane, avant = S.bonus || S.mode !== 'play' ? 99 : bouche(); o.lane = nl;
               if(avant < 99 && bouche() > avant){ o.lane = de; continue; }          // il ne se rabat pas si ça ferme la route
@@ -811,11 +789,11 @@ export function update(dt){
       if(!br.warned && br.s - P < 90){ br.warned = true; msg('tunnel', 'info'); }
     }
     if(br.kind === 'toll' && !br.done){
-      if(!br.hint && br.s - P < 170){ br.hint = true; msg('toll.hint', 'good'); }
+      if(!br.hint && br.s - P < (bo.kind === 'de' ? 260 : 130)){ br.hint = true; msg('toll.hint', 'good', { n:bo.mult + 1 }); }
       if(br.s <= P + 1.5){
         br.done = true;
-        if(p.lane === br.open){ S.score += 500; pop('+500', 'good'); msg('toll.ok', 'good'); sfx('good'); emit('vib', 30); }
-        else { const lost = Math.min(3, bo.n); bo.n -= lost; lose(150); S.shake = .45; S.drag = .5; msg('toll.no', 'bad'); if(lost) pop('−' + lost, 'bad'); sfx('crash', .6); emit('burst', p.x, 1, ZP + 3.4, 'spark', 16); emit('vib', [160,60,160]); }
+        if(p.lane === br.open){ bo.mult++; S.score += 500; pop('×' + bo.mult, 'gold'); msg('toll.ok', 'gold', { n:bo.mult }); sfx('mult', Math.min(5, bo.mult)); sfx('good'); emit('vib', [30, 40, 30]); }
+        else { const lost = Math.min(3, bo.n); bo.n -= lost; lose(150); S.shake = .45; S.drag = .5; msg('toll.no', 'bad', { n:bo.mult }); if(lost) pop('−' + lost, 'bad'); sfx('crash', .6); emit('burst', p.x, 1, ZP + 3.4, 'spark', 16); emit('vib', [160,60,160]); }
       }
     }
   }

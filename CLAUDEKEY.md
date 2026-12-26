@@ -60,7 +60,9 @@ Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend
 
 Didacticiel (v2.9) : `src/js/didacticiel.js` (ordre dans `ETAPES`, décor dans `DECOR`, reprise après un raté dans `RETOUR`), textes `L.tut`, contrôle par `node tools/didacticiel.mjs`. Frein devant un radar : `radarDevant()` et `RADAR`.
 
-Vitesses (v2.10) : quatre sur les étapes et la route sans fin (`GEAR_SPEED`, `vitesses()`), trois ailleurs ; bonus limités à 150 km/h (`LIMITE`, `kmh`), sauf l'Allemagne.
+Vitesses (v2.10) : quatre sur les étapes et la route sans fin (`GEAR_SPEED`, `vitesses()`), trois ailleurs ; bonus bloqués à 150 km/h (`fige`, `LIMITE`), sauf l'Allemagne.
+
+Routes bonus (v2.10) : `src/js/fourche.js` (`planBonus` place péages et séparations, `rangeeBonus` pose les objets, `borne()` interdit de changer de côté). Réglages dans `BONUS` : `peages`, `nPeages`, `fourche`. L'écartement de la route n'est qu'à l'image (`fou()` dans `bendW`, `uFou`). Gain = objets × `S.bonus.mult`. Contrôle : `node tools/bonus.mjs`.
 
 Chemins étroits (v2.10) : `etroit` dans `BONUS` (RAVeL, terril) → `regleVoies()` ne garde que les bandes 1 et 2 (`VOIE`), `bord` dans `THEMES` pour le dessin. Descente du terril : `pente` dans `BONUS`, uniforme `uPen` (courbe `pR`, flanc de montagne dans `terr()` et `terrain()`), plaine `vallee()`. Contrôle : `node tools/detours.mjs`.
 

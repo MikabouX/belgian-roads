@@ -60,10 +60,10 @@ export const OBJ2 = [
 ];
 export const SKY2 = ['nuit','dore','pluie','nuit','lever','nuit'];
 export const BONUS = {
-  fr:  { item:'croissant',   theme:'bfr',  len:1450, speed:31, route:'A2', kmh:[90, 120, 150] },
-  de:  { item:'biere', items:['biere','choucroute','biere','choucroute','bretzel'], theme:'bde', len:2800, speed:68, route:'A44', kmh:[220, 260, 300] },
-  lux: { item:'jerrycan',    theme:'blux', len:1350, speed:31, route:'A6', scene:'station', kmh:[90, 120, 150] },   // à la fin, on sort faire le plein
-  nl:  { item:'stroopwafel', theme:'bnl',  len:1150, speed:27, route:'A16', kmh:[90, 120, 150] },
+  fr:  { item:'croissant',   theme:'bfr',  len:2420, speed:31, route:'A2', kmh:[150, 150, 150], fige:1, nPeages:6, peages:[320, 360], fourche:[120, 40, 100] },
+  de:  { item:'biere', items:['biere','choucroute','biere','choucroute','bretzel'], theme:'bde', len:4150, speed:68, route:'A44', kmh:[220, 260, 300], nPeages:6, peages:[500, 640], fourche:[220, 80, 160] },
+  lux: { item:'jerrycan',    theme:'blux', len:2480, speed:31, route:'A6', scene:'station', kmh:[150, 150, 150], fige:1, nPeages:6, peages:[320, 360], fourche:[120, 40, 100] },   // à la fin, on sort faire le plein
+  nl:  { item:'stroopwafel', theme:'bnl',  len:2250, speed:27, route:'A16', kmh:[150, 150, 150], fige:1, nPeages:6, peages:[290, 340], fourche:[115, 40, 95] },
   // Détours : de vrais niveaux hors autoroute, avec des vies et trois étoiles. « apres » = l'étape (0 = Bruxelles) à finir pour l'ouvrir, « car » = ce qu'on conduit,
   // « act » = ce que fait le bouton d'action, « recharge » en secondes, « arr » = distance à laquelle les obstacles sont préparés.
   digue:  { detour:1, item:'glace',      theme:'digue',  len:1300, speed:16.5, kmh:[12, 18, 25], car:'cuistax',   act:'sonnette', recharge:3, apres:0, obj:[{k:'item',n:30},{k:'crash',n:1}] },
@@ -73,6 +73,7 @@ export const BONUS = {
   dinant: { detour:1, item:'savon',      theme:'dinant', len:1300, speed:16.5, kmh:[7, 11, 16],  car:'baignoire', act:'seau',     recharge:2.4, apres:4, obj:[{k:'item',n:35},{k:'crash',n:1}] },
   dunes:  { detour:1, item:'coquillage', theme:'dunes',  len:1950, speed:26,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:5, obj:[{k:'figures',n:8},{k:'crash',n:1}] },
 };
+// Routes bonus : « fige » = toujours à 150 km/h ; « peages » = [premier, écart] en mètres, chacun ajoute 1 au multiplicateur (×7 au plus) ; « fourche » = [distance après le péage, longueur de l'écartement, partie droite].
 export const DETOURS = ['digue', 'doudou', 'terril', 'ravel', 'dinant', 'dunes'], ARR_DETOUR = 300;
 // Sauts : durée (s) et hauteur (m) au bouton et au tremplin ; au-dessus de « passe » mètres, plus rien ne touche. « figure » : durée d'une figure.
 export const SAUT = { bouton:[1.05, 2.7], tremplin:[1.35, 3.8], passe:.9, figure:.62 };

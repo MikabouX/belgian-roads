@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { S, on, PPOS, vel, rand, pick, clamp, unlocked } from './game.js';
 import { BONUS, ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
+import { fourche, largeur, ILOT } from './fourche.js';
 import { BASC, bascule, ecart } from './bascule.js';
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { figure, nomFigure } from './figures.js';
@@ -15,6 +16,7 @@ import { paintSky, paintSkyline, drawSign, SKY_W, SKY_H, HZ, SIL_W, SIL_H } from
 const uBA = { x:0, y:0, z:0, w:0 }, uBC = { x:0, y:0, z:0, w:0 };     // phases des deux virages + bosse, et leurs cosinus
 const uDec = { x:1e6, y:2e6, z:1, w:0 };                                  // basculement : début, fin (depuis la voiture), longueur de la traversée, pente sous la voiture
 const uPen = { x:1e6, y:2e6, z:0, w:0 };                                 // descente du terril : début, fin (depuis la moto), pente, flanc de la montagne
+const uFou = { x:1e6, y:2e6, z:1, w:0 };                                 // séparation de la route : début, fin (depuis la voiture), longueur de l'écartement, largeur de l'îlot
 const uFx = { value:{ x:0, y:0, z:0, w:0 } };                          // x voiture, éclairage, position (modulo), mouillé
 const uEnvS = { value:null }, uEnvG = { value:null }, uSunV = { value:null }, uSunC = { value:null };
 const C1 = 70, F1 = .0061, C2 = 20, F2 = .0137, F3 = .0105;
@@ -22,11 +24,13 @@ const cxf = s => C1*Math.sin(s*F1) + C2*Math.sin(s*F2 + 1.3);
 const cxd = s => C1*F1*Math.cos(s*F1) + C2*F2*Math.cos(s*F2 + 1.3);
 THREE.ShaderChunk.common += `
 #ifndef NO_BEND
-uniform vec4 uBA; uniform vec4 uBC; uniform vec4 uDec; uniform vec4 uPen;
+uniform vec4 uBA; uniform vec4 uBC; uniform vec4 uDec; uniform vec4 uPen; uniform vec4 uFou;
+float fou(float d){ return uFou.w*( smoothstep( uFou.x, uFou.x + uFou.z, d ) - smoothstep( uFou.y - uFou.z, uFou.y, d ) ); }
 float pk(float d){ return clamp( ( d - uPen.x )/60., 0., 1. ) - clamp( ( d - uPen.y )/60., 0., 1. ); }
 float pR(float u){ return u < 0. ? 0. : u < 60. ? u*u/120. : u - 30.; }
 float dec(float d){ return ${BASC.large.toFixed(2)}*( smoothstep( uDec.x, uDec.x + uDec.z, d ) - smoothstep( uDec.y - uDec.z, uDec.y, d ) ); }
 vec3 bendW(vec3 p){ float d = -p.z - ${ZP}.0;
+  if( p.x > .05 ) p.x += fou(d);
   p.x += ${C1}.0*(sin(uBA.x + d*${F1}) - uBA.w*0. - sin(uBA.x) - d*${F1}*uBC.x) + ${C2}.0*(sin(uBA.y + d*${F2}) - sin(uBA.y) - d*${F2}*uBC.y) - dec(d) + dec(0.) + d*uDec.w;
   p.y += uBA.w*(sin(uBA.z + d*${F3}) - sin(uBA.z) - d*${F3}*uBC.z) - d*d*.000045 - uPen.z*( pR( d - uPen.x ) - pR( d - uPen.y ) - pR( -uPen.x ) + pR( -uPen.y ) ); return p; }
 #endif
@@ -77,8 +81,9 @@ THREE.ShaderChunk.opaque_fragment = `
 	vec3 fxV = normalize( vViewPosition );
 	float dz = -vW.z - 13.4;
 	float hd = smoothstep( -1., 7., dz )*( 1. - smoothstep( 16., 62., dz ) );
-	float hx = ( vW.x - uFx.x )/( 1.7 + max( dz, 0. )*.11 ); hd *= exp( -hx*hx )*exp( -max( vW.y - .9, 0. )*.8 );
-	float lm = mod( uFx.z - vW.z, 48. ) - 24., lx = ( vW.x - dec( -vW.z - ${ZP}. ) + 8.7 )/10.5;
+	float rx = vW.x + min( max( vW.x, 0. )*10., 1. )*fou( -vW.z - ${ZP}. );                       // position réelle, séparation de la route comprise
+	float hx = ( rx - uFx.x - step( .05, uFx.x )*fou( 0. ) )/( 1.7 + max( dz, 0. )*.11 ); hd *= exp( -hx*hx )*exp( -max( vW.y - .9, 0. )*.8 );
+	float lm = mod( uFx.z - vW.z, 48. ) - 24., lx = ( rx - dec( -vW.z - ${ZP}. ) + 8.7 )/10.5;
 	float lp = exp( -lm*lm/110. - lx*lx )*step( vW.y, 9.2 );
 	outgoingLight += diffuseColor.rgb*( vec3( 1., .9, .72 )*hd*1.5 + vec3( 1., .68, .36 )*lp*1.15 )*uFx.y;
 	if( vMat.x > 0. ){
@@ -90,7 +95,7 @@ THREE.ShaderChunk.opaque_fragment = `
 	outgoingLight += diffuseColor.rgb*vMat.y*( .35 + 1.15*uFx.y );
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
-for(const k of ['basic', 'lambert', 'depth', 'points', 'phong', 'distance']) Object.assign(THREE.ShaderLib[k].uniforms, { uBA:{ value:uBA }, uBC:{ value:uBC }, uDec:{ value:uDec }, uPen:{ value:uPen } });
+for(const k of ['basic', 'lambert', 'depth', 'points', 'phong', 'distance']) Object.assign(THREE.ShaderLib[k].uniforms, { uBA:{ value:uBA }, uBC:{ value:uBC }, uDec:{ value:uDec }, uPen:{ value:uPen }, uFou:{ value:uFou } });
 
 // ---------- scène ----------
 let R3, cam, scene, hemi, sun, W = 0, H = 0, quality = 'auto', lvlQ = 2, dpr = 1;
@@ -115,7 +120,7 @@ class Pool {
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; } this.n = 0; }
 }
 const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
-Object.assign(CAP, { foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
+Object.assign(CAP, { foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
 export function put(objet, ...a){ const name = nomFigure(objet, a[2]), loin = a[2] < OMBRE, k = loin ? name + '~' : name; let p = pools[k]; if(!p) p = pools[k] = new Pool(model(name), CAP[name.replace(/\+\d?$/, '')] || 14, matFx, { cast:!loin && !NOCAST[name], receive:true }); p.put(...a); }
@@ -149,7 +154,7 @@ const TERR = `uniform vec2 uPlat; float terr(float x, float s){ if( uPen.w > 0. 
 export function terrain(x, s){ if(uPen.w > 0){ const d = s - S.pos % 960 - ZP, m = Math.abs(x) - 3.3, f = m < 0 ? 0 : m < 3 ? m*m/6 : m - 1.5, k = clamp((d - uPen.x)/60, 0, 1) - clamp((d - uPen.y)/60, 0, 1); return k*(x < 0 ? Math.min(.62*f, 25) : -Math.min(.72*f, 27)) + lisse(m, 6, 34)*(.8 + .8*Math.sin(s*.05 + x*.09)) - (m > 0 ? .12 : 0); } const a = Math.abs(x + uG.uPlat.value.x) - uG.uPlat.value.y; if(a < -3) return 0; const ss = (e0, e1, v) => { const t = clamp((v - e0)/(e1 - e0), 0, 1); return t*t*(3 - 2*t); }; return ss(0, 46, a)*uG.uHill.value*(3.2 + 2.6*Math.sin(s*.0196349 + x*.021) + 2.2*Math.sin(s*.0327249 - x*.034 + 1.7)) - ss(-3, 2, a)*.25; }
 function makeGround(){
   noiseTex = makeNoise();
-  const xs = [-190, -130, -95, -70, -52, -40, -31, -25, -21.4, -16.5, -13, -10.2, -8.4, -7.2, -5, -3.2, 0, 3.2, 5, 7.1, 8.4, 12, 18, 26, 36, 43, 50, 70, 100, 140, 190], zs = []; for(let z = 18; z > -ZFAR - 60; z -= z > -40 ? 4 : z > -140 ? 7 : 13) zs.push(z);
+  const xs = [-190, -130, -95, -70, -52, -40, -31, -25, -21.4, -16.5, -13, -10.2, -8.4, -7.2, -5, -3.2, 0, .1, 3.2, 5, 7.1, 8.4, 12, 18, 26, 36, 43, 50, 70, 100, 140, 190], zs = []; for(let z = 18; z > -ZFAR - 60; z -= z > -40 ? 4 : z > -140 ? 7 : 13) zs.push(z);
   const P = [], N = [], I = []; zs.forEach(z => xs.forEach(x => { P.push(x, 0, z); N.push(0, 1, 0); })); const n = xs.length;
   for(let j = 0; j < zs.length - 1; j++) for(let i = 0; i < n - 1; i++){ const a = j*n + i; I.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I);
@@ -173,8 +178,13 @@ function makeGround(){
       float ramp = inE*step( abs( x - ex ), ENT_D ), nez = inE*( 1. - ramp )*step( x, ex )*step( ex - ENT_D - 7.05, 3.4 );
       float fus = step( 0., eu )*step( ex - ENT_D, 7.05 )*step( eu, ENT_LEN );                                     // là où les deux chaussées se touchent
       road01 = max( road01, max( ramp, nez ) );
-      vec3 c; float eau = 0.; bool chemin = uSol > 3.5; bool fin = uBord < 6.; float bc = uBord + .1 + ( n1.r - .5 )*( fin ? .5 : 1.4 ) + uOrn*( fin ? .15 : .5 )*sin( s*.31 );
-      if( uSol > .5 && uSol < 1.5 ){                                  // la digue : dalles, sable, mer
+      float fx = fou( d0 - ${ZP}. ), ilot = step( .02, fx )*step( 0., xf )*step( xf, .1 ); vec3 c; float eau = 0.;       // îlot : la fine bande 0..0,1 étirée par la séparation
+ bool chemin = uSol > 3.5; bool fin = uBord < 6.; float bc = uBord + .1 + ( n1.r - .5 )*( fin ? .5 : 1.4 ) + uOrn*( fin ? .15 : .5 )*sin( s*.31 );
+      if( ilot > .5 ){
+        float t = xf*10.*fx, bord = min( t, fx - t ); vec4 q = texture2D( uNoise, vec2( t, s )/7.5 ); road01 = 0.;
+        if( fx < 2.2 ){ c = mix( vec3( .1 ), vec3( .8, .8, .76 ), step( .5, fract( ( s - abs( t - fx*.5 )*1.6 )/2.6 ) )*.9 ); road01 = 1.; }      // zébras dans la pointe
+        else c = bord < .22 ? vec3( .5, .49, .46 ) : uGrass*( .6 + .6*q.r );                                        // bordure, puis herbe
+      } else if( uSol > .5 && uSol < 1.5 ){                                  // la digue : dalles, sable, mer
         road01 = 0.;
         if( x > -8.6 ){
           float h; vec3 j = joints( vec2( x, s )/1.15, .47, h ); c = mix( vec3( .49, .39, .27 ), vec3( .63, .52, .38 ), h*.65*j.y + .35*n2.r )*( .9 + .2*n1.r ); c *= 1. - .3*j.x;
@@ -214,6 +224,7 @@ function makeGround(){
         float dash = smoothstep( 0., .1, fract( s/12. ) - .03 )*smoothstep( .0, .1, .3 - fract( s/12. ) );
         dash = mix( dash, .25, smoothstep( 3., 9., fwidth( s ) ) );
         float L = ln( x, -6.85, .2 ) + ( ln( x, -3.5, .17 ) + ln( x, 0., .17 ) )*dash + ln( x, 3.48, .32 ) + ln( x, 6.85, .18 )*mix( 1., step( .5, fract( s/4. ) ), fus );
+        if( fx > .02 ) L = ln( x, -6.85, .2 ) + ln( x, 6.85, .18 ) + ln( x, 3.48, .32 ) + ln( x, -3.5, .17 )*dash + ln( x, -.3, .2 ) + ln( x, .42, .2 );
         L += ln( x, -10.55, .2 ) + ln( x, -21., .32 ) + ln( x, -24.45, .18 ) + ( ln( x, -13.95, .17 ) + ln( x, -17.45, .17 ) )*dash;
         c = mix( c, vec3( .8, .8, .76 ), clamp( L, 0., 1. )*wear*.92*( 1. - .9*prov ) );
         c = mix( c, vec3( .95, .55, .02 ), prov*clamp( ln( xf, -6.85, .24 ) + ln( xf, 3.48, .28 ) + ( ln( xf, -3.5, .2 ) + ln( xf, 0., .2 ) )*dash, 0., 1. )*.95 );      // marquage jaune
@@ -400,6 +411,7 @@ export function draw(dt){
   const sp = pos + ZP; uBA.x = sp*F1 % (Math.PI*2); uBA.y = (sp*F2 + 1.3) % (Math.PI*2); uBA.z = sp*F3 % (Math.PI*2); uBA.w = Math.min(9, 1.5 + (uG.uHill.value)*5.5); uBC.x = Math.cos(uBA.x); uBC.y = Math.cos(uBA.y); uBC.z = Math.cos(uBA.z);
   const ba = bascule(); uDec.x = ba ? ba.s - sp : 1e6; uDec.y = ba ? uDec.x + ba.len : 2e6; uDec.z = BASC.rampe; uDec.w = ba ? (ecart(sp + .5, ba) - ecart(sp - .5, ba)) : 0;
   const pte = S.bonus && BONUS[S.bonus.kind].pente && !garage && S.mode !== 'title' ? BONUS[S.bonus.kind] : null; uPen.x = pte ? 12 - S.dist : 1e6; uPen.y = pte ? pte.len - 85 - S.dist : 2e6; uPen.z = pte ? pte.pente : 0; uPen.w = pte ? 1 : 0; penteIci = pte ? pte.pente*(clamp(-uPen.x/60, 0, 1) - clamp(-uPen.y/60, 0, 1)) : 0;
+  const fo = fourche(), fa = fo ? fo.at - S.dist : 0; uFou.x = fo ? fa : 1e6; uFou.y = fo ? fa + fo.len : 2e6; uFou.z = fo ? fo.r : 1; uFou.w = fo ? ILOT : 0; if(fo) drawFourche(fo, sp + fa);
   const D = s => ecart(s, ba), coupe = x => x > -7.9 && x < 4.6, head = Math.atan(cxd(sp) - uDec.w);
   // lumière du moment
   view.tun += ((S.tunnel ? 1 : 0) - view.tun)*Math.min(1, dt*3.5); const tn = view.tun, L = view.lights = Math.max(T.lights, tn*.9), fogK = S.fog || 0;
@@ -443,7 +455,7 @@ function camera(dt, garage, v){
   if(view.mode === 'station'){ RD.cameraStation(cam, port, W, H); return; }
   if(view.mode === 'quai'){ RD.cameraQuai(cam, port, W, H); return; }
   const title = S.mode === 'title', fin = S.fin ? lisse(S.fin.t, .5, 2) : 0;
-  const tx = p.x*(port ? .74 : .5) - (port ? .6 : .4), ty = (port ? 6.6 : 4.7) + (S.haut || 0)*.34 + fl*2.6*(1 - view.tun) - view.tun*.9 - (title ? 1.2 : 0) + penteIci*7, tz = port ? -1.3 : -.6;
+  const tx = p.x*(port ? .74 : .5) - (port ? .6 : .4) + (p.x > .05 ? largeur(PPOS())*.92 : 0), ty = (port ? 6.6 : 4.7) + (S.haut || 0)*.34 + fl*2.6*(1 - view.tun) - view.tun*.9 - (title ? 1.2 : 0) + penteIci*7, tz = port ? -1.3 : -.6;
   camS.x += (tx - camS.x)*k; camS.y += (ty - camS.y)*Math.min(1, dt*4); camS.z += (tz - camS.z)*k; camS.roll += (-(p.vx || 0)*.0035 - camS.roll)*Math.min(1, dt*5);
   const boost = S.mode === 'play' ? [0, 2.5, 9, 14][S.gear] + (S.fly > 0 ? 9 : 0) - 6*Math.min(1, S.drag || 0) : 2.5; camS.fov += (boost - camS.fov)*Math.min(1, dt*3);
   const hf = (port ? 58 : 0) + (port ? camS.fov : 0); let vf = port ? THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(hf/2))/(W/H))) : 52 + camS.fov*.8; vf = Math.min(vf, 104); if(!S.fin) panneau = 0;
@@ -553,6 +565,10 @@ function drawBascule(b, z0){
     else if(q === 1) for(let j = 0; j < 7; j++) put('cone', k - 5 + j*1.6, 0, z - j*1.1);
     else if(q === 2){ put('truck', k + 3, 0, z, 1, .12, '#f08a1e'); put('worker', k - 1.4, 0, z - 3, 1.05, -.6); put('worker', k - 2.3, 0, z - 3.6, 1.05, .7); }
     else { for(let j = 0; j < 4; j++) put('baril', k - 4 + j*2.6, 0, z - (j % 2)*1.6); put('barrier', k, 0, z - 5, 1.1, .2); } }
+}
+function drawFourche(f, s0){                                           // la borne à la pointe, et des jalons le long de l'îlot
+  const z = Z(s0); if(z > -ZFAR && z < 14){ put('musoir', 0, 0, z, 1.05); shadowBlob(0, z - .7, 1.6, 1.6); if(Math.floor(time*3) % 2) glow.put(0, 1.8, z - .5, 2.4, 0, _c.setRGB(1, .65, .1)); }
+  for(let u = 6; u < f.len - 4; u += 8){ const q = Z(s0 + u); if(q > 14) continue; if(q < -200) break; if(largeur(s0 + u, f) > .5){ put('jalon', -.1, 0, q); put('jalon', .16, 0, q); } }
 }
 function drawTraffic(){
   const ba = bascule(), voieX = o => { if(!ba) return OPP_X[o.lane]; const e = lisse(o.s, ba.s - 70, 70)*(1 - lisse(o.s, ba.s + ba.len, 70)); return OPP_X[o.lane] + (-22.85 - OPP_X[o.lane])*e + ecart(o.s, ba); };
@@ -694,15 +710,15 @@ export function thumb(name, size = 192, o = {}){
   const m = new THREE.InstancedMesh(g, matFx, 1); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(o.ry === undefined ? .6 : o.ry).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z))); m.setColorAt(0, new THREE.Color(o.color || '#ffffff')); m.frustumCulled = false; sc.add(m);
   sc.add(new THREE.HemisphereLight('#ffffff', '#9a8f86', 2.4)); const l = new THREE.DirectionalLight('#fff4de', 3); l.position.set(-2, 4, 4); sc.add(l);
   const r = (o.r || .5*Math.hypot(d.x, d.y, d.z))*1.02, cm = new THREE.OrthographicCamera(-r, r, r, -r, .1, 100); const el = o.el === undefined ? .32 : o.el; cm.position.set(0, Math.sin(el)*30, Math.cos(el)*30);
-  const sv = [uBA.w, uFx.value.y, uFx.value.w, { ...uBA }]; Object.assign(uBA, { x:0, y:0, z:0, w:0 }); const bc = { ...uBC }; Object.assign(uBC, { x:1, y:1, z:1 }); const ud = { ...uDec }, up = { ...uPen }; Object.assign(uDec, { x:1e6, y:2e6, w:0 }); Object.assign(uPen, { x:1e6, y:2e6, z:0, w:0 }); m.position.z = -ZP; cm.position.z += -ZP; cm.lookAt(0, 0, -ZP); uFx.value.y = 0; uFx.value.w = 0; const sun0 = uSunV.value.clone(); uSunV.value.set(-.4, .7, .5).normalize(); const es = uEnvS.value.clone(), eg = uEnvG.value.clone(); uEnvS.value.set('#bcd9f2'); uEnvG.value.set('#6b6258');
+  const sv = [uBA.w, uFx.value.y, uFx.value.w, { ...uBA }]; Object.assign(uBA, { x:0, y:0, z:0, w:0 }); const bc = { ...uBC }; Object.assign(uBC, { x:1, y:1, z:1 }); const ud = { ...uDec }, up = { ...uPen }, uf = { ...uFou }; Object.assign(uFou, { x:1e6, y:2e6, z:1, w:0 }); Object.assign(uDec, { x:1e6, y:2e6, w:0 }); Object.assign(uPen, { x:1e6, y:2e6, z:0, w:0 }); m.position.z = -ZP; cm.position.z += -ZP; cm.lookAt(0, 0, -ZP); uFx.value.y = 0; uFx.value.w = 0; const sun0 = uSunV.value.clone(); uSunV.value.set(-.4, .7, .5).normalize(); const es = uEnvS.value.clone(), eg = uEnvG.value.clone(); uEnvS.value.set('#bcd9f2'); uEnvG.value.set('#6b6258');
   const ow = W, oh = H; R3.setPixelRatio(1); R3.setSize(size, size, false); R3.setClearColor(0x000000, 0); const bg = document.createElement('canvas'); bg.width = bg.height = size;
   const rt = new THREE.WebGLRenderTarget(size, size, { samples:4 }); R3.setRenderTarget(rt); R3.clear(); R3.render(sc, cm); const px = new Uint8Array(size*size*4); R3.readRenderTargetPixels(rt, 0, 0, size, size, px); R3.setRenderTarget(null); rt.dispose();
   const im = new ImageData(size, size); const enc = v => { v = v/255*1.02; return 255*(v <= .0031308 ? v*12.92 : 1.055*Math.pow(v, 1/2.4) - .055); }; for(let y = 0; y < size; y++) for(let x = 0; x < size; x++){ const i = (y*size + x)*4, j = ((size - 1 - y)*size + x)*4, a = px[j+3]; for(let k = 0; k < 3; k++) im.data[i+k] = enc(a ? Math.min(255, px[j+k]*255/a) : 0); im.data[i+3] = a; } bg.getContext('2d').putImageData(im, 0, 0);
-  Object.assign(uBA, sv[3]); Object.assign(uBC, bc); Object.assign(uDec, ud); Object.assign(uPen, up); uFx.value.y = sv[1]; uFx.value.w = sv[2]; uSunV.value.copy(sun0); uEnvS.value.copy(es); uEnvG.value.copy(eg); W = ow; H = oh; resize(); return bg;
+  Object.assign(uBA, sv[3]); Object.assign(uBC, bc); Object.assign(uDec, ud); Object.assign(uPen, up); Object.assign(uFou, uf); uFx.value.y = sv[1]; uFx.value.w = sv[2]; uSunV.value.copy(sun0); uEnvS.value.copy(es); uEnvG.value.copy(eg); W = ow; H = oh; resize(); return bg;
 }
 export const dbg = { get cam(){ return cam; }, get R3(){ return R3; }, camS, parts, get pools(){ return pools; }, get info(){ return { lvlQ, dpr, calls:R3.info.render.calls, tris:R3.info.render.triangles }; } };
 
 // petites aides pour l'interface
 const _v = new THREE.Vector3();
-export function screenPos(x, y, s){ if(!R3) return [0, 0]; const d = s - S.pos - ZP; _v.set(x, y, -(s - S.pos)); _v.x += C1*(Math.sin(uBA.x + d*F1) - Math.sin(uBA.x) - d*F1*uBC.x) - ecart(s) + ecart(S.pos + ZP) + d*uDec.w; _v.project(cam); return [(_v.x*.5 + .5)*W, (-_v.y*.5 + .5)*H]; }
+export function screenPos(x, y, s){ if(!R3) return [0, 0]; const d = s - S.pos - ZP; _v.set(x, y, -(s - S.pos)); if(x > .05) _v.x += largeur(s); _v.x += C1*(Math.sin(uBA.x + d*F1) - Math.sin(uBA.x) - d*F1*uBC.x) - ecart(s) + ecart(S.pos + ZP) + d*uDec.w; _v.project(cam); return [(_v.x*.5 + .5)*W, (-_v.y*.5 + .5)*H]; }
 export const skyColors = () => T.g; export const grass = () => THEMES[S.theme].grass;
