@@ -524,7 +524,7 @@ function drawTraffic(){
 const SPIN = 2.1;
 function drawObjects(dt){
   for(const o of S.objs){
-    const z = Z(o.s); if(z < -ZFAR || z > 17) continue;
+    const z = Z(o.s); if(z < -ZFAR || z - (o.l || 0) > 17) continue;   // un long chantier reste affiché tant qu'on n'en a pas vu le bout
     if(sol && !o.ko && !o.skid && !o.bonus && RD.objet(o, z)) continue;
     if(o.ko){ const k = o.ko; const n = o.type === 'car' ? CARV[o.v] : { bcone:'bcone', baril:'baril', chou:'chou', pepe:'pepe', panne:'car0', speeder:'speeder', insere:'speeder', truck:'truck', caravan:'car2', tracteur:'tracteur', boar:'boar', velo:'velo', works:'barrier', acc:'car1', ...RD.KO }[o.type]; if(n) put(n, o.x, k.y, z, 1, k.r*.6, o.color, k.r*.25, k.r*.5); continue; }
     if(o.skid){ const a = o.skid.r, h = o.l/2, n = o.type === 'car' ? CARV[o.v || 0] : { pepe:'pepe', ...RD.SKID }[o.type] || (DEFS[o.type] ? o.type : 'speeder'); put(n, o.x + h*Math.sin(a), 0, z - h + h*Math.cos(a), 1, a, o.color); shadowBlob(o.x, z - h, 3, o.l + 1); continue; }
