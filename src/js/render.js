@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { S, on, PPOS, vel, rand, pick, clamp, unlocked } from './game.js';
 import { ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
+import { BASC, bascule, ecart } from './bascule.js';
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { figure, nomFigure } from './figures.js';
 const model = n => n.includes('+') ? figure(n) : simple(n);
@@ -12,6 +13,7 @@ import { paintSky, paintSkyline, drawSign, SKY_W, SKY_H, HZ, SIL_W, SIL_H } from
 
 // ---------- la route qui tourne, ajoutée à tous les matériaux ----------
 const uBA = { x:0, y:0, z:0, w:0 }, uBC = { x:0, y:0, z:0, w:0 };     // phases des deux virages + bosse, et leurs cosinus
+const uDec = { x:1e6, y:2e6, z:1, w:0 };                                  // basculement : début, fin (depuis la voiture), longueur de la traversée, pente sous la voiture
 const uFx = { value:{ x:0, y:0, z:0, w:0 } };                          // x voiture, éclairage, position (modulo), mouillé
 const uEnvS = { value:null }, uEnvG = { value:null }, uSunV = { value:null }, uSunC = { value:null };
 const C1 = 70, F1 = .0061, C2 = 20, F2 = .0137, F3 = .0105;
@@ -19,9 +21,10 @@ const cxf = s => C1*Math.sin(s*F1) + C2*Math.sin(s*F2 + 1.3);
 const cxd = s => C1*F1*Math.cos(s*F1) + C2*F2*Math.cos(s*F2 + 1.3);
 THREE.ShaderChunk.common += `
 #ifndef NO_BEND
-uniform vec4 uBA; uniform vec4 uBC;
+uniform vec4 uBA; uniform vec4 uBC; uniform vec4 uDec;
+float dec(float d){ return ${BASC.large.toFixed(2)}*( smoothstep( uDec.x, uDec.x + uDec.z, d ) - smoothstep( uDec.y - uDec.z, uDec.y, d ) ); }
 vec3 bendW(vec3 p){ float d = -p.z - ${ZP}.0;
-  p.x += ${C1}.0*(sin(uBA.x + d*${F1}) - uBA.w*0. - sin(uBA.x) - d*${F1}*uBC.x) + ${C2}.0*(sin(uBA.y + d*${F2}) - sin(uBA.y) - d*${F2}*uBC.y);
+  p.x += ${C1}.0*(sin(uBA.x + d*${F1}) - uBA.w*0. - sin(uBA.x) - d*${F1}*uBC.x) + ${C2}.0*(sin(uBA.y + d*${F2}) - sin(uBA.y) - d*${F2}*uBC.y) - dec(d) + dec(0.) + d*uDec.w;
   p.y += uBA.w*(sin(uBA.z + d*${F3}) - sin(uBA.z) - d*${F3}*uBC.z) - d*d*.000045; return p; }
 #endif
 `;
@@ -72,7 +75,7 @@ THREE.ShaderChunk.opaque_fragment = `
 	float dz = -vW.z - 13.4;
 	float hd = smoothstep( -1., 7., dz )*( 1. - smoothstep( 16., 62., dz ) );
 	float hx = ( vW.x - uFx.x )/( 1.7 + max( dz, 0. )*.11 ); hd *= exp( -hx*hx )*exp( -max( vW.y - .9, 0. )*.8 );
-	float lm = mod( uFx.z - vW.z, 48. ) - 24., lx = ( vW.x + 8.7 )/10.5;
+	float lm = mod( uFx.z - vW.z, 48. ) - 24., lx = ( vW.x - dec( -vW.z - ${ZP}. ) + 8.7 )/10.5;
 	float lp = exp( -lm*lm/110. - lx*lx )*step( vW.y, 9.2 );
 	outgoingLight += diffuseColor.rgb*( vec3( 1., .9, .72 )*hd*1.5 + vec3( 1., .68, .36 )*lp*1.15 )*uFx.y;
 	if( vMat.x > 0. ){
@@ -84,7 +87,7 @@ THREE.ShaderChunk.opaque_fragment = `
 	outgoingLight += diffuseColor.rgb*vMat.y*( .35 + 1.15*uFx.y );
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
-for(const k of ['basic', 'lambert', 'depth', 'points', 'phong', 'distance']) Object.assign(THREE.ShaderLib[k].uniforms, { uBA:{ value:uBA }, uBC:{ value:uBC } });
+for(const k of ['basic', 'lambert', 'depth', 'points', 'phong', 'distance']) Object.assign(THREE.ShaderLib[k].uniforms, { uBA:{ value:uBA }, uBC:{ value:uBC }, uDec:{ value:uDec } });
 
 // ---------- scène ----------
 let R3, cam, scene, hemi, sun, W = 0, H = 0, quality = 'auto', lvlQ = 2, dpr = 1;
@@ -109,7 +112,7 @@ class Pool {
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; } this.n = 0; }
 }
 const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
-Object.assign(CAP, { foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:60, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12 });
+Object.assign(CAP, { foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:60, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
 export function put(objet, ...a){ const name = nomFigure(objet, a[2]), loin = a[2] < OMBRE, k = loin ? name + '~' : name; let p = pools[k]; if(!p) p = pools[k] = new Pool(model(name), CAP[name.replace(/\+\d?$/, '')] || 14, matFx, { cast:!loin && !NOCAST[name], receive:true }); p.put(...a); }
@@ -150,17 +153,18 @@ function makeGround(){
   uG = { uNoise:{ value:noiseTex }, uHill:{ value:.5 }, uGrass:{ value:new THREE.Color() }, uF:{ value:[0,1,2,3,4].map(() => new THREE.Color()) }, uSmooth:{ value:1e6 }, uTulip:{ value:0 }, uHaze:{ value:new THREE.Color() }, uIce:{ value:0 }, uTime:{ value:0 }, uEnt:{ value:1e6 }, uEntD:{ value:1 }, uSol:{ value:0 }, uPlat:{ value:new THREE.Vector2(7, 21) }, uPiste:{ value:new THREE.Color() }, uOrn:{ value:0 } };   // uEnt : distance jusqu'au début de la bretelle
   const m = new THREE.MeshLambertMaterial(); m.userData = { key:'road', u:uG, patch(sh){
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uHill; uniform vec4 uFx;\n${TERR}`)
-      .replace('#include <beginnormal_vertex>', 'float sR = uFx.z - position.z; vec3 objectNormal = normalize( vec3( ( terr( position.x - 1.5, sR ) - terr( position.x + 1.5, sR ) )/3., 1., -( terr( position.x, sR - 1.5 ) - terr( position.x, sR + 1.5 ) )/3. ) );')
-      .replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.y += terr( position.x, sR );');
+      .replace('#include <beginnormal_vertex>', 'float sR = uFx.z - position.z, xR = position.x - dec( -position.z - ' + ZP + '. ); vec3 objectNormal = normalize( vec3( ( terr( xR - 1.5, sR ) - terr( xR + 1.5, sR ) )/3., 1., -( terr( xR, sR - 1.5 ) - terr( xR, sR + 1.5 ) )/3. ) );')
+      .replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.y += terr( position.x - dec( -position.z - ' + ZP + '. ), sR );');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       uniform sampler2D uNoise; uniform vec3 uGrass, uHaze; uniform vec3 uF[5]; uniform float uSmooth, uTulip, uTime, uEnt, uEntD, uSol, uOrn; uniform vec3 uPiste;
       float ln( float x, float c, float w ){ float f = fwidth( x )*.8; return ( 1. - smoothstep( w*.5 - f, w*.5 + f, abs( x - c ) ) )*min( 1., w/( f*1.4 ) + .15 ); }
       float road01; float wetK;
       vec3 joints( vec2 q, float e, out float h ){ vec2 f = abs( fract( q ) - .5 ), w = fwidth( q ); h = textureLod( uNoise, ( floor( q ) + .5 )/256., 0. ).g; float k = smoothstep( .9, .2, max( w.x, w.y ) ); return vec3( max( smoothstep( e - w.x, .49, f.x ), smoothstep( e - w.y, .49, f.y ) )*k, k, 0. ); }`)
     .replace('#include <color_fragment>', `
-      float x = vW.x, s = uFx.z - vW.z; float d0 = -vW.z;
+      float d0 = -vW.z, xf = vW.x, dk = dec( d0 - ${ZP}. ), x = xf - dk, s = uFx.z - vW.z;
+      float prov = step( .05, dk )*step( -7.15, xf )*step( xf, 3.9 );       // les trois bandes provisoires du basculement, là où passe le jeu
       vec4 n1 = texture2D( uNoise, vec2( x, s )/7.5 ), n2 = texture2D( uNoise, vec2( x, s )/60. ), n3 = texture2D( uNoise, vec2( x*2., s*.25 )/15. );
-      float inR = step( -7.15, x )*step( x, 7.05 ), inO = step( -21.25, x )*step( x, -10.25 ); road01 = max( inR, inO );
+      float inR = step( -7.15, x )*step( x, 7.05 ), inO = step( -24.7, x )*step( x, -10.25 ); road01 = max( max( inR, inO ), prov );
       // bretelle d'accès : même asphalte, elle arrive en courbe et rejoint la bande d'urgence
       float eu = uEntD > 0. ? d0 - uEnt : ENT_LEN - d0 + uEnt, et = max( 0., 1. - eu/ENT_LEN ), ex = 5.2 + ENT_L*et*et, inE = step( -ENT_AV, eu )*step( eu, ENT_LEN )*step( 7.05, x );
       float ramp = inE*step( abs( x - ex ), ENT_D ), nez = inE*( 1. - ramp )*step( x, ex )*step( ex - ENT_D - 7.05, 3.4 );
@@ -207,13 +211,14 @@ function makeGround(){
         float dash = smoothstep( 0., .1, fract( s/12. ) - .03 )*smoothstep( .0, .1, .3 - fract( s/12. ) );
         dash = mix( dash, .25, smoothstep( 3., 9., fwidth( s ) ) );
         float L = ln( x, -6.85, .2 ) + ( ln( x, -3.5, .17 ) + ln( x, 0., .17 ) )*dash + ln( x, 3.48, .32 ) + ln( x, 6.85, .18 )*mix( 1., step( .5, fract( s/4. ) ), fus );
-        L += ln( x, -10.55, .2 ) + ln( x, -21., .2 ) + ( ln( x, -13.95, .17 ) + ln( x, -17.45, .17 ) )*dash;
-        c = mix( c, vec3( .8, .8, .76 ), clamp( L, 0., 1. )*wear*.92 );
+        L += ln( x, -10.55, .2 ) + ln( x, -21., .32 ) + ln( x, -24.45, .18 ) + ( ln( x, -13.95, .17 ) + ln( x, -17.45, .17 ) )*dash;
+        c = mix( c, vec3( .8, .8, .76 ), clamp( L, 0., 1. )*wear*.92*( 1. - .9*prov ) );
+        c = mix( c, vec3( .95, .55, .02 ), prov*clamp( ln( xf, -6.85, .24 ) + ln( xf, 3.48, .28 ) + ( ln( xf, -3.5, .2 ) + ln( xf, 0., .2 ) )*dash, 0., 1. )*.95 );      // marquage jaune
         // rainures sonores au bord de la bande d'arrêt d'urgence
         c *= 1. - .35*ln( x, 3.85, .22 )*step( .5, fract( s*1.6 ) )*smoothstep( 60., 15., d0 );
       } else if( !chemin && x > -10.25 && x < -7.15 ){ c = mix( vec3( .13, .125, .115 ), uGrass*.62, smoothstep( .38, .55, n1.r ) );
       } else {
-        float side = chemin ? abs( x ) - 7. : x > 0. ? x - 7. : -21.2 - x;
+        float side = chemin ? abs( x ) - 7. : x > 0. ? x - 7. : -24.65 - x;
         vec3 gr = uGrass*( .62 + .55*n1.r + .35*( n2.r - .5 ) );
         float fw = 34. + 22.*step( 0., x ), fi = floor( s/60. ), fj = floor( side/fw );
         vec4 h = textureLod( uNoise, ( vec2( fi + ( x > 0. ? 40. : 80. ), fj + 7. ) + .5 )/256., 0. );
@@ -234,8 +239,8 @@ function makeGround(){
   m.defines = { ENT_LEN:ENTREE.len.toFixed(1), ENT_L:ENTREE.large.toFixed(1), ENT_AV:ENTREE.avant.toFixed(1), ENT_D:ENTREE.demi.toFixed(2) };
   fx(m); ground = new THREE.Mesh(g, m); ground.frustumCulled = false; ground.receiveShadow = true; scene.add(ground);
   // glissières : deux longs rubans de tôle
-  const matRail = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }); matRail.userData = { key:'rail', u:{ uEnt:uG.uEnt, uEntD:uG.uEntD }, patch(sh){ sh.fragmentShader = 'uniform float uEnt, uEntD;\n' + sh.fragmentShader.replace('#include <color_fragment>', `float eu = uEntD > 0. ? -vW.z - uEnt : ${ENTREE.len.toFixed(1)} + vW.z + uEnt; if( eu > ${ENTREE.rail[0].toFixed(1)} && eu < ${ENTREE.rail[1].toFixed(1)} ) discard;\n#include <color_fragment>`); } }; fx(matRail);   // la glissière de droite s'ouvre devant la bretelle
-  const rail = (X, side, mat = matFx) => { const P = [], N = [], C = [], I = []; const prof = [[0,.86,0],[.09,.78,1],[.02,.68,.3],[.09,.58,1],[0,.5,0]]; zs.forEach(z => prof.forEach(p => { P.push(X + side*p[1]*0 + side*p[0], p[1], z); N.push(side*.8, .45, 0); const v = .5 + .3*p[2]; C.push(v, v*1.02, v*1.06, .75); })); const k = prof.length; for(let j = 0; j < zs.length - 1; j++) for(let i = 0; i < k - 1; i++){ const a = j*k + i; I.push(a, a + 1, a + k, a + 1, a + k + 1, a + k); }
+  const matRail = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }); matRail.userData = { key:'rail', u:{ uEnt:uG.uEnt, uEntD:uG.uEntD }, patch(sh){ sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.x += dec( -position.z - ' + ZP + '. );'); sh.fragmentShader = 'uniform float uEnt, uEntD;\n' + sh.fragmentShader.replace('#include <color_fragment>', `float dk = dec( -vW.z - ${ZP}. ); if( dk > .05 && vW.x > -7.7 && vW.x < 4.1 ) discard; float eu = uEntD > 0. ? -vW.z - uEnt : ${ENTREE.len.toFixed(1)} + vW.z + uEnt; if( vW.x - dk > 0. && eu > ${ENTREE.rail[0].toFixed(1)} && eu < ${ENTREE.rail[1].toFixed(1)} ) discard;\n#include <color_fragment>`); } }; fx(matRail);   // la glissière de droite s'ouvre devant la bretelle
+  const rail = (X, side, mat = matRail) => { const P = [], N = [], C = [], I = []; const prof = [[0,.86,0],[.09,.78,1],[.02,.68,.3],[.09,.58,1],[0,.5,0]]; zs.forEach(z => prof.forEach(p => { P.push(X + side*p[1]*0 + side*p[0], p[1], z); N.push(side*.8, .45, 0); const v = .5 + .3*p[2]; C.push(v, v*1.02, v*1.06, .75); })); const k = prof.length; for(let j = 0; j < zs.length - 1; j++) for(let i = 0; i < k - 1; i++){ const a = j*k + i; I.push(a, a + 1, a + k, a + 1, a + k + 1, a + k); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); const r = new THREE.Mesh(g, mat); r.frustumCulled = false; r.castShadow = true; scene.add(r); return r; };
   railD = rail(7.75, -1, matRail); rails = [railD, rail(-7.95, 1), rail(-9.6, -1)];
 }
@@ -379,7 +384,8 @@ export function draw(dt){
   const p = S.player, pos = S.pos || 0, P = PPOS(), playing = S.mode === 'play', garage = view.mode === 'garage';
   // courbe de la route
   const sp = pos + ZP; uBA.x = sp*F1 % (Math.PI*2); uBA.y = (sp*F2 + 1.3) % (Math.PI*2); uBA.z = sp*F3 % (Math.PI*2); uBA.w = Math.min(9, 1.5 + (uG.uHill.value)*5.5); uBC.x = Math.cos(uBA.x); uBC.y = Math.cos(uBA.y); uBC.z = Math.cos(uBA.z);
-  const head = Math.atan(cxd(sp));
+  const ba = bascule(); uDec.x = ba ? ba.s - sp : 1e6; uDec.y = ba ? uDec.x + ba.len : 2e6; uDec.z = BASC.rampe; uDec.w = ba ? (ecart(sp + .5, ba) - ecart(sp - .5, ba)) : 0;
+  const D = s => ecart(s, ba), coupe = x => x > -7.9 && x < 4.6, head = Math.atan(cxd(sp) - uDec.w);
   // lumière du moment
   view.tun += ((S.tunnel ? 1 : 0) - view.tun)*Math.min(1, dt*3.5); const tn = view.tun, L = view.lights = Math.max(T.lights, tn*.9), fogK = S.fog || 0;
   hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*(1 - .5*tn)*(1 + (S.fin ? 1.1*L*lisse(S.fin.t, 1.5, 1.5) : 0)); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI*(1 - tn)*(1 - .5*fogK);
@@ -391,11 +397,11 @@ export function draw(dt){
 
   // mobilier répété : poteaux, bornes, lampadaires
   const ent = S.bridges.find(b => (b.kind === 'entree' || b.kind === 'sortie') && b.s + b.len > pos - 20 && b.s < pos + ZFAR + 60 && !halte && view.mode !== 'garage'), sens = ent && ent.kind === 'sortie' ? -1 : 1, ue = s => sens > 0 ? s - ent.s : ent.len - s + ent.s, trou = s => ent && ue(s) > ENTREE.rail[0] - 1 && ue(s) < ENTREE.rail[1] + 1; uG.uEntD.value = sens;
-  uG.uEnt.value = ent ? ent.s - pos : 1e6; railD.castShadow = !(ent && ent.s - pos < 40);
+  uG.uEnt.value = ent ? ent.s - pos : 1e6; railD.castShadow = !(ent && ent.s - pos < 40) && !ba; rails[1].castShadow = rails[2].castShadow = !ba;
   if(!sol){
-  const f = Math.floor((pos - 14)/8); for(let i = 0; i < 30; i++){ const s = (f + i)*8, z = Z(s); if(z < -230) break; if(!trou(s)) put('post', 7.86, 0, z); if(z > -120) put('post', -8.05, 0, z); }
-  const f2 = Math.floor((pos - 60)/48); for(let i = 0; i < 8; i++){ const s = (f2 + i)*48 + 24, z = Z(s); if(z > 14) continue; if(inTun(s) || (halte && z > -20)) continue; put('lamp', -8.8, 0, z); if(L > .3){ const k = L*1.1; for(const q of [-1, 1]) glow.put(-8.8 + q*2.6, 9.9, z + .3, 3.2, 0, _c.setRGB(1*k, .7*k, .38*k)); } }
-  const f3 = Math.floor((pos - 14)/100); for(let i = 0; i < 4; i++) if(!ent || Math.abs((f3 + i)*100 - ent.s - 60) > 75) put('km', 8.9, 0, Z((f3 + i)*100));
+  const f = Math.floor((pos - 14)/8); for(let i = 0; i < 30; i++){ const s = (f + i)*8, z = Z(s); if(z < -230) break; const k = ba ? D(s) : 0; if(!trou(s)) put('post', 7.86 + k, 0, z); if(z > -120 && !(k > .05 && coupe(k - 8.05))) put('post', k - 8.05, 0, z); }
+  const f2 = Math.floor((pos - 60)/48); for(let i = 0; i < 8; i++){ const s = (f2 + i)*48 + 24, z = Z(s); if(z > 14) continue; if(inTun(s) || (halte && z > -20)) continue; const lx = -8.8 + D(s); if(D(s) > .05 && lx > -9.5 && lx < 5) continue; put('lamp', lx, 0, z); if(L > .3){ const k = L*1.1; for(const q of [-1, 1]) glow.put(lx + q*2.6, 9.9, z + .3, 3.2, 0, _c.setRGB(1*k, .7*k, .38*k)); } }
+  const f3 = Math.floor((pos - 14)/100); for(let i = 0; i < 4; i++) if(!ent || Math.abs((f3 + i)*100 - ent.s - 60) > 75) put('km', 8.9 + D((f3 + i)*100), 0, Z((f3 + i)*100));
   }
   drawDeco(); if(view.mode === 'aire') drawAire(dt); else if(view.mode === 'station') RD.station(dt); else if(view.mode === 'quai') RD.quai(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.doudou) RD.doudou(dt); if(S.vols && S.vols.length) RD.vols(dt); RD.mouette(dt); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
   for(let i = hen.length - 1; i >= 0; i--){ const h = hen[i]; h.t += dt; const u = h.t/1.15; if(u > 1.5){ hen.splice(i, 1); continue; } const e = Math.min(1, u); put('hen', h.x + (cam.position.x*.9 + .2 - h.x)*e, .8 + Math.sin(e*1.9)*4.9 - (u > 1 ? (u - 1)*9 : 0), h.z + (cam.position.z - 2.6 - h.z)*e*e, .9 + .1*e, Math.sin(h.t*9)*.5, null, -.25 + Math.sin(h.t*13)*.3, Math.sin(h.t*11)*.35 + h.t*(u > 1 ? 4 : 0)); if(Math.random() < dt*26) burst(h.x + (cam.position.x - h.x)*e, 2 + e*2.5, -(h.z + (cam.position.z - 3 - h.z)*e*e), 'feather', 1); }
@@ -422,7 +428,7 @@ function camera(dt, garage, v){
   if(view.mode === 'station'){ RD.cameraStation(cam, port, W, H); return; }
   if(view.mode === 'quai'){ RD.cameraQuai(cam, port, W, H); return; }
   const title = S.mode === 'title', fin = S.fin ? lisse(S.fin.t, .5, 2) : 0;
-  const tx = p.x*(port ? .74 : .5), ty = (port ? 6.6 : 4.7) + (S.haut || 0)*.34 + fl*2.6*(1 - view.tun) - view.tun*.9 - (title ? 1.2 : 0), tz = port ? -1.3 : -.6;
+  const tx = p.x*(port ? .74 : .5) - (port ? .6 : .4), ty = (port ? 6.6 : 4.7) + (S.haut || 0)*.34 + fl*2.6*(1 - view.tun) - view.tun*.9 - (title ? 1.2 : 0), tz = port ? -1.3 : -.6;
   camS.x += (tx - camS.x)*k; camS.y += (ty - camS.y)*Math.min(1, dt*4); camS.z += (tz - camS.z)*k; camS.roll += (-(p.vx || 0)*.0035 - camS.roll)*Math.min(1, dt*5);
   const boost = S.mode === 'play' ? [0, 2.5, 9][S.gear] + (S.fly > 0 ? 9 : 0) - 6*Math.min(1, S.drag || 0) : 2.5; camS.fov += (boost - camS.fov)*Math.min(1, dt*3);
   const hf = (port ? 58 : 0) + (port ? camS.fov : 0); let vf = port ? THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(hf/2))/(W/H))) : 52 + camS.fov*.8; vf = Math.min(vf, 104); if(!S.fin) panneau = 0;
@@ -453,8 +459,9 @@ function drawAire(dt){
 const inTun = s => (S.bridges || []).some(b => b.kind === 'tunnel' && s > b.s - 2 && s < b.s + b.len + 2);
 
 function drawDeco(){
-  for(const o of S.deco){
-    const z = Z(o.s); if(z < -ZFAR) continue; if(o.x > 0 && ((view.mode === 'aire' && z > -34) || ((view.mode === 'station' || view.mode === 'quai') && z > -58 && o.x < 62))) continue; if(lvlQ === 0 && z < -200) continue; const y = terrain(o.x, (S.pos % 960) - z), a = o.seed || 0, left = o.x < -8; if(sol && RD.decor(o, z, y)) continue;
+  const ba = bascule();
+  for(let o of S.deco){
+    const z = Z(o.s); if(z < -ZFAR) continue; if(o.x > 0 && ((view.mode === 'aire' && z > -34) || ((view.mode === 'station' || view.mode === 'quai') && z > -58 && o.x < 62))) continue; if(lvlQ === 0 && z < -200) continue; const y = terrain(o.x, (S.pos % 960) - z), a = o.seed || 0, left = o.x < -8; if(ba){ const k = ecart(o.s, ba); if(k) o = { ...o, x:o.x + k }; } if(sol && RD.decor(o, z, y)) continue;
     switch(o.kind){
       case 'house': put('house', o.x, y - .2, z, .95 + o.sc*.12, (left ? Math.PI : 0) + (a % 1 - .5)*.3, ['#b8583f', '#a5523c', '#e9ddc6', '#c9795a', '#f0e6d2'][Math.floor(a % 5)]); break;
       case 'tower': put('tower', o.x, y, z, 9 + a % 5, 0, null, 0, 0, o.h || 20, 9 + a % 4); break;
@@ -491,6 +498,7 @@ function drawBridges(){
       case 'sortie': {                                                // la bretelle de sortie : balises et flèches, en miroir de l'entrée
         const hm = S.pos % 960; for(let u = 46; u < 170; u += 10) for(const q of [-1, 1]){ const x = rampeX(b.len - u) + q*2.35, zz = z - u; if(x > 8.6 && zz < 14 && zz > -240) put('post', x, terrain(x, hm - zz), zz); }
         break; }
+      case 'bascule': drawBascule(b, z); break;
       case 'tunnel': { const n = Math.ceil(b.len/20); for(let i = 0; i < n; i++){ const zz = z - i*20; if(zz < -ZFAR || zz > 34) continue; put('tunnel', 0, 0, zz); if(zz > -140) for(let j = 0; j < 4; j++) for(const X of [-3.6, 3.6]) glow.put(X, 7.1, zz - 2.5 - j*5, 1.9, 0, _c.setRGB(.5, .42, .28)); } put('portal', 0, 0, z); break; }
       case 'toll': put('tollroof', 0, 0, z); for(let l = 0; l < 4; l++){ const ok = l === b.open; put(ok ? 'arrow' : 'cross', LANE_X[l], 7.0, z + 3.7, 1.1); glow.put(LANE_X[l], 7.0, z + 3.9, 2.6, 0, ok ? _c.setRGB(.1, .6, .25) : _c.setRGB(.6, .1, .08)); if(!ok) put('arm', LANE_X[l], 0, z + .2, 1.05); else put('arm', LANE_X[l] - 1.4, 1.1, z + .2, 1.05, 0, null, 0, 1.35); } break;
     }
@@ -516,8 +524,24 @@ function drawOdin(dt, x, lift){
   }
   for(let i = bolts.length - 1; i >= 0; i--){ const b = bolts[i]; b.t += dt; if(b.t > b.life){ bolts.splice(i, 1); continue; } const k = (1 - b.t/b.life)*1.5, q = Math.min(1, .35 + k); boltP[b.n].put(b.x, b.y, b.z, b.w*b.f*q, 0, null, 0, b.rz, b.h, 1); if(b.h > 8){ glow.put(b.x, .7, b.z + .3, 4.6, 0, _c.setRGB(.9*k, .62*k, .12*k)); streaksOnRoad.put(b.x, .05, b.z, 7, 0, _c.setRGB(.5*k, .36*k, .06*k), 0, 0, 1, 7); } }
 }
+// Le chantier du basculement : balises et barrières qui guident, et la chaussée de droite livrée aux ouvriers (qui regardent).
+function drawBascule(b, z0){
+  const D = s => ecart(s, b), R = BASC.rampe, vu = (s, m = -230) => { const z = Z(s); return z < 14 && z > m ? z : null; };
+  for(const u of [-62, -30]) for(const x of [-8.7, 8.6]){ const z = vu(b.s + u); if(z !== null) put('worksign', x, 0, z, 1.5); }
+  for(let u = Math.ceil(Math.max(0, z0 - 12)/3)*3; u < b.len && z0 - u > -190; u += 3){ const k = D(b.s + u); if(k > .6) put('separateur', -7.45, 0, z0 - u, 1, 0, Math.round(u/3) % 2 ? '#e8402c' : '#f4f1e8'); }   // entre nous et ceux d'en face
+  for(let u = Math.ceil(Math.max(0, z0 - 12)/6)*6; u < b.len && z0 - u > -200; u += 6){ const k = D(b.s + u); if(k > .5 && k < 13.4) put('baril', 4.35, 0, z0 - u); }                                    // le bord droit pendant la traversée
+  for(const [u, sens] of [[R*.5, 1], [R*.62, 1], [R*.74, 1]]) { const z = vu(b.s + u); if(z !== null) put('chevron', 5.6, 0, z, 1.35); }
+  const barre = u => { const z = vu(b.s + u); if(z === null) return; const k = D(b.s + u); for(let x = -5.6; x < 7; x += 2.8) if(x + k > 5.4){ put('barrier', x + k, 0, z, 1.15); if(Math.floor(time*3 + x) % 2) for(const q of [-1, 1]) glow.put(x + k + q*1.1, 1.4, z + .1, 1.8, 0, _c.setRGB(1, .5, .08)); } };
+  barre(R*.8); barre(b.len - R*.8);
+  for(let u = R*.9, i = 0; u < b.len - R*.85; u += 21, i++){ const z = vu(b.s + u); if(z === null) continue; const k = D(b.s + u), h = (b.seed*97 + i*37) % 1, q = i % 4;
+    if(q === 0){ put('digger', k + 1.5, 0, z, 1.25, -.7 + h); for(let j = 0; j < 3; j++) put('worker', k - 3 + j*.9, 0, z + 3 - j, 1.05, .6 - j*.5); }
+    else if(q === 1) for(let j = 0; j < 7; j++) put('cone', k - 5 + j*1.6, 0, z - j*1.1);
+    else if(q === 2){ put('truck', k + 3, 0, z, 1, .12, '#f08a1e'); put('worker', k - 1.4, 0, z - 3, 1.05, -.6); put('worker', k - 2.3, 0, z - 3.6, 1.05, .7); }
+    else { for(let j = 0; j < 4; j++) put('baril', k - 4 + j*2.6, 0, z - (j % 2)*1.6); put('barrier', k, 0, z - 5, 1.1, .2); } }
+}
 function drawTraffic(){
-  for(const o of S.opp){ const z = Z(o.s), x = OPP_X[o.lane]; if(z < -ZFAR) continue; put(o.van ? 'van' : CARV[(o.s*7 | 0) & 0], x, 0, z, 1, Math.PI, o.color); if(z > -90) shadowBlob(x, z + 2, 2, 4); lights(x, z + .1, .62, .72, true); }
+  const ba = bascule(), voieX = o => { if(!ba) return OPP_X[o.lane]; const e = lisse(o.s, ba.s - 70, 70)*(1 - lisse(o.s, ba.s + ba.len, 70)); return OPP_X[o.lane] + (-22.85 - OPP_X[o.lane])*e + ecart(o.s, ba); };
+  for(const o of S.opp){ const z = Z(o.s), x = voieX(o); if(z < -ZFAR) continue; put(o.cam ? 'truck' : o.van ? 'van' : CARV[o.v], x, 0, z, 1, Math.PI, o.color); if(z > -90) shadowBlob(x, z + (o.cam ? 5.5 : 2), o.cam ? 2.5 : 2, o.cam ? 11 : 4); lights(x, z + .1, .62, .72, true); }
   if(S.amb && !S.amb.blocked) headBeam(S.amb.x, S.amb.s, S.amb.warn/2, true);
   const a = S.amb; if(a && a.warn <= 0){ const z = Z(a.s), on = Math.floor(time*7) % 2; put('ambulance', a.x, 0, z, 1, -clamp((a.vx || 0)*.026, -.3, .3)); shadowBlob(a.x, z - 2.7, 2.2, 5.6); for(const s of [-1, 1]){ const k = (s > 0) === !!on ? 1.6 : .15; glow.put(a.x + s*.55, 2.55, z, 3.4*k, 0, _c.setRGB(.15*k, .35*k, 1*k)); streaksOnRoad.put(a.x + s*.9, .05, z + 1, 3.4*k, 0, _c.setRGB(.06*k, .14*k, .5*k), 0, 0, 1, 7); } }
 }
@@ -533,6 +557,7 @@ function drawObjects(dt){
       put(n, o.x, y, z - .6, s, n === 'finchantier' ? 0 : TILT[n] ? Math.sin(time*SPIN + o.seed*.5)*.8 : time*SPIN + o.seed*.5, null, TILT[n] || 0); if(z > -90){ blob.put(o.x, .03, z - .6, 1.3, 0, null, 0, 0, 1, 1.1); if(o.type !== 'cub'){ const g = o.type === 'item' ? .42 : 1; glow.put(o.x, y + .6, z - .9, 4.4 + Math.sin(time*5)*.4, 0, _c.setRGB(.5*g, .4*g, .14*g)); } } continue;
     }
     switch(o.type){
+      case 'separ': break;                                            // dessinée avec le basculement
       case 'car': put(CARV[o.v || 0], o.x, 0, z, 1, o.choc ? Math.sin(time*21)*.13*o.choc : 0, o.color, 0, o.choc ? Math.sin(time*17)*.07*o.choc : 0); shadowBlob(o.x, z - 1.8, 2, 4); lights(o.x, z, .62, .74, false, o.brake || o.jam); break;
       case 'truck': { const g = o.tangue, q = g ? Math.exp(-g.t*1.3)*Math.sin(g.t*8.5)*g.dir : 0; put(o.choux !== undefined ? 'chouxtruck' : 'truck', o.x, Math.abs(q)*.16, z, 1, -q*.1, o.color, 0, -q*.2); } shadowBlob(o.x, z - 5.3, 2.6, 11); lights(o.x, z, .86, .8, false, o.brake); break;
       case 'pepe': put('pepe', o.x, 0, z, 1, o.choc ? Math.sin(time*21)*.13*o.choc : 0); shadowBlob(o.x, z - 1.7, 1.8, 3.6); lights(o.x, z, .55, .7, false, Math.sin(time*2) > .3); if(Math.floor(time*2.6) % 2) glow.put(o.x + .6, .7, z + .1, 1.3, 0, _c.setRGB(1, .55, .1)); break;
@@ -654,15 +679,15 @@ export function thumb(name, size = 192, o = {}){
   const m = new THREE.InstancedMesh(g, matFx, 1); m.setMatrixAt(0, new THREE.Matrix4().makeRotationY(o.ry === undefined ? .6 : o.ry).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z))); m.setColorAt(0, new THREE.Color(o.color || '#ffffff')); m.frustumCulled = false; sc.add(m);
   sc.add(new THREE.HemisphereLight('#ffffff', '#9a8f86', 2.4)); const l = new THREE.DirectionalLight('#fff4de', 3); l.position.set(-2, 4, 4); sc.add(l);
   const r = (o.r || .5*Math.hypot(d.x, d.y, d.z))*1.02, cm = new THREE.OrthographicCamera(-r, r, r, -r, .1, 100); const el = o.el === undefined ? .32 : o.el; cm.position.set(0, Math.sin(el)*30, Math.cos(el)*30);
-  const sv = [uBA.w, uFx.value.y, uFx.value.w, { ...uBA }]; Object.assign(uBA, { x:0, y:0, z:0, w:0 }); const bc = { ...uBC }; Object.assign(uBC, { x:1, y:1, z:1 }); m.position.z = -ZP; cm.position.z += -ZP; cm.lookAt(0, 0, -ZP); uFx.value.y = 0; uFx.value.w = 0; const sun0 = uSunV.value.clone(); uSunV.value.set(-.4, .7, .5).normalize(); const es = uEnvS.value.clone(), eg = uEnvG.value.clone(); uEnvS.value.set('#bcd9f2'); uEnvG.value.set('#6b6258');
+  const sv = [uBA.w, uFx.value.y, uFx.value.w, { ...uBA }]; Object.assign(uBA, { x:0, y:0, z:0, w:0 }); const bc = { ...uBC }; Object.assign(uBC, { x:1, y:1, z:1 }); const ud = { ...uDec }; Object.assign(uDec, { x:1e6, y:2e6, w:0 }); m.position.z = -ZP; cm.position.z += -ZP; cm.lookAt(0, 0, -ZP); uFx.value.y = 0; uFx.value.w = 0; const sun0 = uSunV.value.clone(); uSunV.value.set(-.4, .7, .5).normalize(); const es = uEnvS.value.clone(), eg = uEnvG.value.clone(); uEnvS.value.set('#bcd9f2'); uEnvG.value.set('#6b6258');
   const ow = W, oh = H; R3.setPixelRatio(1); R3.setSize(size, size, false); R3.setClearColor(0x000000, 0); const bg = document.createElement('canvas'); bg.width = bg.height = size;
   const rt = new THREE.WebGLRenderTarget(size, size, { samples:4 }); R3.setRenderTarget(rt); R3.clear(); R3.render(sc, cm); const px = new Uint8Array(size*size*4); R3.readRenderTargetPixels(rt, 0, 0, size, size, px); R3.setRenderTarget(null); rt.dispose();
   const im = new ImageData(size, size); const enc = v => { v = v/255*1.02; return 255*(v <= .0031308 ? v*12.92 : 1.055*Math.pow(v, 1/2.4) - .055); }; for(let y = 0; y < size; y++) for(let x = 0; x < size; x++){ const i = (y*size + x)*4, j = ((size - 1 - y)*size + x)*4, a = px[j+3]; for(let k = 0; k < 3; k++) im.data[i+k] = enc(a ? Math.min(255, px[j+k]*255/a) : 0); im.data[i+3] = a; } bg.getContext('2d').putImageData(im, 0, 0);
-  Object.assign(uBA, sv[3]); Object.assign(uBC, bc); uFx.value.y = sv[1]; uFx.value.w = sv[2]; uSunV.value.copy(sun0); uEnvS.value.copy(es); uEnvG.value.copy(eg); W = ow; H = oh; resize(); return bg;
+  Object.assign(uBA, sv[3]); Object.assign(uBC, bc); Object.assign(uDec, ud); uFx.value.y = sv[1]; uFx.value.w = sv[2]; uSunV.value.copy(sun0); uEnvS.value.copy(es); uEnvG.value.copy(eg); W = ow; H = oh; resize(); return bg;
 }
 export const dbg = { get cam(){ return cam; }, get R3(){ return R3; }, camS, parts, get pools(){ return pools; }, get info(){ return { lvlQ, dpr, calls:R3.info.render.calls, tris:R3.info.render.triangles }; } };
 
 // petites aides pour l'interface
 const _v = new THREE.Vector3();
-export function screenPos(x, y, s){ if(!R3) return [0, 0]; const d = s - S.pos - ZP; _v.set(x, y, -(s - S.pos)); _v.x += C1*(Math.sin(uBA.x + d*F1) - Math.sin(uBA.x) - d*F1*uBC.x); _v.project(cam); return [(_v.x*.5 + .5)*W, (-_v.y*.5 + .5)*H]; }
+export function screenPos(x, y, s){ if(!R3) return [0, 0]; const d = s - S.pos - ZP; _v.set(x, y, -(s - S.pos)); _v.x += C1*(Math.sin(uBA.x + d*F1) - Math.sin(uBA.x) - d*F1*uBC.x) - ecart(s) + ecart(S.pos + ZP) + d*uDec.w; _v.project(cam); return [(_v.x*.5 + .5)*W, (-_v.y*.5 + .5)*H]; }
 export const skyColors = () => T.g; export const grass = () => THEMES[S.theme].grass;

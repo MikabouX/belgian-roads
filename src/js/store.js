@@ -1,7 +1,7 @@
 // Belgian Roads – sauvegarde, uniquement sur l'appareil (aucun envoi).
 import { LEVELS, VEHICLES, CANETTE, BONUS } from './data.js';
 const KEY = 'br2';
-const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], dites:[], vus:[], seenStorm:false, cans:0 });
+const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], dites:[], vus:[], rates:0, seenStorm:false, cans:0 });
 export let D = fresh();
 export function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if(s && s.v === 2) D = { ...fresh(), ...s }; else { D.best = +(localStorage.getItem('br_best') || 0) || 0; if(localStorage.getItem('br_vib') === '0') D.vib = false; } }catch(e){}

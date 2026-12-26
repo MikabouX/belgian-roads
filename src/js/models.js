@@ -286,6 +286,7 @@ O.grease = B => {        // flaque de graisse de friture : 5 m de long, une band
   for(let i = 0; i < 4; i++) B.rbox(.09, .07, .6, Math.cos(i*1.7 + .6)*.9, .03, -2.5 + Math.sin(i*2.4)*1.5, '#ffd34d', MATTE, .02, { ry:i*1.1 });
 };
 O.chou = B => { B.blob(.47, 0, .48, -.5, '#86cc52', MATTE, { d:2 }); for(let i = 0; i < 7; i++) B.torus(.485, .022, 0, .48, -.5, '#5a9c34', MATTE, { ry:i*.449, seg:4, seg2:18 }); for(let i = 0; i < 6; i++){ const a = i*1.05; B.geo(new THREE.SphereGeometry(.4, 8, 5, 0, 2, 0, 1.6), i % 2 ? '#8fd05a' : '#5a9c34', MATTE, Math.cos(a)*.17, .42, -.5 + Math.sin(a)*.17, { ry:-a, rz:.5 }); } };
+O.separateur = B => { B.rbox(.42, .3, 2.7, 0, 0, 0, '#ffffff', PAINT, .06); B.rbox(.24, .55, 2.7, 0, .28, 0, '#ffffff', PAINT, .06); };          // séparateur en plastique des basculements
 O.baril = B => { B.cyl(.42, .42, 1.0, 0, 0, -.5, '#ff6a1a', PAINT, { seg:14 }); for(const y of [.2, .58]) B.geo(new THREE.CylinderGeometry(.43, .43, .2, 14, 1, true), '#ffffff', GLOW, 0, y + .1, -.5); };
 O.bcone = B => CONE(B, 0, -.5, 1.9);
 O.entsign = B => {       // danger : une route rejoint par la droite

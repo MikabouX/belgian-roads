@@ -6,6 +6,7 @@ import { trajet, DUR } from './ambulance.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startDoudou, startSortie, updateStation, passeStation } from './detours.js';
 export { lacheMouette } from './detours.js';
 import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
+import { prevoitBascule, poseBascule, basculeTick, separe, dedans, HORS_BASCULE } from './bascule.js';
 import { prevoit, leconRalenti, leconFaite, leconTick, leconChoc } from './lecons.js';
 
 // ---------- événements ----------
@@ -51,13 +52,13 @@ function setTheme(theme, sky){ S.theme = theme; S.sky = sky || THEMES[theme].sky
 function fillWorld(){
   S.deco = []; S.opp = []; S.decoNext = S.pos - ZBACK;
   while(S.decoNext < S.pos + ZFAR + 20) addDeco();
-  for(let s = S.pos + 10; s < S.pos + ZFAR; s += rand(25, 70)) addOpp(s);
+  for(let s = S.pos + 10; s < S.pos + ZFAR; s += rand(12, 40)) addOpp(s);
   S.oppNext = S.pos;
 }
 function resetRun(){
   S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
   S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
-  S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.lecon = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
+  S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
 }
@@ -87,7 +88,7 @@ export function startLevel(o){
   S.marks.sort((a, b) => a.at - b.at);
   S.sched = lv.sched.map(x => ({ at:x[0]*lv.len, kind:x[1] }));
   S.bridgeNext = S.pos + 260; S.entreeNext = S.pos + rand(150, 450); S.radioNext = rand(.12, .38); S.fogNext = rand(10, 25);
-  prevoit(); if(o.tutorial) tutDebut();
+  if(S.level > 0 || S.tour) prevoitBascule(ARR + 110, lv.len*(lv.boss ? FINAL.at : 1) - 90); prevoit(); if(o.tutorial) tutDebut();
   else preSpawn(d === 0 ? 150 : 110);
   setMode('play');
   emit('start', 'level');
@@ -101,7 +102,7 @@ export function startEndless(o){
   resetRun(); coffre(o); setTheme('bxl'); fillWorld();
   S.marks = [{ at:S.leg - 130, kind:'tunnel', len:180, leg:true }];
   S.bridgeNext = S.pos + 200; S.entreeNext = S.pos + rand(300, 600); S.radioNext = 10; S.fogNext = rand(10, 25);
-  preSpawn(110); setMode('play'); emit('start', 'endless');
+  prevoitBascule(ARR + 110, S.leg - 130); preSpawn(110); setMode('play'); emit('start', 'endless');
 }
 const LEG_THEMES = ['bxl','mons','val','liege','ard','anv'];
 function nextLeg(){                                                 // au milieu du tunnel : on change de région
@@ -111,7 +112,7 @@ function nextLeg(){                                                 // au milieu
   S.lv = { ...S.lv, folk:lv.folk, theme:lv.theme, jam:lv.jam, works:lv.works, id:lv.id };
   setTheme(LEG_THEMES[i], S.legN >= 6 ? pick(Object.keys(SKY)) : null);
   S.deco = S.deco.filter(o => o.s < PPOS() - 5); S.decoNext = PPOS() + 20;
-  S.marks.push({ at:S.leg*(S.legN + 1) - 130, kind:'tunnel', len:180, leg:true });
+  S.marks.push({ at:S.leg*(S.legN + 1) - 130, kind:'tunnel', len:180, leg:true }); prevoitBascule(S.dist + ARR + 110, S.leg*(S.legN + 1) - 130);
 }
 // Niveau bonus (derrière une frontière) ou détour (un vrai niveau, avec des vies).  o : { stock, frites20 }
 export function startBonus(kind, o = {}){
@@ -156,7 +157,7 @@ function addDeco(){
   if(kind === 'poplar' && Math.random() < .6)                        // rangées de peupliers
     for(let i = 1; i < 5; i++) if(!surBretelle(x, s + i*5.5, 3)) S.deco.push({ kind, x, s:s + i*5.5, sc:o.sc*rand(.92, 1.06), seed:o.seed + i, v:o.v });
 }
-function addOpp(s){ if(!THEMES[S.theme].sol) S.opp.push({ lane:Math.floor(Math.random()*3), s, spd:-S.speed*rand(.75, 1), color:pick(CAR_COLORS), van:Math.random() < .2 }); }
+function addOpp(s){ const file = S.bridges.some(b => b.kind === 'bascule'); if(!THEMES[S.theme].sol) S.opp.push({ lane:file ? 2 : Math.floor(Math.random()*3), s, spd:-S.speed*(file ? .8 : rand(.75, 1)), color:pick(CAR_COLORS), v:Math.floor(Math.random()*4), van:Math.random() < .16, cam:Math.random() < .14 }); const o = S.opp[S.opp.length - 1]; if(o && o.cam && !file) o.lane = 2; }
 function inTunnel(s, m = 0){ return S.bridges.some(b => b.kind === 'tunnel' && s > b.s - m && s < b.s + b.len + m); }
 function addBridge(){
   const s = S.pos + ZFAR + 20;
@@ -234,7 +235,7 @@ function degager(){
     const n = voir(), murets = ou.filter(t => t > 1.2); if(!n || !murets.length) return;
     let best = null; const essaie = (o, q, prix) => { const r = q === null ? voir(o) : voir(null, o, q), note = -r*20 - prix; if(r < n && (!best || note > best.note)) best = { o, q, note }; };
     for(const o of S.objs){
-      if(!gene(o) || o.type === 'insere') continue; const m = moment(o, P, v), z = o.s - S.pos; if(!m || z < 40 || !murets.some(t => m[1]*PAS >= t - 1 && m[0]*PAS <= t + 1.5)) continue;
+      if(!gene(o) || o.type === 'insere' || o.type === 'separ') continue; const m = moment(o, P, v), z = o.s - S.pos; if(!m || z < 40 || !murets.some(t => m[1]*PAS >= t - 1 && m[0]*PAS <= t + 1.5)) continue;
       if(o.spd > 0 && !o.jam && !o.drop){ if(o.type !== 'convoi') for(const k of [1.15, 1.35, .85, 1.6]) essaie(o, Math.min(o.spd*k, v*.8), Math.abs(k - 1)*4); if(z > ZFAR) essaie(o, null, 0); }
       else if(z > ZFAR || (o.type === 'boar' && !o.moving)) essaie(o, null, 0);
       else if(z > 70 && (o.type === 'chou' || o.type === 'hole' || o.type === 'ice')) essaie(o, null, 6);
@@ -269,7 +270,8 @@ function rangee(arr){
     ['boar', U('boar') && ard ? 5 : 0], ['ice', U('ice') && ard ? 6 : 0],
     ['praline', U('praline') ? 3 : 0], ['speculoos', U('speculoos') ? 3 : 0], ['pistolet', U('pistolet') ? (S.lives < S.maxLives ? 2.4 : .8) : 0], ['roue', U('roue') && S.roues < ROUES && !S.objs.some(o => o.type === 'roue') ? 1.4 : 0], ['mayo', U('mayo') && S.mayo < 12 ? 3 : 0],
   ]);
-  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !((S.sched[0].kind === 'amb' || S.sched[0].kind === 'speeder') && (S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane)))) kind = S.sched.shift().kind;
+  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !(HORS_BASCULE[S.sched[0].kind] && dedans(meet, 70, 30)) && !((S.sched[0].kind === 'amb' || S.sched[0].kind === 'speeder') && (S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane)))) kind = S.sched.shift().kind;
+  if(HORS_BASCULE[kind] && (dedans(meet, 70, 30) || (kind === 'tracteur' && dedans(at(b*.16), 70, 30)))) kind = 'traffic';
   const push = o => { S.objs.push(o); return o; };
   const veh = (type, l, spd, w, len, extra) => { push({ type, lane:l, x:LANE_X[l], s:at(spd), w, l:len, spd, v0:spd, hit:true, solid:true, seed:Math.random(), ...extra }); take(l, len + 2); };
   const item = (type, l) => push({ type, lane:l, x:LANE_X[l], s:meet, w:1.9, l:1.9, spd:0, bonus:true, seed:Math.random() });
@@ -277,7 +279,7 @@ function rangee(arr){
     case 'pepe': { const l = open.find(x => x < 2); if(l !== undefined && maxBlock > 0) veh('pepe', l, b*.24, 2, 3.4); break; }
     case 'tracteur': if(free(3)) veh('tracteur', 3, b*.16, 2.3, 4.2); break;
     case 'speeder': {                                                 // il choisit sa bande tout de suite : le rétro et ses phares la montrent
-      const pl = S.player.lane, l = [...shuffle([pl - 1, pl + 1]), ...shuffle([0,1,2,3])].find(x => x >= 0 && x <= 3 && x !== pl && laneClear(x, 45) && place(x));
+      const pl = S.player.lane, l = [...shuffle([pl - 1, pl + 1]), ...shuffle([0,1,2,3])].find(x => x >= 0 && x <= (dedans(P, 400) ? 2 : 3) && x !== pl && laneClear(x, 45) && place(x));
       if(l === undefined) break;
       push({ type:'speeder', lane:l, x:LANE_X[l], s:P - HOG.back, w:2, l:3.6, spd:0, hit:false, solid:true, free:true, warn:HOG.warn, wait:1.5, color:pick(['#16181d','#262a33','#4a0f12']) });
       sfx('horn2'); if(S.grease <= 0) say('hog', 'warn'); break; }
@@ -480,7 +482,7 @@ export function move(dir){
   if(S.lock > 0){ S.buf = dir; return; }
   const p = S.player, n = clamp(p.lane + dir, 0, 3), from = p.lane;
   if(n === from) return;
-  if(S.fly <= 0 && S.star <= 0 && barre(n)){ sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
+  if((n === 3 && separe()) || (S.fly <= 0 && S.star <= 0 && barre(n))){ sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
   p.lane = n; sfx('lane', n === 3); S.elan = S.elan && S.elan.dir === dir && S.t - S.elan.t < ELAN.geste ? { ...S.elan, t:S.t } : { dir, de:from, t:S.t };
   // « ric-rac » : on se déporte au tout dernier moment devant un obstacle
   const P = PPOS() + 3.2, v = vel();
@@ -499,7 +501,7 @@ export function useCornets(){
   S.cornets -= 3; let n = 0;
   for(const o of S.objs){
     const z = o.s - S.pos;
-    if(z + o.l > 2 && z < 150 && o.hit){ emit('burst', o.x, 1.2, z + o.l/2, 'fries', 14); knock(o); if(o.ko){ o.ko.vy += 4; if(!KNOCKABLE[o.type] && !S.bonus) o.gone = true; } else o.hit = false; n++; }
+    if(z + o.l > 2 && z < 150 && o.hit && o.type !== 'separ'){ emit('burst', o.x, 1.2, z + o.l/2, 'fries', 14); knock(o); if(o.ko){ o.ko.vy += 4; if(!KNOCKABLE[o.type] && !S.bonus) o.gone = true; } else o.hit = false; n++; }
   }
   S.objs = S.objs.filter(o => !o.gone);
   if(S.amb && S.amb.warn <= 0) S.amb = null;
@@ -603,7 +605,7 @@ function reprend(o, solids, dt){
 export function stepWorld(dt, v){
   S.t += dt; S.pos += v*dt;
   while(S.pos + ZFAR + 20 >= S.decoNext) addDeco();
-  if(S.pos >= S.oppNext){ addOpp(S.pos + ZFAR + 10); S.oppNext = S.pos + rand(8, 30); }
+  if(S.pos >= S.oppNext){ addOpp(S.pos + ZFAR + 10); S.oppNext = S.pos + rand(5, 19); }
   for(const o of S.opp) o.s += o.spd*dt;
   const back = S.pos - ZBACK;
   S.opp = S.opp.filter(o => o.s > back); S.deco = S.deco.filter(o => o.s > back - 6);
@@ -786,6 +788,7 @@ export function update(dt){
   if((!bo || det) && !fight && !S.tut && (S.veille -= dt) <= 0){ S.veille = .25; degager(); }
   if(S.pos >= S.bridgeNext && S.dist < len - ZFAR - 60 && !fight){ addBridge(); S.bridgeNext = S.pos + rand(170, 300); }
   if(S.pos >= S.entreeNext && !bo && !fight && !S.tut && unlocked('entree')) S.entreeNext = S.pos + addEntree();
+  if(!bo && !fight && !S.tut) poseBascule(); basculeTick();
   S.tunnel = 0;
   for(const br of S.bridges){
     if(br.kind === 'entree' && !br.fait && !fight && br.s + ENTREE.ou - ENTREE.devant - P <= v*ENTREE.duree){   // le voilà en haut de la bretelle
@@ -823,7 +826,7 @@ export function update(dt){
   updateJets(dt, v); if(S.mode !== 'play') return;
   const magnet = S.ravito ? 14 : S.mayo > 0 ? 9 : S.perk === 'magnet' ? 5.2 : 0;
   for(const o of S.objs){
-    if(o.ko) continue;
+    if(o.ko || o.type === 'separ') continue;
     if(o.skid){ updateSkid(o, dt, v); continue; } if(det && objetDetour(o, dt, v)) continue;
     if(o.drop) o.s += o.spd*dt;
     const z = o.s - S.pos;
@@ -914,7 +917,7 @@ export function update(dt){
     if(o.bonus && !o.taken && overlap(o) && (o.y === undefined ? S.haut < 1.9 : Math.abs(o.y - S.haut) < 1.5)){ o.taken = true; take(o); }
   }
   if(S.tut) tutTick(dt);
-  S.objs = S.objs.filter(o => o.s + o.l > S.pos - ZBACK && !o.taken && !o.dead && o.s < S.pos + ZFAR + 260);
+  S.objs = S.objs.filter(o => o.s + o.l > S.pos - ZBACK && !o.taken && !o.dead && (o.s < S.pos + ZFAR + 260 || o.type === 'separ'));
 
   const a = S.amb;
   if(a){

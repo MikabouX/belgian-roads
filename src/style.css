@@ -256,3 +256,5 @@ body.cine #hud>:not(#msgs){opacity:0!important;pointer-events:none;transition:op
 @media (prefers-reduced-motion:reduce){#kA.alerte,#hud[data-tut] .skill{animation:none!important}}
 #hud #tut.eclair{gap:4px}#hud #tut.eclair p{font-size:17px;font-weight:700}#tut.eclair .pas{font-size:18px;font-weight:800}#hud:has(#tut.on.eclair) #msgs{top:47%}#hud[data-tut=kA] #kA:not(.alerte),#hud[data-tut=kZ] #kZ,#hud[data-tut=kB] #kB{outline:4px solid #fff;outline-offset:6px;animation:montre 1s infinite}#hud[data-tut=kA]:has(#tut.eclair) #kA em,#hud[data-tut=kZ]:has(#tut.eclair) #kZ em{opacity:1}
 #hud #tut.eclair p{max-width:min(296px,72vw)}#hud.retro #tut.eclair{top:calc(216px + var(--st))}#hud.retro #tut.eclair img{display:none}#hud.retro #tut.on.eclair~#msgs,#hud.retro:has(#tut.on.eclair) #msgs{top:54%}
+
+.aide{margin-top:12px;padding-top:10px;border-top:2px solid rgba(255,255,255,.16)}.aide .sub{margin:0 0 8px}

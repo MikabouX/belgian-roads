@@ -47,6 +47,14 @@ export async function radio(lang, id){
     const s = moi.s = ctx.createBufferSource(); s.buffer = b; s.connect(voc); s.start(ctx.currentTime + .55); s.onended = () => { if(voix === moi){ voix = null; noise(.16, { f:2600, v:.05, q:.6 }); baisse(1); } };
   }catch(e){ if(voix === moi) voix = null; }                            // hors ligne : le texte suffit
 }
+// Consignes du didacticiel et des mini-leçons : la même voix, sans les notes de la radio. Rend la durée, en secondes (0 : pas de voix).
+export async function consigne(lang, id){
+  if(!ctx || ctx.state !== 'running' || vols.f <= 0 || !VOIX.includes(lang)) return 0; radioStop(); const moi = voix = { id, consigne:true };
+  try{ const r = await fetch(`audio/radio/${lang}-${id}.mp3`); if(!r.ok) throw 0; const b = await ctx.decodeAudioData(await r.arrayBuffer()); if(voix !== moi) return 0;
+    baisse(.35); const s = moi.s = ctx.createBufferSource(); s.buffer = b; s.connect(voc); s.start(ctx.currentTime + .1); moi.fin = performance.now() + b.duration*1000 + 100; s.onended = () => { if(voix === moi){ voix = null; baisse(1); } }; return b.duration;
+  }catch(e){ if(voix === moi) voix = null; return 0; }
+}
+export const parle = () => voix && voix.consigne && voix.fin ? Math.max(0, voix.fin - performance.now()) : 0;          // encore combien de temps, en millisecondes
 export function radioStop(){ const o = voix; if(!o) return; voix = null; if(o.s) try{ o.s.stop(); }catch(e){} baisse(1); }
 
 // ---------- briques de bruitage ----------

@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 25/12/2026 (v2.9.0). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 26/12/2026 (v2.9.0). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -59,6 +59,10 @@ Détours (v2.5) : décrits dans `BONUS` avec `detour:1` (véhicule `car`, objet 
 Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend la bretelle, puis mode `station` (`updateStation`, dessin `RD.station`).
 
 Didacticiel (v2.9) : `src/js/didacticiel.js` (ordre dans `ETAPES`, décor dans `DECOR`, reprise après un raté dans `RETOUR`), textes `L.tut`, contrôle par `node tools/didacticiel.mjs`. Frein devant un radar : `radarDevant()` et `RADAR`.
+
+Basculement de circulation (v2.9) : `src/js/bascule.js` (`BASC`, `prevoitBascule`, `poseBascule`, `ecart(s)`). Le jeu garde ses bandes ; c'est le décor qui se décale (`dec()` dans les shaders de `render.js`, `drawBascule`). La bande d'arrêt y est fermée par l'objet `separ`. Contrôle : `node tools/bascule.mjs`.
+
+Consignes parlées (v2.9) : `audio.consigne()`, fichiers `www/audio/radio/fr-t-*`, `fr-tb-*`, `fr-tr-*`, `fr-l-*` ; textes tirés de `L.tut` et `L.lecons` par `tools/radio/consignes.mjs`, puis `coupe.py` et `sortie.py`. Toute consigne modifiée doit être réenregistrée.
 
 Mini-leçons (v2.9) : `src/js/lecons.js` (`LECONS_ECLAIR` : quand, bouton, geste, ralenti ; `NEUF` : nouveautés placées d'office dans chaque étape), textes `L.lecons`, déjà vues dans `D.vus`. Toute nouvelle fonction du jeu y prend sa ligne. Contrôle : `node tools/lecons.mjs`.
 
