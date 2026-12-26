@@ -8,7 +8,8 @@ import { BASC, bascule, ecart } from './bascule.js';
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { figure, nomFigure } from './figures.js';
 const model = n => n.includes('+') ? figure(n) : simple(n);
-import './modeles-detours.js';
+import './modeles-detours.js'; import './modeles-balade.js';
+import * as RB from './rendu-balade.js';
 import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js';
 import { paintSky, paintSkyline, drawSign, SKY_W, SKY_H, HZ, SIL_W, SIL_H } from './scenery.js';
 
@@ -120,7 +121,7 @@ class Pool {
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; } this.n = 0; }
 }
 const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
-Object.assign(CAP, { foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
+Object.assign(CAP, { facadeV:80, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
 export function put(objet, ...a){ const name = nomFigure(objet, a[2]), loin = a[2] < OMBRE, k = loin ? name + '~' : name; let p = pools[k]; if(!p) p = pools[k] = new Pool(model(name), CAP[name.replace(/\+\d?$/, '')] || 14, matFx, { cast:!loin && !NOCAST[name], receive:true }); p.put(...a); }
@@ -179,7 +180,7 @@ function makeGround(){
       float fus = step( 0., eu )*step( ex - ENT_D, 7.05 )*step( eu, ENT_LEN );                                     // là où les deux chaussées se touchent
       road01 = max( road01, max( ramp, nez ) );
       float fx = fou( d0 - ${ZP}. ), ilot = step( .02, fx )*step( 0., xf )*step( xf, .1 ); vec3 c; float eau = 0.;       // îlot : la fine bande 0..0,1 étirée par la séparation
- bool chemin = uSol > 3.5; bool fin = uBord < 6.; float bc = uBord + .1 + ( n1.r - .5 )*( fin ? .5 : 1.4 ) + uOrn*( fin ? .15 : .5 )*sin( s*.31 );
+ bool ville = uSol > 4.5; bool chemin = uSol > 3.5 && !ville; bool fin = uBord < 6.; float bc = uBord + .1 + ( n1.r - .5 )*( fin ? .5 : 1.4 ) + uOrn*( fin ? .15 : .5 )*sin( s*.31 );
       if( ilot > .5 ){
         float t = xf*10.*fx, bord = min( t, fx - t ); vec4 q = texture2D( uNoise, vec2( t, s )/7.5 ); road01 = 0.;
         if( fx < 2.2 ){ c = mix( vec3( .1 ), vec3( .8, .8, .76 ), step( .5, fract( ( s - abs( t - fx*.5 )*1.6 )/2.6 ) )*.9 ); road01 = 1.; }      // zébras dans la pointe
@@ -202,6 +203,10 @@ function makeGround(){
         road01 = 0.; float a = texture2D( uNoise, vec2( x*.045 + uTime*.1, s*.03 ) ).r, b = texture2D( uNoise, vec2( x*.11 - uTime*.1, s*.075 + uTime*.1 ) ).r; c = mix( vec3( .02, .13, .14 ), vec3( .05, .27, .25 ), a ) + vec3( .22, .30, .30 )*smoothstep( .62, .8, a*.5 + b*.62 )*smoothstep( 170., 30., d0 ); eau = .5;
         float fl = ( ln( x, -3.5, .3 ) + ln( x, 0., .3 ) + ln( x, 3.48, .3 ) )*step( .3, fract( s/1.5 ) ); c = mix( c, fract( s/3. ) < .5 ? vec3( .8, .05, .04 ) : vec3( .85 ), clamp( fl, 0., 1. )*.9 );
         float r = x < 0. ? -x - 11. - 1.2*sin( s*.11 ) - .6*sin( s*.37 ) : x - 11.2; if( r > 0. ){ c = x < 0. ? mix( vec3( .22, .2, .15 ), uGrass, smoothstep( 1., 4., r + n1.r*2. ) ) : vec3( .4, .38, .33 ); eau = 0.; } else c += .35*exp( -r*r*5. );
+      } else if( ville ){                                             // la rue : asphalte, bordures, dalles du trottoir
+        road01 = 0.; float ax = abs( x ); if( ax < 3.62 ){ float b3 = .15 + .035*n2.r + .035*( n1.r - .5 ); c = vec3( b3*.98, b3, b3*1.05 ); c *= 1. - .1*smoothstep( .12, .0, abs( abs( ax - 1.75 ) - .75 ) ); c *= 1. - .25*smoothstep( 3.2, 3.6, ax ); c = mix( c, vec3( .82, .82, .78 ), clamp( ln( x, 0., .13 )*step( .45, fract( s/4.4 ) ), 0., 1. )*.85 ); }
+        else if( ax < 3.9 ) c = vec3( .56, .55, .52 )*( .85 + .3*n1.r )*( 1. - .35*( 1. - smoothstep( .02, .06, abs( fract( s/1.1 ) - .5 ) ) ) )*( ax < 3.7 ? .55 : 1.1 );
+        else { float h; vec3 j = joints( vec2( x, s )/.92, .5, h ); c = mix( vec3( .38, .355, .33 ), vec3( .52, .49, .455 ), h*.6*j.y + .4*n2.r )*( .9 + .2*n1.r ); c *= 1. - .32*j.x; }
       } else if( chemin && abs( x ) < bc ){                           // RAVeL, terril, dunes
         road01 = 0.; c = uPiste*( .74 + .46*n1.r + .2*( n2.r - .5 ) ); float lx = fin ? abs( abs( abs( x ) - 1.25 ) - .3 ) : abs( abs( mod( x + 7., 3.5 ) - 1.75 ) - .5 ); c *= 1. - uOrn*.3*smoothstep( .42, .08, lx )*( .65 + .35*sin( s*6.2832*1.5 )*smoothstep( 45., 8., d0 ) );
         float L = ( 1. - uOrn )*( ln( x, 0., .14 )*step( .5, fract( s/5. ) ) + ( fin ? 0. : ( ln( x, -3.5, .08 ) + ln( x, 3.48, .08 ) )*.4 ) + ln( x, .4 - uBord, .11 ) + ln( x, uBord - .4, .11 ) ); c = mix( c, vec3( .84 ), clamp( L, 0., 1. )*.85 );
@@ -430,7 +435,7 @@ export function draw(dt){
   const f2 = Math.floor((pos - 60)/48); for(let i = 0; i < 8; i++){ const s = (f2 + i)*48 + 24, z = Z(s); if(z > 14) continue; if(inTun(s) || (halte && z > -20)) continue; const lx = -8.8 + D(s); if(D(s) > .05 && lx > -9.5 && lx < 5) continue; put('lamp', lx, 0, z); if(L > .3){ const k = L*1.1; for(const q of [-1, 1]) glow.put(lx + q*2.6, 9.9, z + .3, 3.2, 0, _c.setRGB(1*k, .7*k, .38*k)); } }
   const f3 = Math.floor((pos - 14)/100); for(let i = 0; i < 4; i++) if(!ent || Math.abs((f3 + i)*100 - ent.s - 60) > 75) put('km', 8.9 + D((f3 + i)*100), 0, Z((f3 + i)*100));
   }
-  drawDeco(); if(view.mode === 'aire') drawAire(dt); else if(view.mode === 'station') RD.station(dt); else if(view.mode === 'quai') RD.quai(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.doudou) RD.doudou(dt); if(S.vols && S.vols.length) RD.vols(dt); RD.mouette(dt); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
+  drawDeco(); if(view.mode === 'aire') drawAire(dt); else if(view.mode === 'station') RD.station(dt); else if(view.mode === 'quai') RD.quai(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.doudou) RD.doudou(dt); if(S.vols && S.vols.length) RD.vols(dt); RD.mouette(dt); if(S.scene) RB.scene(); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
   for(let i = hen.length - 1; i >= 0; i--){ const h = hen[i]; h.t += dt; const u = h.t/1.15; if(u > 1.5){ hen.splice(i, 1); continue; } const e = Math.min(1, u); put('hen', h.x + (cam.position.x*.9 + .2 - h.x)*e, .8 + Math.sin(e*1.9)*4.9 - (u > 1 ? (u - 1)*9 : 0), h.z + (cam.position.z - 2.6 - h.z)*e*e, .9 + .1*e, Math.sin(h.t*9)*.5, null, -.25 + Math.sin(h.t*13)*.3, Math.sin(h.t*11)*.35 + h.t*(u > 1 ? 4 : 0)); if(Math.random() < dt*26) burst(h.x + (cam.position.x - h.x)*e, 2 + e*2.5, -(h.z + (cam.position.z - 3 - h.z)*e*e), 'feather', 1); }
 
   // particules continues
@@ -460,7 +465,7 @@ function camera(dt, garage, v){
   const boost = S.mode === 'play' ? [0, 2.5, 9, 14][S.gear] + (S.fly > 0 ? 9 : 0) - 6*Math.min(1, S.drag || 0) : 2.5; camS.fov += (boost - camS.fov)*Math.min(1, dt*3);
   const hf = (port ? 58 : 0) + (port ? camS.fov : 0); let vf = port ? THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(hf/2))/(W/H))) : 52 + camS.fov*.8; vf = Math.min(vf, 104); if(!S.fin) panneau = 0;
   cam.fov = vf; cam.position.set(camS.x + (sh ? rand(-1, 1)*sh*.45 : 0), camS.y + (sh ? rand(-1, 1)*sh*.4 : 0) + (v > 30 ? Math.sin(time*31)*.012 : 0), camS.z);
-  _q.setFromEuler(_e.set((port ? -.262 - fl*.05 : -.17 - fl*.06) - penteIci*.8, 0, camS.roll)); cam.quaternion.copy(_q); if(fin > 0){ finCam(fin, port, dt, sh); return; } cam.setViewOffset(W, H, (title || view.banner) && !port ? -W*(view.banner ? .19 : -.17) : 0, port ? -H*.04 : 0, W, H); cam.updateProjectionMatrix();
+  _q.setFromEuler(_e.set((port ? -.262 - fl*.05 : -.17 - fl*.06) - penteIci*.8, 0, camS.roll)); cam.quaternion.copy(_q); if(fin > 0){ finCam(fin, port, dt, sh); return; } if(S.scene){ RB.cameraBalade(cam, port, W, H); return; } cam.setViewOffset(W, H, (title || view.banner) && !port ? -W*(view.banner ? .19 : -.17) : 0, port ? -H*.04 : 0, W, H); cam.updateProjectionMatrix();
 }
 let panneau = 0; const _t = new THREE.Vector3(), _c2 = new THREE.PerspectiveCamera(), _q2 = new THREE.Quaternion();
 function finCam(k, port, dt, sh){                                       // la caméra descend et tourne autour de la voiture ; le bonhomme reste visible au-dessus du résultat
@@ -684,7 +689,7 @@ function drawPlayer(dt, garage){
   if(!inv && !RD.SANS_FEUX[view.vehicle]){ lights(p.x, -ZP + .1, view.vehicle === 'titine' ? .6 : .7, .74 + lift + hop, false, S.drag > .2 || (S.brakeT || 0) > 0); if(p.lift > .1) for(const s of [-1, 1]){ glow.put(p.x + s*.42, .5 + lift, -ZP + .5, 2.4 + Math.random()*.9, 0, _c.setRGB(1.3, .6, .2)); glow.put(p.x + s*.42, .3 + lift, -ZP + 1.3, 1.6 + Math.random(), 0, _c.setRGB(.9, .3, .1)); if(Math.random() < dt*30) burst(p.x + s*.42, .3 + lift, ZP - 1, 'spark', 1); } }
   const bs = S.boss; if(bs && !inv){ const A = AP[view.vehicle].c, u = clamp((bs.t - .35)/.45, 0, 1), k = u < 1 ? u*(1 + .5*Math.sin(u*Math.PI)) : 1; if(k > 0) put('canon', p.x, lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06 + S.recul*.24, k, yaw, null, pitch + S.recul*.07, roll); if(S.recul > .45){ const q = S.recul; glow.put(p.x, lift + A[0]*1.06 + .8, -ZP + A[1]*1.06 - 1.5, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); } }
   if(S.feu > 0 && !inv) grandsPhares(p.x, lift);
-  drawOdin(dt, p.x, lift); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
+  if(view.vehicle === 'bebe' && !inv) RB.passager(p.x, lift + hop + vib, yaw, roll); drawOdin(dt, p.x, lift); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
   if(sol && S.mode === 'play' && !S.haut && !S.fly && Math.random() < dt*(sol === 3 ? 26 : view.vehicle === 'moto' ? 22 : 5)) burst(p.x + rand(-.6, .6), .15, ZP - .4, sol === 3 ? 'ecume' : S.theme === 'terril' ? 'suie' : sol === 1 || S.theme === 'dunes' ? 'sable' : 'dust', 1);
   if(S.gear >= 2 && !sol && S.mode === 'play' && !S.fly && Math.random() < dt*8) burst(p.x + rand(-.6, .6), .15, ZP - .5, T.wet ? 'spray' : 'dust', 1);
 }

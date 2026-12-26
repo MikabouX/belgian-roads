@@ -4,6 +4,7 @@ import { VOIE, regleVoies, LIMITE, SERIE, ROUES, ZP, ZFAR, ZBACK, ARR, LANE_X, G
 import { projette, murs, quand, moment, gene, PAS } from './issue.js';
 import { trajet, DUR } from './ambulance.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startDoudou, startSortie, updateStation, passeStation } from './detours.js';
+import { debutBalade, sceneBalade, passeBalade } from './balade.js';
 export { lacheMouette } from './detours.js';
 import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
 import { BEBE, rangeeBebe, objetBebe, secousseBebe } from './bebe.js';
@@ -48,7 +49,7 @@ export function initState(){
     nextSpawn:0, objs:[], deco:[], bridges:[], opp:[], amb:null, bau:0, shake:0, flash:0, stop:0, drag:0,
     t:0, sirenT:0, gear:1, cornets:0, roadstars:0, fly:0, decoNext:0, oppNext:0, bridgeNext:200, vibT:2, camBeep:0,
     mult:1, multP:0, laneEnd:[0,0,0,0], smoothFrom:1e9, bonus:null, star:0, slow:0, slowOn:false, slowT:0, ts:1, mayo:0, chouT:0, feu:0, conts:0, frites:0, grease:0, lock:0, fog:0, fogT:0, fogNext:0,
-    radioNext:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, entreeNext:0, ravito:null, shots:[], tir:0, recul:0, fin:null, cans:0, canT:0, jets:[], actT:0, actT2:0, saut:null, haut:0, figure:null, vols:[], mouette:null, doudou:null, george:null, station:null, auto:false, murNext:0, murs:0,
+    radioNext:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, entreeNext:0, ravito:null, shots:[], tir:0, recul:0, fin:null, cans:0, canT:0, jets:[], actT:0, actT2:0, saut:null, haut:0, figure:null, vols:[], mouette:null, doudou:null, george:null, station:null, scene:null, auto:false, murNext:0, murs:0,
     theme:'bxl', sky:'aube', tunnel:0, legN:0, perk:null });
   S.player = { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 };
 }
@@ -62,7 +63,7 @@ function fillWorld(){
 }
 function resetRun(){
   S.bebe = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
-  S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
+  S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
   S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
@@ -128,8 +129,8 @@ export function startBonus(kind, o = {}){
   resetRun(); if(bo.detour) coffre(o); setTheme(bo.theme); S.smoothFrom = -1e9;   // les routes sont lisses à l'étranger
   fillWorld();
   if(bo.detour){
-    S.marks = kind === 'doudou' ? [] : [...(kind === 'digue' ? [{ at:bo.len*.46, kind:'horloge' }] : []), ...(kind === 'dinant' ? [{ at:bo.len*.5, kind:'pontsax' }] : []), { at:bo.len, kind:'arche', final:true, bonusEnd:true }];
-    if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); return;
+    S.marks = kind === 'doudou' || kind === 'balade' ? [] : [...(kind === 'digue' ? [{ at:bo.len*.46, kind:'horloge' }] : []), ...(kind === 'dinant' ? [{ at:bo.len*.5, kind:'pontsax' }] : []), { at:bo.len, kind:'arche', final:true, bonusEnd:true }];
+    if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); if(kind === 'balade' && o.scene) debutBalade(); return;
   }
   S.marks = [{ at:90, kind:'vms', bonus:kind }]; if(bo.scene) S.marks.push({ at:bo.len - 4, kind:'sortie', len:ENTREE.len });
   const plan = planBonus(kind); S.marks.push(...plan.marks); Object.assign(S.bonus, { mult:bo.chrono ? 7 : 1, verts:0, bande:2, fourches:plan.fourches, peages:plan.marks.filter(m => m.kind === 'toll').map(m => m.at) }); if(fige()) S.gear = 2;
@@ -144,7 +145,7 @@ export function setMode(m){ S.mode = m; emit('mode', m); }
 
 // ---------- décor ----------
 function addDeco(){
-  const T = THEMES[S.theme], s = S.decoNext; if(T.sol && T.sol < 4) return decoDetour();
+  const T = THEMES[S.theme], s = S.decoNext; if(T.sol && T.sol !== 4) return decoDetour();
   S.decoNext += rand(3.4, 7.4);
   if(inTunnel(s, 6)) return;
   const left = Math.random() < (T.sol ? .5 : .4);
@@ -620,7 +621,7 @@ export function stepWorld(dt, v){
           let moved = false;
           if(o.type === 'car' && !amb && o.s - S.pos > 70){
             for(const nl of shuffle([o.lane - 1, o.lane + 1])){
-              if(nl < 0 || nl > 2 || (S.bonus && nl + o.lane === 3) || (A && nl === A.lane && o.s > A.s - 9 && o.s - A.s < SIRENE)) continue;
+              if(nl < (S.theme === 'ville' ? 1 : 0) || nl > 2 || (S.bonus && nl + o.lane === 3) || (A && nl === A.lane && o.s > A.s - 9 && o.s - A.s < SIRENE)) continue;
               if(solids.some(q => q !== o && q.lane === nl && q.s < o.s + o.l + 15 && q.s + q.l > o.s - 11)) continue;
               const de = o.lane, avant = S.bonus || S.mode !== 'play' ? 99 : bouche(); o.lane = nl;
               if(avant < 99 && bouche() > avant){ o.lane = de; continue; }          // il ne se rabat pas si ça ferme la route
@@ -725,7 +726,7 @@ function updateFinale(dt){
   if(f.v > 4 && u > .15 && Math.random() < dt*50) emit('burst', p.x + rand(-1.4, 1.4), .3, ZP + rand(-1, 3), 'dust', 2);
   while(f.ev < SCENE.length && t >= SCENE[f.ev][0]) SCENE[f.ev++][1]();
 }
-export function skipFinale(){ passeStation(); const f = S.fin; if(S.mode === 'finale' && f.t > 3.6 && f.ev < SCENE.length){ f.ev = SCENE.length - 1; f.t = FINAL.fin; } }
+export function skipFinale(){ passeStation(); passeBalade(); const f = S.fin; if(S.mode === 'finale' && f.t > 3.6 && f.ev < SCENE.length){ f.ev = SCENE.length - 1; f.t = FINAL.fin; } }
 
 function checkpoint(br){
   const ok = S.st.cpCrash === 0; S.st.cpCrash = 0;
@@ -976,7 +977,7 @@ export function frame(dt){
     if(star && S.star <= 0) S.player.inv = Math.max(S.player.inv, .8);
     leconTick(dt); if(S.mode !== 'play') return; S.ts += ((S.slow > 0 ? SLOW.fort : S.slowOn ? SLOW.doux : 1)*leconRalenti() - S.ts)*Math.min(1, dt*7);
     update(dt*S.ts);
-  } else if(S.mode === 'finale') updateFinale(dt); else if(S.mode === 'station') updateStation(dt);
+  } else if(S.mode === 'finale') updateFinale(dt); else if(S.mode === 'station') updateStation(dt); else if(S.mode === 'balade') sceneBalade(dt);
   else if(S.mode === 'dying'){
     S.t += dt; S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt);
     S.drag = 1; const v = vel()*Math.max(0, S.dieV = (S.dieV === undefined ? 1 : S.dieV) - dt*1.1); S.pos += v*dt;

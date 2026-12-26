@@ -20,6 +20,7 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `scenery.js` | Ciels et silhouettes de villes (canvas), panneaux, ponts, tunnel, péage |
 | `render.js` | three.js : route courbée dans le shader (`bendW`), sol, lumières, particules, caméra, qualité automatique, vues `game`, `garage`, `aire`, `station` ; `thumb()` pour les vignettes. `put()` range les objets lointains (`OMBRE`) dans un lot sans ombre |
 | `detours.js` | Règles des six détours et de la station-service : rangées, objets, boutons d'action, saut, figures, mouette, dragon |
+| `balade.js`, `modeles-balade.js`, `rendu-balade.js` | « Baby on board » (détour `balade`, branche `v2.10`, pas sur `main` sans le GO) : règles et déroulé des deux scènes (`S.scene`, mode `balade`, temps dans `T`), modèles, dessin et caméra |
 | `modeles-detours.js`, `rendu-detours.js` | Modèles 3D et dessin des détours et de la station |
 | `ambulance.js` | Chemin de l'ambulance (module pur) : 5,5 s devant elle, sur quatre bandes |
 | `issue.js` | « Toujours une issue » : calcule si la route reste jouable |

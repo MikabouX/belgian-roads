@@ -34,13 +34,14 @@ export const THEMES = {
   bfr:  { sky:'jour',  sk:'val',  hill:.8, grass:'#9ac658', fields:['#ecc956','#9ac658','#ddb547','#b9ca59'], deco:{poplar:4,hay:5,tree:3,house:1,bush:2} },
   bde:  { sky:'jour',  sk:'mons', hill:1,  grass:'#68b04e', fields:['#68b04e','#86c658','#589c45'], deco:{fir:5,tree:4,turbine:2,bush:2,house:.6} },
   blux: { sky:'dore',  sk:'liege',hill:1.3,grass:'#84aa53', fields:['#84aa53','#abb855','#6c9c55'], deco:{fir:6,tree:4,house:1,bush:2} },
-  // « sol » : 1 digue, 2 pavés de la Grand-Place, 3 eau, 4 chemin (« piste » = sa couleur, « ornieres » = traces de roues) ; sinon : l'autoroute
+  // « sol » : 1 digue, 2 pavés de la Grand-Place, 3 eau, 4 chemin (« piste » = sa couleur, « ornieres » = traces de roues) ; 5 la rue en ville ; sinon : l'autoroute
   digue:  { sky:'jour',  sk:'digue',  sol:1, hill:0,   grass:'#dcc896', fields:['#dcc896'], deco:{} },
   gplace: { sky:'dore',  sk:'mons',   sol:2, hill:0,   grass:'#97918a', fields:['#97918a'], deco:{} },
   dinant: { sky:'jour',  sk:'dinant', sol:3, hill:0,   grass:'#6f9a5a', fields:['#6f9a5a'], deco:{} },
   terril: { sky:'dore',  sk:'val',    sol:4, hill:1.7, piste:'#4b4640', ornieres:1, bord:2.6, grass:'#55564c', fields:['#4f5046','#5d6150','#47453f','#66704f'], deco:{bouleau:9,bush:4,coron:2.4,tas:4,chevalement:.5} },
   ravel:  { sky:'jour',  sk:'liege',  sol:4, hill:.6,  piste:'#a39c8f', ornieres:0, bord:2.3, grass:'#7cb654', fields:['#7cb654','#92c45f','#d9cd5a','#6aa84c'], deco:{tree:9,poplar:5,bush:5,cow:3,banc:2,house:1.2,gare:.5} },
   dunes:  { sky:'lever', sk:'digue',  sol:4, hill:1.5, piste:'#dcc48e', ornieres:1, grass:'#cdbb84', fields:['#d8c48f','#c9b67c','#dccb99'], deco:{oyat:15,bush:1.5,ganivelle:2.5,blockhaus:.5} },
+  ville:  { sky:'jour',  sk:'bxl',    sol:5, hill:0,   grass:'#96908a', fields:['#96908a'], deco:{} },      // sol 5 : une rue, deux bandes et deux trottoirs
   bnl:  { sky:'jour',  sk:'anv',  hill:.05,grass:'#8cc165', fields:['#ea4b46','#f6da46','#8cc165','#f488b4','#a5d06c'], deco:{windmill:2,poplar:4,cow:4,turbine:1,bush:2,house:1}, red:1 },
 };
 // Étapes. len en mètres. obj = les étoiles 2 et 3 (la 1re : arriver au bout).
@@ -72,9 +73,10 @@ export const BONUS = {
   ravel:  { detour:1, etroit:1.15,  item:'gosette',    theme:'ravel',  len:1400, speed:18,   kmh:[16, 24, 33], car:'velo',      act:'saut',     recharge:5, act2:'sonnette', recharge2:2.5, apres:3, obj:[{k:'item',n:32},{k:'crash',n:1}] },
   dinant: { detour:1, item:'savon',      theme:'dinant', len:1300, speed:16.5, kmh:[7, 11, 16],  car:'baignoire', act:'seau',     recharge:2.4, apres:4, obj:[{k:'item',n:35},{k:'crash',n:1}] },
   dunes:  { detour:1, item:'coquillage', theme:'dunes',  len:1950, speed:26,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:5, obj:[{k:'figures',n:8},{k:'crash',n:1}] },
+  balade: { detour:1, item:'hochet', items:['hochet', 'sucette'], theme:'ville', len:1250, speed:15.5, kmh:[20, 30, 40], car:'bebe', act:'sonnette', recharge:2.5, apres:0, obj:[{k:'item',n:32},{k:'crash',n:1}] },   // « Baby on board » : une scène au départ, une panne à la fin
 };
 // Routes bonus : « fige » = toujours à 150 km/h ; « peages » = [premier, écart] en mètres, une flèche verte = 1 au multiplicateur (7 vertes = ×7) ; « chrono » (Allemagne) = pas de péage, c'est le temps qui multiplie ; « fourche » = [distance après le péage, longueur de l'écartement, partie droite].
-export const DETOURS = ['digue', 'doudou', 'terril', 'ravel', 'dinant', 'dunes'], ARR_DETOUR = 300;
+export const DETOURS = ['digue', 'doudou', 'terril', 'ravel', 'dinant', 'dunes', 'balade'], ARR_DETOUR = 300;
 // Sauts : durée (s) et hauteur (m) au bouton et au tremplin ; au-dessus de « passe » mètres, plus rien ne touche. « figure » : durée d'une figure.
 export const SAUT = { bouton:[1.05, 2.7], tremplin:[1.35, 3.8], passe:.9, figure:.62 };
 // à partir de quelle étape (0 = Bruxelles) chaque nouveauté apparaît ; tout est débloqué au tour 2 et sur le Ring sans fin
@@ -117,4 +119,4 @@ export const VEHICLES = [
 // « vite » : vitesse par rapport à la voiture (m/s), « pause » entre deux lancers, « lourd » : canettes pour un poids lourd ou une touche de boss, « pv » : l'amende devant la police.
 export const CANETTE = { avec:'cuistax', prix:13, bac:24, max:99, cadeau:6, vite:46, pause:.28, lourd:3, pv:300 };
 export const FOLK_IDS = ['manneken','gilles','giants','dragon','tchantches','moussis','stilts','brabo'];
-export const WORDS = 33;             // mots du petit lexique belge (textes dans src/js/lang/)
+export const WORDS = 34;             // mots du petit lexique belge (textes dans src/js/lang/)

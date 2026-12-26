@@ -4,13 +4,15 @@ import { S, PPOS, clamp, rand } from './game.js';
 import { VOIE, ZP, LANE_X, OPP_X, SAUT } from './data.js';
 import { view, put, burst, shadowBlob, putSign, signe, Z, time, glow, blob, beam, streaksOnRoad, limb, lisse, terrain, lights } from './render.js';
 
+import { decorVille, objetVille } from './rendu-balade.js';
+
 const _c = new THREE.Color(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), PI = Math.PI;
 const VIF = ['#d9423f', '#2f74c4', '#ffd02e', '#3f9a5d', '#f07ab2', '#8d5bd6'], IMMEUBLE = ['#f4f1e8', '#e9d9b8', '#f0e2c8', '#dfe6ec', '#e8cdb0'], FACADE = ['#b8583f', '#e9ddc6', '#c9795a', '#f0e6d2', '#a5523c', '#d8b98a'], QUAI = ['#e9a24a', '#d9604a', '#7fb0d0', '#f0d27a', '#9cc48a', '#e7b9a0', '#c9795a'];
 
 // ---------- décor ----------
 const POSE = { terrasse:1, kiosque:1, bancmer:1, brise:1, quai:1, guirlande:1 };     // posés tels quels
 export function decor(o, z, y){
-  const c = o.c || 0, a = o.seed || 0;
+  const c = o.c || 0, a = o.seed || 0; if(S.theme === 'ville' && decorVille(o, z)) return true;
   switch(o.kind){
     case 'appart': put('appart', o.x, 0, z, 1, 0, IMMEUBLE[c % 5], 0, 0, o.h/24, 1); return true;
     case 'facade': put('facade', o.x, 0, z, 1, o.cote > 0 ? 0 : PI, FACADE[c % 6], 0, 0, o.h, 1); return true;
@@ -63,10 +65,12 @@ export function objet(o, z){
     shadowBlob(o.x, z, .9, .9); return true;
   }
   if(o.coule){ const t = o.coule.t; if(t < 2.2){ put(o.type === 'kayak' ? 'kayak' : o.type === 'canard' ? 'canard' : 'p_baignoire', o.x, -t*t*.7, z, 1, t*1.6, o.color, .55*Math.min(1, t), .3*Math.min(1, t)); if(Math.random() < .5) burst(o.x + rand(-.8, .8), .2, -z + rand(0, 2), 'ecume', 1); } return true; }
+  if(S.theme === 'ville' && objetVille(o, z)) return true;
   switch(o.type){
     case 'pieton': {
       const ry = o.depart !== undefined ? cap(o) : o.spd < 0 ? PI : 0, w = o.depart !== undefined && !o.marche ? 0 : 1, b = Math.abs(Math.sin(time*6.4 + a))*.07*w, r = Math.sin(time*6.4 + a)*.05*w;
       if(o.duo) for(const i of [0, 1]) gens('pieton' + (o.qui + i) % 4, o.x + (i - .5)*(o.mur ? 1.5 : 1.05), i ? b : .07*w - b, z + (i ? .15 : 0), ry, o.casque, i ? COUL['pieton' + (o.qui + 1) % 4] : o.color, 0, i ? r : -r); else gens('pieton' + o.qui, o.x, b, z, ry, false, o.color, 0, r);
+      if(o.landau) put('landau', o.x - Math.sin(ry)*.5, 0, z - Math.cos(ry)*.5, 1.1, ry, '#2f4f86');
       shadowBlob(o.x, z, o.duo ? 2 : .9, .9); return true; }
     case 'chien': { const g = Math.sin(time*13 + a); put('chien', o.x - Math.sign(o.vx || 1)*.6, Math.abs(g)*.2*(o.marche ? 1 : 0), z, 1.1, cap(o), POIL[(o.qui || 0) % 4], g*.12*(o.marche ? 1 : 0)); shadowBlob(o.x, z, 1.3, .8); return true; }
     case 'lapin': { const g = (time*2.6 + a) % 1; put('lapin', o.x, o.marche ? Math.sin(g*PI)*.7 : 0, z, 1.35, cap(o), null, o.marche ? (.5 - g)*.7 : 0); shadowBlob(o.x, z, .8, .7); return true; }
@@ -90,7 +94,7 @@ export function objet(o, z){
   }
   return false;
 }
-export const KO = { ballon:'ballon', canard:'canard', wagonnet:'wagonnet' }, SKID = { cuistax:'p_cuistax', baignoire:'p_baignoire', kayak:'kayak' };
+export const KO = { poubelle:'poubelle', ballon:'ballon', canard:'canard', wagonnet:'wagonnet' }, SKID = { cuistax:'p_cuistax', baignoire:'p_baignoire', kayak:'kayak' };
 
 // une bande dangereuse s'allume en orange
 export function alerte(l, long = 34, k = 1){

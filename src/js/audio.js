@@ -76,6 +76,10 @@ function corne(t0, pts, d, v, o = {}){
 let tourKlaxon = 0;
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const FX = {
+  hochet(){ for(let i = 0; i < 5; i++) noise(.05, { f:6200 + (i % 2)*1400, v:.3, t:i*.075, q:1.4 }); },
+  areu(){ tone(560, .16, { type:'triangle', to:760, v:.2 }); tone(760, .3, { type:'triangle', to:480, v:.2, t:.17 }); },                 // « areu »
+  hoquet(){ noise(.16, { f:240, to:90, v:.7, q:.7 }); tone(96, .17, { type:'square', to:48, v:.16, lp:420 }); noise(.12, { f:900, to:300, v:.25, t:.12 }); },
+  soupir(){ noise(1.1, { f:2600, to:500, v:.22, q:.5 }); tone(190, .9, { type:'triangle', to:62, v:.2 }); },
   coin(k){ const n = performance.now(); combo = k !== undefined ? k : n - comboT < 520 ? Math.min(combo + 1, 10) : 0; comboT = n; const f = 587*Math.pow(2, PENTA[combo]/12); tone(f*.5, .07, { type:'triangle', v:.2, to:f }); tone(f, .16, { v:.22, t:.03 }); tone(f*2, .1, { v:.07, t:.035 }); },
   vie(){ [[0, 7], [.09, 12], [.18, 16], [.27, 19], [.42, 16], [.51, 19], [.62, 24]].forEach(([t, n], i) => { const f = 392*Math.pow(2, n/12), d = i === 6 ? .75 : .15; tone(f, d, { type:'square', v:.085, t, lp:3400 }); tone(f, d*1.3, { type:'triangle', v:.2, t }); tone(f*2, d, { v:.05, t:t + .01 }); }); [0, 4, 7].forEach(n => tone(392*Math.pow(2, n/12), .8, { type:'triangle', v:.1, t:.62 })); noise(.8, { f:6500, to:9500, v:.05, t:.62 }); },
   power(){ [0, 4, 7, 12, 16].forEach((n, i) => tone(523*Math.pow(2, n/12), .22, { type:'triangle', v:.2, t:i*.055 })); noise(.35, { f:5000, to:9000, v:.05 }); },
@@ -146,7 +150,7 @@ function engine(){
   E.road = nz(500, .5, 'lowpass'); E.rain = nz(3200, .4, 'bandpass'); E.jet = nz(700, .5, 'lowpass');
   E.sg = gain(0, eng); E.slp = bq('lowpass', 1800, .7, E.sg); E.so = osc('triangle', 440, gain(.8, E.slp)); E.so2 = osc('square', 440, gain(.14, E.slp));
 }
-const CH = { titine:[46, 1, 420], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], roadstar:[0, 0, 0] };
+const CH = { titine:[46, 1, 420], bebe:[58, .8, 460], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], roadstar:[0, 0, 0] };
 let bellT = 3, zapT = 0;
 export function tick(S, dt, car, rainy){
   if(!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, play = S.mode === 'play', v = play ? vel()/30 : 0, set = (p, x, k = .06) => p.setTargetAtTime(x, t, k); const [f0, g0, lp0] = CH[car] || CH.titine, fly = S.fly > 0;
