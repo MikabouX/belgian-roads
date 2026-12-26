@@ -8,9 +8,9 @@ xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -1; xcrun simct
 photo() { xcrun simctl io "$ID" screenshot /tmp/$1.png 2>/dev/null; sips -s format jpeg -s formatOptions 50 -Z 960 /tmp/$1.png --out /tmp/$1.jpg > /dev/null; echo "PHOTO$1 $(base64 -i /tmp/$1.jpg | tr -d "\n")"; }
 for k in $(seq 5); do                                                    # l'Apple TV virtuelle met parfois longtemps à être prête
   SIMCTL_CHILD_BR_ESSAI=1 xcrun simctl launch --terminate-running-process "$ID" $B || true
-  for i in $(seq 12); do sleep 5; grep -q "boucle lancée" "$J" 2>/dev/null && break 2; done; echo "pas encore ($k)"
+  for i in $(seq 30); do sleep 5; grep -q "BR pret" "$J" 2>/dev/null && break 2; done; echo "pas encore ($k)"
 done
 sleep 20; photo 1; sleep 45; photo 2; sleep 60; photo 3
 echo "--- journal"; cut -c1-1500 "$J" | head -60 || true
 find ~/Library/Logs/DiagnosticReports -name 'BelgianRoadsTV*' -exec head -c 7000 {} \; 2>/dev/null || true
-grep -q "boucle lancée" "$J"
+grep -q "BR pret" "$J"

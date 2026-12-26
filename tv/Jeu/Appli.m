@@ -48,7 +48,7 @@ static void nombre(JSContextRef c, const char *k, double v) { JSStringRef s = JS
     [super viewDidLoad]; JEU = self; self.controllerUserInteractionEnabled = NO; tenus = [NSMutableSet new]; touches = [NSMutableArray new]; essai = [NSProcessInfo.processInfo.environment[@"BR_ESSAI"] isEqual:@"1"];
     for (NSString *n in @[@"BR700", @"BR900"]) CTFontManagerRegisterFontsForURL((__bridge CFURLRef)[NSBundle.mainBundle URLForResource:n withExtension:@"ttf"], kCTFontManagerScopeProcess, NULL);
     CGRect e = CGRectMake(0, 0, 1920, 1080); self.view.backgroundColor = [UIColor colorWithRed:17/255. green:21/255. blue:29/255. alpha:1];
-    gl = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3]; vue = [[GLKView alloc] initWithFrame:e context:gl]; vue.delegate = self; vue.contentScaleFactor = 1; vue.enableSetNeedsDisplay = NO;
+    gl = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3]; vue = [[GLKView alloc] initWithFrame:e context:gl]; vue.delegate = self; vue.contentScaleFactor = essai ? .25 : 1; vue.enableSetNeedsDisplay = NO;
     vue.drawableColorFormat = GLKViewDrawableColorFormatRGBA8888; vue.drawableDepthFormat = GLKViewDrawableDepthFormat24; vue.drawableMultisample = essai ? GLKViewDrawableMultisampleNone : GLKViewDrawableMultisample4X; vue.opaque = YES; [self.view addSubview:vue];
     vies = [self texteTaille:54 cale:NSTextAlignmentLeft cadre:CGRectMake(90, 60, 520, 70)]; vies.textColor = [UIColor colorWithRed:1 green:.82 blue:.18 alpha:1];
     score = [self texteTaille:46 cale:NSTextAlignmentLeft cadre:CGRectMake(90, 135, 520, 130)]; vitesse = [self texteTaille:64 cale:NSTextAlignmentRight cadre:CGRectMake(1330, 60, 500, 170)];
@@ -62,10 +62,10 @@ static void nombre(JSContextRef c, const char *k, double v) { JSStringRef s = JS
 }
 - (void)demarre {
     [EAGLContext setCurrentContext:gl]; [vue bindDrawable]; [self sortie];
-    js = JSGlobalContextCreate(NULL); fonction(js, "__ms", fMs); fonction(js, "__fichier", fFichier); fonction(js, "__hud", fHud); fonction(js, "__musique", fMusique); nombre(js, "__larg", 1920); nombre(js, "__haut", 1080); pont_installe(js);
+    js = JSGlobalContextCreate(NULL); fonction(js, "__ms", fMs); fonction(js, "__fichier", fFichier); fonction(js, "__hud", fHud); fonction(js, "__musique", fMusique); nombre(js, "__larg", essai ? 480 : 1920); nombre(js, "__haut", essai ? 270 : 1080); pont_installe(js);
     NSString *code = [NSString stringWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"tv" ofType:@"js"] encoding:NSUTF8StringEncoding error:nil];
     if (!code || !pont_lance(js, code.UTF8String, "tv.js") || !pont_lance(js, essai ? "BR.demarre(true).catch(e => console.error(e))" : "BR.demarre(false).catch(e => console.error(e))", "demarre")) { attente.text = @"Le jeu n'a pas pu démarrer."; return; }
-    JSValueRef v = pont_lance(js, "BR.image", "image"); if (!v) return; image = (JSObjectRef)v; JSValueProtect(js, v); pont_journal("boucle lancée"); [attente removeFromSuperview];
+    JSValueRef v = pont_lance(js, "BR.image", "image"); if (!v) return; image = (JSObjectRef)v; JSValueProtect(js, v); pont_journal("boucle lancée");
     horloge = [CADisplayLink displayLinkWithTarget:self selector:@selector(bat:)]; [horloge addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes]; UIApplication.sharedApplication.idleTimerDisabled = YES;
 }
 - (void)sortie { GLint f = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &f); pont_ecran = (GLuint)f; }
@@ -75,7 +75,7 @@ static void nombre(JSContextRef c, const char *k, double v) { JSStringRef s = JS
     if (touches.count) { JSStringRef s = JSStringCreateWithUTF8CString([touches componentsJoinedByString:@" "].UTF8String); a[1] = JSValueMakeString(js, s); JSStringRelease(s); [touches removeAllObjects]; }
     JSObjectCallAsFunction(js, image, NULL, 2, a, &e); if (e && nImages < 100000) { char *t = pont_texte(js, e); pont_journal(t); mesure.text = @(t); free(t); }
     if (++nImages == 2) { GLenum g; while ((g = glGetError())) pont_journal([NSString stringWithFormat:@"OpenGL %x", g].UTF8String); }
-    if (essai && nImages % 60 == 0) pont_journal([NSString stringWithFormat:@"image %d : %@", nImages, mesure.text].UTF8String);
+    if (essai && nImages % 20 == 0) pont_journal([NSString stringWithFormat:@"image %d : %@", nImages, mesure.text].UTF8String);
     glBindFramebuffer(GL_FRAMEBUFFER, pont_ecran);
 }
 
@@ -93,7 +93,7 @@ static void nombre(JSContextRef c, const char *k, double v) { JSStringRef s = JS
 
 // ---- compteurs et musique ----
 - (void)compteurs:(NSDictionary *)h {
-    BOOL p = [h[@"titre"] length] > 0; voile.hidden = !p; titre.text = h[@"titre"]; texte.text = h[@"texte"]; vies.text = h[@"vies"]; score.text = [NSString stringWithFormat:@"%@  %@\n%@ cuberdons", h[@"score"], h[@"mult"], h[@"cub"]];
+    if (attente) { [attente removeFromSuperview]; attente = nil; } BOOL p = [h[@"titre"] length] > 0; voile.hidden = !p; titre.text = h[@"titre"]; texte.text = h[@"texte"]; vies.text = h[@"vies"]; score.text = [NSString stringWithFormat:@"%@  %@\n%@ cuberdons", h[@"score"], h[@"mult"], h[@"cub"]];
     vitesse.text = [NSString stringWithFormat:@"%@ km/h\n%@", h[@"vitesse"], h[@"rapport"]]; boutons.text = h[@"boutons"]; boutons.hidden = p; message.text = h[@"msg"]; mesure.text = h[@"mesure"]; trajet.frame = CGRectMake(0, 0, 600*[h[@"trajet"] doubleValue], 14);
 }
 - (void)musique:(NSString *)n {

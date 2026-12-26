@@ -53,12 +53,15 @@ function hud(){
 
 // Les modèles sont fabriqués par le code la première fois qu'on les voit : on le fait pendant le chargement, sinon l'image saute.
 const DETOUR = /^(p_(?!titine)|foule|facade|appart|quai|maisonquai|falaise|cabines|parasol|baigneur|oyat|bouleau|coron|drapeau|pieton|ecouteurs|aile|mouette|candelabre|barque|ganivelle|remous|georgelance|jalon)/;
-let reste = null; function chauffe(ms){ if(!reste) reste = Object.keys(DEFS).filter(n => !DETOUR.test(n)); const t = now(); while(reste.length && now() - t < ms){ const n = reste.pop(); for(const z of [-20, -70, -120]) try{ R.put(n, 0, -300, z); }catch(e){ console.log('modèle ' + n + ' : ' + e.message); } } return reste.length; }
+let reste = null, t9 = 0; function chauffe(ms){ if(!reste) reste = Object.keys(DEFS).filter(n => !DETOUR.test(n)); const t = now(); while(reste.length && now() - t < ms){ const n = reste.pop(); for(const z of [-20, -70, -120]) try{ R.put(n, 0, -300, z); }catch(e){ console.log('modèle ' + n + ' : ' + e.message); } } return reste.length; }
 
 G.initState(); globalThis.BR = {
-  async demarre(auto){ robot = !!auto; const t = now(); await chargeFigures(); R.init(ecran); R.setQuality('auto'); chauffe(1e9); const t9 = now(); lance(0); R.draw(1/60); console.log(`modèles prêts, première image ${Math.round(now() - t9)} ms`); if(!robot) ecr = 'depart'; R.draw(1/60); console.log(`BR pret en ${Math.round(now() - t)} ms, ${N().getParameter(0x1F01)}`); BR.pret = true; },
+  async demarre(auto){ robot = !!auto; t9 = now(); await chargeFigures(); R.init(ecran); R.setQuality('auto'); BR.charge = true; },
   image(ms, touches){                                                   // appelé à chaque image de la télé
-    if(!BR.pret) return; if(touches) for(const k of touches.split(' ')) touche(k); minuteries();
+    if(!BR.pret){                                                       // chargement par petits morceaux, pour que tvOS ne croie pas l'appli bloquée
+      if(!BR.charge || chauffe(60)) return; lance(0); R.draw(1/60); console.log(`BR pret en ${Math.round(now() - t9)} ms, ${globalThis.__gl.getParameter(0x1F01)}`); if(!robot) ecr = 'depart'; BR.pret = true; return;
+    }
+    if(touches) for(const k of touches.split(' ')) touche(k); minuteries();
     const dt = Math.min(.05, Math.max(.001, ms/1000)), t0 = now(); if(robot && !ecr) pilote(dt);
     if(ecr !== 'pause'){ const m = S.mode; if(ecr === 'depart'){ S.t += dt; S.pos += 8*dt; } else if(['play', 'dying', 'finale', 'station'].includes(m)) G.frame(dt); else { S.t += dt; if(S.fin) S.fin.t += dt; else S.pos += S.speed*.8*dt; } }
     if(fin && now() > fin[1]){ ecr = fin[0]; fin = null; if(ecr === 'fini') musique('gagne'); if(robot) touche('a'); }
@@ -66,4 +69,3 @@ G.initState(); globalThis.BR = {
   },
   stop(){ if(!ecr) ecr = 'pause'; }, bilan, robot:v => { robot = v; }, etape:lance, S, R,
 };
-const N = () => globalThis.__gl;
