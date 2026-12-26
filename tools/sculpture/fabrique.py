@@ -1,5 +1,6 @@
 """Sculpte les figures et les range dans www/modeles.bin.
 Usage : python3 tools/sculpture/fabrique.py [noms]   (sans nom : toutes ; avec noms : les autres sont gardées telles quelles)
+Ensuite, toujours : node tools/sculpture/lointain.mjs (versions du lointain ; sans elles le jeu ne lit pas le fichier)
 Il faut : pip install numpy scikit-image fast-simplification
 Fichier : taille de l'en-tête (uint32), en-tête JSON { nom: { n, t, lo, k, o } }, puis les octets de chaque figure (positions uint16, normales int8, couleurs uint8 + matière, triangles uint16)."""
 import sys, os, json, base64, importlib, struct

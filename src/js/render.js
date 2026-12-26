@@ -5,7 +5,7 @@ import { S, on, PPOS, vel, rand, pick, clamp, unlocked } from './game.js';
 import { ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { figure, nomFigure } from './figures.js';
-const model = n => n.endsWith('+') ? figure(n) : simple(n);
+const model = n => n.includes('+') ? figure(n) : simple(n);
 import './modeles-detours.js';
 import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js';
 import { paintSky, paintSkyline, drawSign, SKY_W, SKY_H, HZ, SIL_W, SIL_H } from './scenery.js';
@@ -112,7 +112,7 @@ const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, popl
 Object.assign(CAP, { foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:60, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
-export function put(objet, ...a){ const name = nomFigure(objet, a[2]), loin = a[2] < OMBRE, k = loin ? name + '~' : name; let p = pools[k]; if(!p) p = pools[k] = new Pool(model(name), CAP[name.replace('+', '')] || 14, matFx, { cast:!loin && !NOCAST[name], receive:true }); p.put(...a); }
+export function put(objet, ...a){ const name = nomFigure(objet, a[2]), loin = a[2] < OMBRE, k = loin ? name + '~' : name; let p = pools[k]; if(!p) p = pools[k] = new Pool(model(name), CAP[name.replace(/\+\d?$/, '')] || 14, matFx, { cast:!loin && !NOCAST[name], receive:true }); p.put(...a); }
 
 export let beam, glow, blob;
 let railD, rails = [], bolts = [], boltP = [], ground, uG, skyMesh, silMesh, skyC, silC, rain, streaks, smoke, sparks, bits, noiseTex, flashQ;
