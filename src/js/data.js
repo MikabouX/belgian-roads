@@ -107,11 +107,11 @@ export const FINAL = { at:.84, ravito:8.5, hp:10, tir:2, stop:2.3, fin:7.4 };   
 // Garage. perk = avantage propre à la voiture (décrit dans les textes).
 export const VEHICLES = [
   { id:'titine',   price:0,    paint:0, perk:null },
-  { id:'camion',   price:300,  paint:1, perk:'cornet' },    // démarre avec 1 cornet, en trouve plus
-  { id:'break',    price:700,  paint:3, perk:'life' },      // 4 vies
-  { id:'cuistax',  price:1200, paint:2, perk:'magnet' },    // attire les cuberdons
-  { id:'tracteur', price:1900, paint:3, perk:'holes' },     // insensible aux nids-de-poule
-  { id:'roadstar', price:2800, paint:1, perk:'rocket' },    // démarre avec une fusée, vole plus longtemps
+  { id:'camion',   price:900,  paint:1, perk:'cornet' },    // démarre avec 1 cornet, en trouve plus
+  { id:'break',    price:2100, paint:3, perk:'life' },      // 4 vies
+  { id:'cuistax',  price:3600, paint:2, perk:'magnet' },    // attire les cuberdons
+  { id:'tracteur', price:5700, paint:3, perk:'holes' },     // insensible aux nids-de-poule
+  { id:'roadstar', price:8400, paint:1, perk:'rocket' },    // démarre avec une fusée, vole plus longtemps
 ];
 // Canettes à lancer, débloquées avec le cuistax : prix en cuberdons (13 centimes pièce), bac, réserve maximale, cadeau à l'achat du cuistax ;
 // « vite » : vitesse par rapport à la voiture (m/s), « pause » entre deux lancers, « lourd » : canettes pour un poids lourd ou une touche de boss, « pv » : l'amende devant la police.
