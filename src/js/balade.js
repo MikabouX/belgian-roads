@@ -20,7 +20,7 @@ export function rangeeBalade(motif, a){
     }
     case 'feu': {                                                        // au rouge : les autres attendent, des gens traversent, et nous…
       if(libres.length < 4) return 0; met({ type:'feu', lane:-1, x:0, s:meet, w:0, l:9, spd:0, hit:false });
-      const pleines = Math.random() < .4 + .3*pr ? [1, 2] : [pick([1, 2])]; for(const l of pleines){ const n = Math.round(rand(1, 3)); for(let i = 0; i < n; i++) auto(l, -4.6 - i*5.4, 0); }
+      const large = [0, 3].some(l => S.laneEnd[l] < meet - 26), pleines = large && Math.random() < .4 + .3*pr ? [1, 2] : [pick([1, 2])];   // la file remonte derrière la ligne : un trottoir doit être dégagé depuis un moment for(const l of pleines){ const n = Math.round(rand(1, 3)); for(let i = 0; i < n; i++) auto(l, -4.6 - i*5.4, 0); }
       for(const l of [0, 1, 2, 3].filter(() => Math.random() < .5).slice(0, 2)) fixe('pieton', l, .8, .7, { ...traverse(l), s:meet + 4.6 + rand(0, 1.4) });
       for(const l of [0, 1, 2, 3]) prend(l, 13); return 20;
     }
