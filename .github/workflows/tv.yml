@@ -1,0 +1,27 @@
+name: Compiler et essayer le prototype Apple TV
+
+on:
+  push:
+    branches: [appletv]
+    paths: ['tv/**', '.github/workflows/tv.yml', 'tools/essai-tv.sh']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tv-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  appli:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: X=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version; xcodebuild -showsdks | grep -i tv; xcrun simctl list runtimes | grep -i tv || true
+      - name: Compiler pour une vraie Apple TV, sans signature
+        run: set -o pipefail; xcodebuild -project tv/BelgianRoadsTV.xcodeproj -scheme BelgianRoadsTV -configuration Release -destination 'generic/platform=tvOS' -derivedDataPath /tmp/vrai CODE_SIGNING_ALLOWED=NO build | grep -E "error|warning:|BUILD" | sort -u
+      - name: Essai dans une Apple TV virtuelle
+        run: bash tools/essai-tv.sh
