@@ -2,7 +2,7 @@
 
 Le jeu de voiture 100 % belge : traverse le pays en évitant les nids-de-poule, les travaux éternels, les bouchons et les dikkeneks.
 
-**Jouer :** https://mikaboux.github.io/belgian-roads/ · ancienne version 1.2 : https://mikaboux.github.io/belgian-roads/v1/
+**Jouer :** https://mikaboux.github.io/belgian-roads/
 
 Gratuit, sans publicité, sans compte, jouable hors ligne. En français, néerlandais et anglais.
 

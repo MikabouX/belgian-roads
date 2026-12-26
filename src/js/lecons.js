@@ -14,7 +14,7 @@ export const LECONS_ECLAIR = {
   hole:[() => devant(o => o.type === 'hole' && o.hit && pres(o), 60), '', '', 1], choux:[() => devant(o => (o.type === 'chou' && o.hit) || (o.type === 'truck' && o.choux < 7), 70), '', '', 1], caravan:[() => devant(o => o.type === 'caravan', 65), '', '', 1],
   boar:[() => devant(o => o.type === 'boar' && o.moving, 85), '', '', 1], ice:[() => devant(o => o.type === 'ice' && o.hit, 65), '', '', 1], fog:[() => S.fog > .35, '', '', 0], convoi:[() => devant(o => o.type === 'convoi', 80), '', '', 1],
   bascule:[() => { const b = bascule(); return !!b && b.s - PPOS() < 105 && b.s > PPOS(); }, '', '', 1],
-  volle:[() => !S.bonus && !S.boss && !S.ravito && S.gear === 2 && S.dist > 350 && !devant(o => o.hit || o.type === 'cam', 130), '', '', 0],
+  volle:[() => !S.bonus && !S.boss && !S.ravito && S.gear === 2 && S.dist > 350 && !devant(o => (o.hit && pres(o)) || o.type === 'cam', 90), '', '', 0],
   canette:[() => !S.bonus && S.cans > 0 && devant(o => o.type === 'car' && o.hit && o.lane === S.player.lane, 50), 'kB', 'canette', 1],
   praline:[objet('praline'), '', '', 0], speculoos:[objet('speculoos'), '', '', 0], pistolet:[objet('pistolet'), '', '', 0], roue:[objet('roue'), '', '', 0], mayo:[objet('mayo'), '', '', 0],
   sonnette:[geste('sonnette', 1), 'kA', 'sonnette', 1], lance:[geste('lance', 1), 'kA', 'lance', 1], seau:[geste('seau', 1), 'kA', 'seau', 1], saut:[() => geste('saut', 1)() || geste('saut', 2)(), 'kZ', 'saut', 1], figure:[geste('figure', 1), 'kA', 'figure', 1]
