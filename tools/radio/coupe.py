@@ -9,7 +9,7 @@ while i<len(v):
         if (j-q)-i>4: S.append((i/100,(j-q)/100))
         i=j
     else: i+=1
-N={'1997':'dix-neuf cent nonante-sept'.replace('-',''),'2041':'deux mille quarante et un','40':'quarante','19':'dixneuf','60':'soixante'}
+N={'1997':'dix-neuf cent nonante-sept'.replace('-',''),'2041':'deux mille quarante et un','40':'quarante','19':'dixneuf',"km/h":"kilometresalheure",'60':'soixante'}
 def poids(t):
     for a,b in N.items(): t=t.replace(a,b)
     return len(re.sub(r'\W','',t))+3*len(re.findall(r'[,:]',t))+7*max(0,len(re.findall(r'[.!?]',t))-1)
