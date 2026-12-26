@@ -103,6 +103,9 @@ M.blockhaus = B => {     // vieux bunker à moitié ensablé
 M.barre = B => {         // troncs empilés et rubalise : ça ne passe qu'en l'air
   for(const [y, z] of [[.3, -.25], [.3, -.75], [.78, -.5]]) B.geo(new THREE.CylinderGeometry(.29, .3, 3.5, 10), '#7a5636', MATTE, 0, y, z, { rz:Math.PI/2 }); for(const s of [-1, 1]) for(const [y, z] of [[.3, -.25], [.3, -.75], [.78, -.5]]) B.geo(new THREE.CylinderGeometry(.24, .24, .04, 10), '#d9b98a', MATTE, s*1.75, y, z, { rz:Math.PI/2 }); for(let i = 0; i < 10; i++) B.box(.36, .16, .03, -1.6 + i*.355, 1.16, -.5, i % 2 ? '#ffffff' : '#e03a26', GLOW); for(const s of [-1, 1]) B.box(.08, 1.4, .08, s*1.7, 0, -.5, BOIS, MATTE);
 };
+M.barriere = B => {      // demi-barrière du RAVeL, rouge et blanche
+  for(let i = 0; i < 6; i++) for(const y of [.55, .95]) B.box(.36, .16, .07, -.9 + i*.36, y, -.2, i % 2 ? '#ffffff' : '#d9322b', MATTE); for(const x of [-1.0, .98]) B.box(.11, 1.25, .11, x, 0, -.2, '#ffffff', MATTE); B.geo(new THREE.CylinderGeometry(.24, .24, .04, 16), '#d9322b', GLOW, -.02, 1.32, -.18, { rx:Math.PI/2 });
+};
 M.tremplin = B => {      // planches et flèches
   B.side([[0,0],[4.2,0],[4.2,1.5],[2.6,.62]], 3.2, '#8a6440', MATTE, { r:.02 }); for(let i = 0; i < 9; i++){ const z = .25 + i*.45, y = z < 2.6 ? z*.238 : .62 + (z - 2.6)*.55; B.box(3.24, .06, .4, 0, y + .01, -z, i % 2 ? '#b98a55' : '#a87a48', MATTE, { rx:z < 2.6 ? .234 : .5 }); }
   for(const [z, y, a] of [[.95, .3, .234], [1.9, .52, .234], [3.3, 1.06, .5]]) for(const s of [-1, 1]) B.box(.2, .03, .95, s*.33, y + .06, -z, '#ffd02e', GLOW, { rx:a, ry:s*.75 }); for(const s of [-1, 1]) B.box(.07, 1.5, .07, s*1.55, 0, -4.1, '#5f3b20', MATTE);

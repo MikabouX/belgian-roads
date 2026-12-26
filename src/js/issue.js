@@ -1,6 +1,6 @@
 // Toujours une issue : on projette la route sur les secondes qui viennent (allures, freinages derrière plus lent) et on cherche un chemin
 // qu'un humain peut suivre, avec le temps de regarder entre deux coups de volant. Module pur : aucune écriture dans la partie.
-import { LANE_X, ZP } from './data.js';
+import { LANE_X, VOIE, ZP } from './data.js';
 export const PAS = .1;                                                // finesse du calcul, en secondes
 const N = 210, L = N + 1, GESTE = 3, REPOS = 4, BAU = 30, MARGE = 3, HORS = 999; // changer de bande .3 s, regarder .4 s, 3 s de bande d'urgence au plus, 3 m de marge
 const occ = new Uint8Array(L*4), la = new Int16Array((L + GESTE + REPOS + 1)*4);
@@ -47,6 +47,7 @@ export function murs(pos, t0, v, opt = {}){
       for(let l = 0; l < 4; l++) if(couvre(l, x, o.w)) occ[k*4 + l] = 1;
     }
   });
+  if(VOIE.min) for(let k = 0; k <= n; k++) occ[k*4] = occ[k*4 + 3] = 1;                                 // chemin étroit : deux bandes
   for(const f of opt.fermes || (opt.ferme ? [opt.ferme] : [])) for(let k = Math.round(f[1]/PAS), z = Math.min(n, f[2]/PAS); k <= z; k++) occ[k*4 + f[0]] = 1;
   // départ : la bande demandée, ou toutes celles qui sont libres ; après un mur, on repart de l'autre côté
   let loin = 0, total = 0; quand.length = 0;

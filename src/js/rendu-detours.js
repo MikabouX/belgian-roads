@@ -1,7 +1,7 @@
 // Belgian Roads – l'image des Détours (digue, Doudou, terril, RAVeL, baignoires, dunes) et de la station-service du Luxembourg.
 import * as THREE from 'three';
 import { S, PPOS, clamp, rand } from './game.js';
-import { ZP, LANE_X, OPP_X, SAUT } from './data.js';
+import { VOIE, ZP, LANE_X, OPP_X, SAUT } from './data.js';
 import { view, put, burst, shadowBlob, putSign, signe, Z, time, glow, blob, beam, streaksOnRoad, limb, lisse, terrain, lights } from './render.js';
 
 const _c = new THREE.Color(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), PI = Math.PI;
@@ -76,11 +76,12 @@ export function objet(o, z){
     case 'baignoire': put('p_baignoire', o.x, Math.sin(time*2.1 + a)*.08 - .06, z, 1, Math.sin(time*1.1 + a)*.08, o.color, Math.sin(time*1.7 + a)*.04, Math.sin(time*2 + a)*.05); if(z > -70 && Math.random() < .25) burst(o.x + rand(-.8, .8), .15, -z - .2, 'ecume', 1); return true;
     case 'trottinette': put('trottinette', o.x, 0, z, 1.08, Math.sin(time*1.6 + a)*.07, o.color, 0, Math.sin(time*1.6 + a)*.05); shadowBlob(o.x, z - .5, .9, 1.4); return true;
     case 'motard': put('p_moto', o.x, Math.abs(Math.sin(time*11 + a))*.06, z, .95, Math.sin(time*2 + a)*.06, o.color, 0, Math.sin(time*2 + a)*.07); shadowBlob(o.x, z - 1.2, 1.1, 2.4); if(z > -80 && Math.random() < .3) burst(o.x, .2, -z - .2, S.theme === 'dunes' ? 'sable' : 'suie', 1); return true;
-    case 'velo': put('velo', o.x, 0, z, 1.05, 0, o.color, 0, Math.sin(time*5 + a)*.05); shadowBlob(o.x, z - .9, .8, 1.9); return true;
+    case 'velo': put('velo', o.x, 0, z, 1.05, o.face ? PI : 0, o.color, 0, Math.sin(time*5 + a)*.05); shadowBlob(o.x, z - .9, .8, 1.9); return true;
+    case 'barriere': put('barriere', o.x, 0, z, 1.06); shadowBlob(o.x, z - .2, 2.2, .7); return true;
     case 'rocher': put('rocher', o.x, 0, z, 1.05, a, S.theme === 'dunes' ? '#b7a27a' : '#565a62'); shadowBlob(o.x, z - .7, 2, 1.6); return true;
     case 'blockhaus': put('blockhaus', o.x, 0, z, 1); shadowBlob(o.x, z - 2, 3.2, 4.6); return true;
-    case 'barre': put('barre', o.x, 0, z, 1); shadowBlob(o.x, z - .5, 3.4, 1.2); return true;
-    case 'tremplin': put('tremplin', o.x, 0, z, 1); if(Math.floor(time*3) % 2) for(const s of [-1, 1]) glow.put(o.x + s*1.5, 1.7, z - 4, 2.4, 0, _c.setRGB(.9, .7, .1)); return true;
+    case 'barre': { const k = VOIE.min ? .72 : 1; put('barre', o.x, 0, z, k, 0, null, 0, 0, 1, 1); shadowBlob(o.x, z - .5, 3.4*k, 1.2); } return true;
+    case 'tremplin': put('tremplin', o.x, 0, z, VOIE.min ? .74 : 1, 0, null, 0, 0, 1, 1); if(Math.floor(time*3) % 2) for(const s of [-1, 1]) glow.put(o.x + s*(VOIE.min ? 1.1 : 1.5), 1.7, z - 4, 2.4, 0, _c.setRGB(.9, .7, .1)); return true;
     case 'bouee': put('bouee', o.x, Math.sin(time*2.2 + a)*.1 - .1, z, 1.1, 0, o.color, Math.sin(time*1.9 + a)*.12, Math.sin(time*2.3 + a)*.12); return true;
     case 'canard': put('canard', o.x, Math.sin(time*2 + a)*.08 - .12, z, 1.15, PI + Math.sin(time*.8 + a)*.7, null, 0, Math.sin(time*2 + a)*.07); return true;
     case 'ballon': put('ballon', o.x, Math.abs(Math.sin(time*2.4 + a))*.35, z, 1, time*1.5 + a); shadowBlob(o.x, z - .5, 1.1, 1.1); return true;

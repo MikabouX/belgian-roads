@@ -1,20 +1,20 @@
 // Belgian Roads – les Détours (la digue, le Doudou, le motocross du terril et des dunes, le RAVeL, les baignoires) et la station-service du Luxembourg.
 // Règles seulement, aucun affichage. Personne n'est jamais blessé : les passants sautent de côté.
 import { S, PPOS, vel, emit, sfx, msg, pop, gain, rand, pick, clamp, shuffle, weighted, addMult, crash, bouche, stepWorld, setMode } from './game.js';
-import { LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
+import { VOIE, LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
 import { traverse } from './issue.js';
 
 // ---------- ce qu'on croise ----------
 const GENS = { pieton:1, diable:1, velo:1, trottinette:1, motard:1, chien:1, lapin:1 };   // ils sautent de côté
 const GLISSE = { cuistax:1, baignoire:1, kayak:1 };                   // ils partent en glissade
-const FIXE = { rocher:1, blockhaus:1, barre:1, hole:1, remous:1, bouee:1 };   // ceux-là ne bougent pas
+const FIXE = { barriere:1, rocher:1, blockhaus:1, barre:1, hole:1, remous:1, bouee:1 };   // ceux-là ne bougent pas
 const AUTO = { digue:['cuistax', 1.6, 3], dinant:['baignoire', 1.6, 2.6], ravel:['trottinette', .9, 1.3], terril:['motard', 1, 2.1], dunes:['motard', 1, 2.1] };   // dans le même sens : type, largeur, longueur
 const PASSE = { digue:['pieton', .8, .7, 1.3, 2.1], dinant:['kayak', 3, 1, 1.4, 2.1], ravel:['chien', 1, 1, 2, 3.4], terril:['wagonnet', 1.9, 1.5, 1.5, 2.3], dunes:['lapin', .8, .8, 2.2, 3.4] };   // qui traversent : … et allure
 const RANGS = {
   digue:  [['ligne', 34], ['auto', 24], ['passe', 24], ['duo', 11], ['ballon', 8], ['mouette', 8], ['cadeau', 7]],
   doudou: [['lance', 60], ['diable', 30], ['cadeau', 8]],
-  terril: [['ligne', 24], ['auto', 21], ['tremplin', 25], ['rocher', 17], ['boue', 9], ['passe', 11], ['cadeau', 7]],
-  ravel:  [['ligne', 32], ['auto', 25], ['passe', 25], ['duo', 13], ['cadeau', 8]],
+  terril: [['ligne', 24], ['auto', 14], ['tremplin', 26], ['rocher', 20], ['boue', 10], ['passe', 10], ['cadeau', 7]],
+  ravel:  [['ligne', 30], ['auto', 17], ['face', 22], ['passe', 15], ['chicane', 13], ['duo', 9], ['cadeau', 8]],
   dinant: [['ligne', 32], ['auto', 24], ['passe', 18], ['bouee', 15], ['canard', 9], ['remous', 11], ['cadeau', 7]],
   dunes:  [['ligne', 22], ['auto', 21], ['tremplin', 28], ['passe', 17], ['rocher', 9], ['blockhaus', 8], ['cadeau', 7]],
 };
@@ -22,31 +22,34 @@ const COULEURS = ['#d9423f', '#2f74c4', '#eeb43a', '#3f9a5d', '#f4f1e8', '#f07ab
 
 export function rangeeDetour(arr){
   const bo = S.bonus, k = bo.kind, B = BONUS[k], b = S.speed, P = PPOS(), meet = P + arr, d = S.doudou, pr = d ? d.pris/d.coups : clamp((S.dist + arr)/bo.len, 0, 1);
-  let gap = rand(17, 25)*(k === 'doudou' ? 1.35 : B.car === 'moto' ? 1.22 : 1.05)*(1.22 - .34*pr);
+  let gap = rand(17, 25)*(k === 'doudou' ? 1.35 : k === 'ravel' ? 1.2 : B.car === 'moto' ? 1.22 : 1.05)*(1.22 - .34*pr);
   const au = S.dist + arr; if(au > bo.len - 26 || (d && d.st === 'pris')) return gap;
-  const libres = shuffle([0, 1, 2, 3].filter(l => meet > S.laneEnd[l] + 5)), prend = (l, len = 2) => { S.laneEnd[l] = meet + len; }, met = o => { S.objs.push({ seed:Math.random()*9, ...o }); return o; };
+  const voies = VOIE.min ? [1, 2] : [0, 1, 2, 3], etroit = VOIE.min > 0, garde = etroit ? 1 : 2, barreW = etroit ? 2.2 : 3.3;      // « garde » : bandes toujours laissées libres par les obstacles fixes
+  const libres = shuffle(voies.filter(l => meet > S.laneEnd[l] + 5)), prend = (l, len = 2) => { S.laneEnd[l] = meet + len; }, met = o => { S.objs.push({ seed:Math.random()*9, ...o }); return o; };
   const item = (l, s, i, y) => met({ type:'item', item:B.item, lane:l, x:LANE_X[l], s, w:2, l:1.8, spd:0, bonus:true, seed:i, y }), fixe = (type, l, w, len, o = {}) => { met({ type, lane:l, x:LANE_X[l], s:P + arr*(1 - (o.spd || 0)/b), w, l:len, spd:0, hit:true, ...o }); prend(l, len); };
-  const file = (n, pas) => { const ls = [0, 1, 2, 3].filter(l => S.laneEnd[l] < meet); if(!ls.length) return; const zig = Math.random() < .45; let l = pick(ls); for(let i = 0; i < n; i++){ if(zig && i % 2 === 0 && i){ const m = clamp(l + pick([-1, 1]), 0, 3); if(S.laneEnd[m] < meet) l = m; } item(l, meet + i*pas, i); } gap += n*pas*.72; };
+  const file = (n, pas) => { const ls = voies.filter(l => S.laneEnd[l] < meet); if(!ls.length) return; const zig = Math.random() < .45; let l = pick(ls); for(let i = 0; i < n; i++){ if(zig && i % 2 === 0 && i){ const m = clamp(l + pick([-1, 1]), VOIE.min, VOIE.max); if(S.laneEnd[m] < meet) l = m; } item(l, meet + i*pas, i); } gap += n*pas*.72; };
   const deux = p => Math.random() < p + .3*pr ? 2 : 1;
   // RAVeL : un mur de promeneurs, toujours assez loin du précédent pour que le saut soit rechargé. Le deuxième a des écouteurs, il n'entend rien.
   if(k === 'ravel' && meet > S.murNext && au < bo.len - 60){
     const casque = S.murs === 1 || (S.murs > 1 && Math.random() < .5), spd = 1.3, s0 = P + arr*(1 - spd/b), m = { casque, vu:false }; S.murs++; S.murNext = meet + rand(150, 195);
-    for(let l = 0; l < 4; l++) met({ type:'pieton', lane:-1, x:LANE_X[l] + rand(-.15, .15), s:s0 + rand(-.25, .25), w:2.4, l:.8, spd, hit:true, free:true, mur:m, duo:true, casque, qui:(l + S.murs) % 4, color:pick(COULEURS) });
-    const l = 1 + S.murs % 2; for(let i = 0; i < 5; i++) item(l, s0 - 4.4 + i*2.4, i, [2, 2.7, 3, 2.7, 2][i]).spd = spd; [0, 1, 2, 3].forEach(l => prend(l, 15)); return 26;   // l'arc de gosettes avance avec eux
+    for(const l of voies) met({ type:'pieton', lane:-1, x:LANE_X[l] + rand(-.15, .15), s:s0 + rand(-.25, .25), w:2.4, l:.8, spd, hit:true, free:true, mur:m, duo:true, casque, qui:(l + S.murs) % 4, color:pick(COULEURS) });
+    const l = 1 + S.murs % 2; for(let i = 0; i < 5; i++) item(l, s0 - 4.4 + i*2.4, i, [2, 2.7, 3, 2.7, 2][i]).spd = spd; voies.forEach(l => prend(l, 15)); return 26;   // l'arc de gosettes avance avec eux
   }
   switch(weighted(RANGS[k])){
     case 'ligne': file(6, 4.2); break;
     case 'lance': if(S.objs.filter(o => o.item === 'lance').length < 3){ item(pick([0, 1, 2, 3].filter(l => l !== S.derLance)), meet, 0); S.derLance = S.objs[S.objs.length - 1].lane; gap *= .55; } break;
     case 'auto': { const [type, w, len] = AUTO[k]; for(const l of libres.slice(0, Math.min(deux(.28), Math.max(0, libres.length - 1)))){ const spd = b*rand(.4, .58); met({ type, lane:l, x:LANE_X[l], s:P + arr*(1 - spd/b), w, l:len, spd, v0:spd, hit:true, solid:true, color:pick(COULEURS) }); prend(l, 4); } break; }
     case 'passe': {                                                   // il vient du bord et sera dans la bande « l » quand tu arrives à sa hauteur
-      const [type, w, len, v1, v2] = PASSE[k]; for(const l of libres.slice(0, type === 'kayak' ? 1 : deux(.35))){ const vm = rand(v1, v2), g = LANE_X[l] + 8.4, q = 8.8 - LANE_X[l], dir = g < 5 ? -1 : q < 5 ? 1 : pick([-1, 1]), dist = (dir > 0 ? g : q) + (type === 'kayak' ? 2.5 : 0); fixe(type, l, w, len, { lane:-1, x:LANE_X[l] - dir*dist, vx:dir*vm, depart:dist/vm, free:true, color:pick(COULEURS), qui:Math.floor(Math.random()*4) }); } break; }
+      const [type, w, len, v1, v2] = PASSE[k]; for(const l of libres.slice(0, type === 'kayak' || etroit ? 1 : deux(.35))){ const vm = rand(v1, v2), g = LANE_X[l] + 8.4, q = 8.8 - LANE_X[l], dir = g < 5 ? -1 : q < 5 ? 1 : pick([-1, 1]), dist = (dir > 0 ? g : q) + (type === 'kayak' ? 2.5 : 0); fixe(type, l, w, len, { lane:-1, x:LANE_X[l] - dir*dist, vx:dir*vm, depart:dist/vm, free:true, color:pick(COULEURS), qui:Math.floor(Math.random()*4) }); } break; }
     case 'duo': if(libres.length > 1) fixe('pieton', libres[0], 1.6, .7, { free:true, spd:pick([1.1, -1]), duo:true, qui:Math.floor(Math.random()*4), color:pick(COULEURS) }); break;
+    case 'face': { const spd = -b*rand(.2, .3), s0 = P + arr*(1 - spd/b); if(libres.length > 1 && !S.objs.some(o => o.hit && o.lane === 1 && o.s > meet - 30)){ fixe('velo', 1, .9, 1.8, { free:true, spd, face:true, color:pick(COULEURS) }); S.laneEnd[1] = s0; prend(2, 7); } break; }      // un cycliste arrive en sens inverse, bien sur sa bande
+    case 'chicane': if(libres.length > 1){ const [l, m] = libres; fixe('barriere', l, 2, .5); fixe('barriere', m, 2, .5, { s:meet + 24 }); item(m, meet + 1, 0); item(l, meet + 25, 1); voies.forEach(q => prend(q, 30)); gap += 26; } break;                     // les barrières du RAVeL aux carrefours : une à gauche, une à droite
     case 'diable': for(const l of libres.slice(0, Math.min(deux(.35), libres.length - 2))) fixe('diable', l, 1.1, .8, { free:true, spd:2.2 }); break;
     case 'tremplin': {                                                 // une barrière en travers, un ou deux tremplins juste avant : il faut décoller
-      if(libres.length < 4 || au > bo.len - 80) break; const large = pr < .5 || Math.random() < .5, l0 = pick(large ? [0, 1, 2] : [0, 1, 2, 3]), ok = large ? [l0, l0 + 1] : [l0];
-      for(const l of ok) met({ type:'tremplin', lane:l, x:LANE_X[l], s:meet, w:3.2, l:4.2, spd:0, hit:false }); for(let l = 0; l < 4; l++) met({ type:'barre', lane:l, x:LANE_X[l], s:meet + 10, w:3.3, l:.8, spd:0, hit:true, mur:ok.includes(l) });
-      const l = pick(ok); for(let i = 0; i < 6; i++) item(l, meet + 8 + i*3.4, i, [2.2, 3.1, 3.7, 3.8, 3.4, 2.5][i]); [0, 1, 2, 3].forEach(l => prend(l, 14)); gap += 20; break; }
-    case 'rocher': for(const l of libres.slice(0, Math.min(deux(.35), libres.length - 2))) fixe('rocher', l, 1.7, 1.5); break;
+      if(libres.length < voies.length || au > bo.len - 80) break; const large = pr < .4 || Math.random() < .5, l0 = pick(large ? voies.slice(0, -1) : voies), ok = large ? [l0, l0 + 1] : [l0];
+      for(const l of ok) met({ type:'tremplin', lane:l, x:LANE_X[l], s:meet, w:barreW, l:4.2, spd:0, hit:false }); for(const l of voies) met({ type:'barre', lane:l, x:LANE_X[l], s:meet + 10, w:barreW, l:.8, spd:0, hit:true, mur:ok.includes(l) });
+      const l = pick(ok); for(let i = 0; i < 6; i++) item(l, meet + 8 + i*3.4, i, [2.2, 3.1, 3.7, 3.8, 3.4, 2.5][i]); voies.forEach(l => prend(l, 14)); gap += 20; break; }
+    case 'rocher': for(const l of libres.slice(0, Math.min(deux(.35), libres.length - garde))) fixe('rocher', l, 1.7, 1.5); break;
     case 'blockhaus': if(libres.length > 1) fixe('blockhaus', libres[0], 3, 4.5); break;
     case 'boue': case 'remous': if(libres.length > 1) fixe('remous', libres[0], 2.6, 4, { boue:k === 'terril' }); break;
     case 'bouee': for(const l of libres.slice(0, Math.min(deux(.45), libres.length - 2))) fixe('bouee', l, 1.3, 1.2, { color:pick(['#e8413a', '#ffd02e', '#3f9a5d']) }); break;
@@ -83,8 +86,9 @@ export function ecarte(o, dir){
 export function objetDetour(o, dt, v){
   if(o.plonge){ const k = o.plonge; k.t += dt; o.x += k.dir*8.5*Math.max(0, 1 - k.t*1.7)*dt; if(o.type === 'trottinette' || o.type === 'motard' || o.type === 'velo') o.s += v*.35*Math.max(0, 1 - k.t)*dt; return true; }
   if(o.coule){ o.coule.t += dt; o.s += v*.3*Math.max(0, 1 - o.coule.t)*dt; return true; }
+  if(o.sauve){ if(o.face){ o.x += (-3.9 - o.x)*Math.min(1, dt*4); o.s += o.spd*dt; } else o.x += o.vx*2.6*dt; return true; }
   if(o.depart !== undefined){ if(!o.marche && (o.s - PPOS())/Math.max(v, 4) <= o.depart) o.marche = true; if(o.marche) o.x += o.vx*dt; }
-  else if(o.spd && !o.skid && (o.type === 'pieton' || o.type === 'diable' || o.type === 'item')) o.s += o.spd*dt;
+  else if(o.spd && !o.skid && (o.type === 'pieton' || o.type === 'diable' || o.type === 'item' || o.face)) o.s += o.spd*dt;
   if(o.mur && o.mur.casque !== undefined && !o.mur.vu && o.s - PPOS() < 70){ o.mur.vu = true; msg(o.mur.casque ? 'mur.casque' : 'mur', 'warn'); }
   if(o.type === 'tremplin' && !S.saut && S.fly <= 0 && Math.abs(o.x - S.player.x) < 1.6 && o.s < PPOS() + 2.4 && o.s + o.l > PPOS() + 2){ saute(...SAUT.tremplin); return true; }
   return false;

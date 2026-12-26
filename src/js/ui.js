@@ -1,14 +1,14 @@
 // Belgian Roads – interface : écrans, compteurs, messages, réglages et commandes tactiles.
 import { tutAction, tutFin, lecon, LECONS } from './didacticiel.js';
 import { leconsDe } from './lecons.js';
-import { S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, shift, useCornets, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
+import { vitesses, S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, shift, useCornets, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
 import { LEVELS, BONUS, DETOURS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, REPARE } from './data.js';
 import * as store from './store.js';
 import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.9.0';
+export const VERSION = '2.10.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -151,7 +151,7 @@ function detourDone(){
 const MOTS = { digue:21, doudou:26, terril:23, ravel:29, dinant:20, dunes:24 };   // le mot du lexique qu'on apprend dans chaque détour
 function bonusDone(){
   if(S.bonus.detour) return detourDone();
-  const b = S.bonus, B = L.bonus[b.kind], won = b.n*2; D().cubs += won; learn(); store.save(); audio.music(null); audio.music('gagne'); const hasNext = last.level < 5 || (last.tour === 0 && store.open(0, 1));
+  const b = S.bonus, B = L.bonus[b.kind], won = b.n; D().cubs += won; learn(); store.save(); audio.music(null); audio.music('gagne'); const hasNext = last.level < 5 || (last.tour === 0 && store.open(0, 1));
   show('result', `<div class="grow"></div><div class="panel"><h2>${L.ui.bonusDone}</h2><p>${fill(L.ui.bonusEarn, { n:b.n, item:B.item })}</p><div class="haul">${im(BONUS[b.kind].item)}<b>×${b.n}</b><span>=</span>${im('cub')}<b id="cc">0</b></div>${extras()}${hasNext ? btn('next', L.ui.next, 'yellow') : btn('map', L.ui.toMap, 'yellow')}<div class="two">${btn('bonusagain', L.ui.again, 'blue', 'loop')}${btn('map', L.ui.map, 'blue', 'map')}</div></div>`); count($('cc'), won);
 }
 // Panne : le 1er retour est offert, les suivants se paient en cuberdons. Ce qui a été ramassé est gardé tout de suite.
@@ -175,7 +175,7 @@ function hudAll(){ for(const k in cacheT) delete cacheT[k]; lives(); skills(); c
 function lives(){ $('lives').innerHTML = S.bonus && !S.bonus.detour ? '' : [...Array(Math.max(S.maxLives, S.lives))].map((_, i) => ic('wheel', i < S.lives ? 'on' : '')).join(''); }
 function skills(){ const c = S.cornets; $('kC').dataset.n = Math.min(3, c); $('nC').textContent = c; $('kC').classList.toggle('ready', c >= 3); $('nR').textContent = S.roadstars; $('kR').classList.toggle('ready', S.roadstars > 0); $('kC').classList.toggle('has', c > 0); $('skills').hidden = !!S.bonus && !S.bonus.detour; }
 function hud(){
-  put('score', num(S.score)); put('mult', '×' + S.mult); cls('mult', 'hot', S.mult > 1); sty('multB', '--p', Math.round((S.mult >= 5 ? 6 : S.multP)/6*100) + '%'); put('nCub', S.bonus ? S.bonus.n : S.st.cub); sty('prog', '--p', (clamp(progress(), 0, 1)*100).toFixed(1) + '%'); put('speed', kmh()); cls('gear', 'g0', S.gear === 0); cls('gear', 'g1', S.gear === 1); cls('gear', 'g2', S.gear === 2); put('gname', L.ui.gears[S.gear]);
+  put('score', num(S.score)); put('mult', '×' + S.mult); cls('mult', 'hot', S.mult > 1); sty('multB', '--p', Math.round((S.mult >= 5 ? 6 : S.multP)/6*100) + '%'); put('nCub', S.bonus ? S.bonus.n : S.st.cub); sty('prog', '--p', (clamp(progress(), 0, 1)*100).toFixed(1) + '%'); put('speed', kmh()); cls('gear', 'g0', S.gear === 0); cls('gear', 'g1', S.gear === 1); cls('gear', 'g2', S.gear === 2); cls('gear', 'g3', S.gear === 3); cls('gear', 'v4', vitesses() > 3); put('gname', L.ui.gears[S.gear]);
   const P = S.star > 0 ? ['praline', S.star/ODIN] : S.fly > 0 ? ['roadstar', S.fly/S.flyMax] : S.ravito ? ['mayo', clamp((S.ravito.end - PPOS())/(S.ravito.end - S.ravito.s0), 0, 1)] : null; const id = P ? P[0] : ''; if(cacheT.pw !== id){ cacheT.pw = id; $('power').hidden = !P; if(P) $('powerI').src = 'img/' + id + '.webp'; } if(P) sty('power', '--p', Math.round(P[1]*360) + 'deg');
   for(const [id, on, t] of [['bS', S.slowOn, S.slowT], ['bM', S.mayo > 0, S.mayo]]){ cls(id, 'on', on); if(on){ sty(id, '--p', Math.round(t/GARDE*360) + 'deg'); cls(id, 'fin', t < 6); } }
   cls('odin', 'on', S.star > 0 && S.mode === 'play');
@@ -245,7 +245,7 @@ function tutShow(k, x){
 }
 const reprendre = l => l.endless ? goEndless() : goStage(l.level, l.tour);
 // mini-leçon : la première fois qu'une nouveauté se présente
-const LIMG = { bascule:'works', frein:'cam', canon:'babelutte', choux:'chou', sonnette:'klaxon', fog:'' }; leconsDe(() => D().vus);
+const LIMG = { volle:'speeder', bascule:'works', frein:'cam', canon:'babelutte', choux:'chou', sonnette:'klaxon', fog:'' }; leconsDe(() => D().vus);
 on('lecon', (k, b) => {
   const el = $('tut'); if(k && k !== 'bien'){ D().vus.push(k); store.save(); }
   clearTimeout(leconTm); $('hud').dataset.tut = k && k !== 'bien' && b || ''; if(k && k !== 'bien') dire('l-' + k);

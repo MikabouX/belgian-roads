@@ -258,3 +258,4 @@ body.cine #hud>:not(#msgs){opacity:0!important;pointer-events:none;transition:op
 #hud #tut.eclair p{max-width:min(296px,72vw)}#hud.retro #tut.eclair{top:calc(216px + var(--st))}#hud.retro #tut.eclair img{display:none}#hud.retro #tut.on.eclair~#msgs,#hud.retro:has(#tut.on.eclair) #msgs{top:54%}
 
 .aide{margin-top:12px;padding-top:10px;border-top:2px solid rgba(255,255,255,.16)}.aide .sub{margin:0 0 8px}
+.chev i:nth-child(4){display:none}.v4 .chev{gap:3px}.v4 .chev i{height:10px}.v4 .chev i:nth-child(4){display:block}.g3 i{background:var(--jaune)}.g3 i:nth-child(n+3){background:var(--rouge)}.g3 #gname{color:#ff8a70}

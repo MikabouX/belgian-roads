@@ -5,9 +5,13 @@ export const ZFAR = 330;         // distance d'affichage
 export const ZBACK = 16;         // on garde ce qui est encore visible derrière la voiture
 export const ARR = 520;          // distance à laquelle les rangées d'obstacles sont préparées
 export const LANE_X = [-5.25, -1.75, 1.75, 5.2];   // gauche, centrale, droite, bande d'arrêt d'urgence (BAU)
+// Chemins étroits (RAVeL, terril) : deux bandes seulement, les n° 1 et 2, à « l » mètres du milieu ; les deux autres sont dans l'herbe.
+const LARGE = [...LANE_X]; export const VOIE = { min:0, max:3 };
+export function regleVoies(l){ (l ? [-l - 3, -l, l, l + 3] : LARGE).forEach((x, i) => { LANE_X[i] = x; }); VOIE.min = l ? 1 : 0; VOIE.max = l ? 2 : 3; }
 export const OPP_X = [-12.2, -15.7, -19.2];        // chaussée d'en face
-export const GEAR_SPEED = [0.75, 1, 1.3];
-export const GEAR_SCORE = [0.7, 1, 1.7];
+export const GEAR_SPEED = [0.75, 1, 1.3, 1.6];  // la 4e (190 km/h) n'existe que sur les étapes et la route sans fin
+export const GEAR_SCORE = [0.7, 1, 1.7, 2.4];
+export const LIMITE = 1.25;                       // routes bonus : 150 km/h au plus (sauf l'Allemagne)
 export const BOSS_X = [-3.5, 0, 3.45];             // le boss couvre toujours deux bandes
 
 // Ciels : dégradé du haut vers l'horizon, soleil (x, y entre 0 et 1), lumière, brume, éclairage des phares (0 à 1).
@@ -34,8 +38,8 @@ export const THEMES = {
   digue:  { sky:'jour',  sk:'digue',  sol:1, hill:0,   grass:'#dcc896', fields:['#dcc896'], deco:{} },
   gplace: { sky:'dore',  sk:'mons',   sol:2, hill:0,   grass:'#97918a', fields:['#97918a'], deco:{} },
   dinant: { sky:'jour',  sk:'dinant', sol:3, hill:0,   grass:'#6f9a5a', fields:['#6f9a5a'], deco:{} },
-  terril: { sky:'dore',  sk:'val',    sol:4, hill:1.7, piste:'#4b4640', ornieres:1, grass:'#55564c', fields:['#4f5046','#5d6150','#47453f','#66704f'], deco:{bouleau:9,bush:4,coron:2.4,tas:4,chevalement:.5} },
-  ravel:  { sky:'jour',  sk:'liege',  sol:4, hill:.6,  piste:'#a39c8f', ornieres:0, grass:'#7cb654', fields:['#7cb654','#92c45f','#d9cd5a','#6aa84c'], deco:{tree:9,poplar:5,bush:5,cow:3,banc:2,house:1.2,gare:.5} },
+  terril: { sky:'dore',  sk:'val',    sol:4, hill:1.7, piste:'#4b4640', ornieres:1, bord:2.6, grass:'#55564c', fields:['#4f5046','#5d6150','#47453f','#66704f'], deco:{bouleau:9,bush:4,coron:2.4,tas:4,chevalement:.5} },
+  ravel:  { sky:'jour',  sk:'liege',  sol:4, hill:.6,  piste:'#a39c8f', ornieres:0, bord:2.3, grass:'#7cb654', fields:['#7cb654','#92c45f','#d9cd5a','#6aa84c'], deco:{tree:9,poplar:5,bush:5,cow:3,banc:2,house:1.2,gare:.5} },
   dunes:  { sky:'lever', sk:'digue',  sol:4, hill:1.5, piste:'#dcc48e', ornieres:1, grass:'#cdbb84', fields:['#d8c48f','#c9b67c','#dccb99'], deco:{oyat:15,bush:1.5,ganivelle:2.5,blockhaus:.5} },
   bnl:  { sky:'jour',  sk:'anv',  hill:.05,grass:'#8cc165', fields:['#ea4b46','#f6da46','#8cc165','#f488b4','#a5d06c'], deco:{windmill:2,poplar:4,cow:4,turbine:1,bush:2,house:1}, red:1 },
 };
@@ -56,16 +60,16 @@ export const OBJ2 = [
 ];
 export const SKY2 = ['nuit','dore','pluie','nuit','lever','nuit'];
 export const BONUS = {
-  fr:  { item:'croissant',   theme:'bfr',  len:1450, speed:31, route:'A2' },
+  fr:  { item:'croissant',   theme:'bfr',  len:1450, speed:31, route:'A2', kmh:[90, 120, 150] },
   de:  { item:'biere', items:['biere','choucroute','biere','choucroute','bretzel'], theme:'bde', len:2800, speed:68, route:'A44', kmh:[220, 260, 300] },
-  lux: { item:'jerrycan',    theme:'blux', len:1350, speed:31, route:'A6', scene:'station' },   // à la fin, on sort faire le plein
-  nl:  { item:'stroopwafel', theme:'bnl',  len:1150, speed:27, route:'A16' },
+  lux: { item:'jerrycan',    theme:'blux', len:1350, speed:31, route:'A6', scene:'station', kmh:[90, 120, 150] },   // à la fin, on sort faire le plein
+  nl:  { item:'stroopwafel', theme:'bnl',  len:1150, speed:27, route:'A16', kmh:[90, 120, 150] },
   // Détours : de vrais niveaux hors autoroute, avec des vies et trois étoiles. « apres » = l'étape (0 = Bruxelles) à finir pour l'ouvrir, « car » = ce qu'on conduit,
   // « act » = ce que fait le bouton d'action, « recharge » en secondes, « arr » = distance à laquelle les obstacles sont préparés.
   digue:  { detour:1, item:'glace',      theme:'digue',  len:1300, speed:16.5, kmh:[12, 18, 25], car:'cuistax',   act:'sonnette', recharge:3, apres:0, obj:[{k:'item',n:30},{k:'crash',n:1}] },
   doudou: { detour:1, item:'lance',      theme:'gplace', len:1e9,  speed:19,   kmh:[13, 18, 24], car:'chinchin',  act:'lance',    recharge:.5, coups:6, apres:1, obj:[{k:'temps',n:65},{k:'crash',n:1}] },
-  terril: { detour:1, item:'gaillette',  theme:'terril', len:1900, speed:25.5,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:2, obj:[{k:'item',n:65},{k:'figures',n:8}] },
-  ravel:  { detour:1, item:'gosette',    theme:'ravel',  len:1400, speed:18,   kmh:[16, 24, 33], car:'velo',      act:'saut',     recharge:5, act2:'sonnette', recharge2:2.5, apres:3, obj:[{k:'item',n:32},{k:'crash',n:1}] },
+  terril: { detour:1, etroit:1.25, pente:.25,  item:'gaillette',  theme:'terril', len:1900, speed:25.5,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:2, obj:[{k:'item',n:80},{k:'figures',n:8}] },
+  ravel:  { detour:1, etroit:1.15,  item:'gosette',    theme:'ravel',  len:1400, speed:18,   kmh:[16, 24, 33], car:'velo',      act:'saut',     recharge:5, act2:'sonnette', recharge2:2.5, apres:3, obj:[{k:'item',n:32},{k:'crash',n:1}] },
   dinant: { detour:1, item:'savon',      theme:'dinant', len:1300, speed:16.5, kmh:[7, 11, 16],  car:'baignoire', act:'seau',     recharge:2.4, apres:4, obj:[{k:'item',n:35},{k:'crash',n:1}] },
   dunes:  { detour:1, item:'coquillage', theme:'dunes',  len:1950, speed:26,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:5, obj:[{k:'figures',n:8},{k:'crash',n:1}] },
 };
