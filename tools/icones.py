@@ -9,7 +9,7 @@ T = [('cub', 'cub', {}), ('frite', 'frite', {'ry':.3, 'el':.2}), ('roadstar', 'r
      ('hole', 'hole', {'el':.8}), ('amb', 'ambulance', {'ry':.6}), ('cam', 'cam', {'ry':.4}), ('speeder', 'speeder', {'ry':.7, 'color':'#23262e'}), ('works', 'worksign', {'ry':.15, 'el':.1}), ('insere', 'entsign', {'ry':.15, 'el':.1}), ('chou', 'chou', {'el':.3}), ('caravan', 'caravan', {'ry':.75, 'el':.15, 'color':'#f2f2ee'}), ('convoi', 'convoi', {'ry':.6, 'el':.2}), ('boar', 'boar', {'ry':1.2, 'el':.15}), ('ice', 'ice', {'el':.6}), ('police', 'police', {'ry':.7}), ('mir_ambulance', 'ambulance', {'ry':3.1416, 'el':.12}), ('mir_speeder', 'speeder', {'ry':3.1416, 'el':.14, 'color':'#2b303b'})] + [('folk_' + k, k, {'ry':.8 if k == 'dragon' else .25, 'el':.14}) for k in ['manneken', 'gilles', 'giants', 'dragon', 'tchantches', 'moussis', 'stilts', 'brabo']]
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']); pg = await b.new_page(viewport={'width':800, 'height':340}); pg.on('pageerror', lambda e: print('ERREUR', str(e)[:300]))
+        b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']); pg = await b.new_page(bypass_csp=True, viewport={'width':800, 'height':340}); pg.on('pageerror', lambda e: print('ERREUR', str(e)[:300]))
         await pg.goto(URL); await pg.wait_for_function('window.__br'); await pg.evaluate("document.getElementById('boot').remove()")
         for f, m, o in T:
             if sys.argv[1:] and f not in sys.argv[1:]: continue
