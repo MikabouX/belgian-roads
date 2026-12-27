@@ -77,7 +77,7 @@ def police():
         f.part(box((q*.34,1.585,-1.55),(.27,.060,.13),.05),'#2b6cff',GLOW,90,B=.6,centre=(q*.34,1.58,-1.55))
     f.part(box((0,1.545,-1.55),(.60,.035,.10),.02),'#20242c',MATTE,70,B=.8,centre=(0,1.54,-1.55)); f.peau(rect(0,.80,.92,.14,.03),'z',1,B_,MATTE,.012,2); mot(f,'POLICE',0,.755,.095,'z',1,'#ffffff',e=.018); return fini(f)
 def break_():
-    f=Auto('p_break'); g=ber('p_break',4.3,1.86,.95,1.48,C2,((.05,0),(.27,0),(2.45,0),(3.22,0)),(.8,3.45),ar='tall',portes=4,barres=True,nb=5,n=4200,gens=((-.40,'#b98d70','#2a2220'),(.42,'#b98d70','#8a4a26')))
+    f=Auto('p_break'); g=ber('p_break',4.3,1.86,.95,1.48,C2,((.05,0),(.27,0),(2.45,0),(3.22,0)),(.8,3.45),ar='tall',portes=4,barres=True,nb=5,n=4200,gens=((.42,'#b98d70','#8a4a26'),(.42,'#b98d70','#8a4a26')))
     # le chien à la vitre arrière
     y=1.235; g.peau(cercle(.02,y+.02,.105,12,.10),'z',1,'#d9a066',MATTE,.016,1)
     for q in (-1,1): g.peau(cercle(.02+q*.10,y+.0,.038,10,.085),'z',1,'#8c5a2f',MATTE,.019,1); g.peau(cercle(.02+q*.042,y+.045,.015,8),'z',1,'#17130f',MATTE,.021,1)
@@ -109,11 +109,8 @@ def roadstar():
     # bandes de course, plaque, grille
     for x in (-.10,.10): f.trait([(x,2.05),(x,3.30)],'y',1,'#ffffff',.11,.005,PAINT if 0 else MATTE); f.trait([(x,.10),(x,.84)],'y',1,'#ffffff',.11,.005,MATTE)
     f.peau(rond([(-.30,.36),(.30,.36),(.36,.47),(-.36,.47)],.04),'z',-1,NO,MATTE,.010,2); f.plaque(.60,w=.42)
-    # le pilote casqué et son écharpe
-    X=-.31; C=(X,1.29,-1.16); f.part(un(cap((X,.74,-1.14),(X,1.02,-1.12),.17,.15),cap((X-.19,1.02,-1.12),(X+.19,1.02,-1.12),.08,.08),k=.07),'#f4f4f0',MATTE,260,B=.7,centre=(X,.95,-1.1))
-    ca=sph(C,.185); f.part(ca,'#f4f4f0',METAL,420,h=.016,B=.5,centre=C); f.brut(pose2(ca,rond([(X-.13,1.24),(X+.13,1.24),(X+.14,1.35),(X-.14,1.35)],.05),'z',-1,.008,3),VI,GLASS); f.brut(ruban(ca,[(X,-z) for z in np.linspace(-1.02,-1.28,6)],'y',1,.06,.006),RO,MATTE)
-    for q in (-1,1): f.part(chain([(X+q*.20,1.01,-1.13),(X+q*.24,.86,-1.32),(X+q*.13,.90,-1.55)],[.07,.06,.055],k=.03),'#f4f4f0',MATTE,150,B=.7,centre=(X+q*.2,.9,-1.3))
+    # le volant (au volant : le baraki, voir equipage.py)
+    X=-.31
     f.brut(anneau((X,.92,-1.60),.15,.018,rot(1.05),seg=18,s2=5),NO,MATTE)
-    for i in range(3): f.brut(nappe(lambda u,v,i=i: (X+.10+(v-.5)*.13+.05*(i+u),1.12+.03*np.sin((i+u)*2.4)+.02*(i+u),-.99+.17*(i+u)),4,3,.02),('#1d2027','#ffd02e','#d9282e')[i],MATTE)
     f.roues(wz,w/2-.115,wr,w=.24,jante='#dfe4ea',n=5,seg=20); return fini(f)
 FAB=dict(car0=car0,car1=car1,car2=lambda: fini(car2()),car3=car3,speeder=speeder,pepe=pepe,police=police,p_break=break_,p_roadstar=roadstar)

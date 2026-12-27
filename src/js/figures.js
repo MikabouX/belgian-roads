@@ -1,6 +1,6 @@
 // Belgian Roads – modèles sculptés (www/modeles.bin, fabriqué par tools/sculpture/fabrique.py puis lointain.mjs). Trois niveaux de détail pour le même modèle, selon la distance. Le modèle simple de models.js ne sert que si le fichier n'est pas chargé.
 import * as THREE from 'three'; import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
-const FIG = {}, SIMPLE = { q_cuistax:'p_cuistax', fan2:'fan', fan3:'fan', fan4:'fan', house2:'house', house3:'house', pilote:'vide' }, faites = {};
+const FIG = {}, SIMPLE = { q_cuistax:'p_cuistax', fan2:'fan', fan3:'fan', fan4:'fan', house2:'house', house3:'house', pilote:'vide', ...Object.fromEntries(['tracteur', 'roadstar', 'camion', 'char', 'cuistax', 'break', 'combi', 'bus'].map(k => ['pil_' + k, 'vide'])) }, faites = {};
 const LOIN = [-50, -100], PRES = [-26, -60];                            // en mètres devant la voiture : au-delà, moins de triangles, à l'œil la même chose (PRES : les modèles du deuxième passage, plus nombreux à l'écran)
 export async function chargeFigures(){
   try{

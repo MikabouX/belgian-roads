@@ -25,6 +25,7 @@ export const SKY = {
 };
 // Paysages : relief, herbe, champs, objets du bord de route (poids).
 export const THEMES = {
+  cote: { sky:'aube',  sk:'digue', hill:.1, grass:'#8cc165', fields:['#8cc165','#a5d06c','#7ab45a','#d6cf66'], deco:{poplar:4,cow:5,turbine:2.2,windmill:.9,tree:2,house:1.3,bush:2,frit:.6} },    // les polders, entre la mer et Bruxelles
   bxl:  { sky:'aube',  hill:.35, grass:'#7fae66', fields:['#7fae66','#8ab56c','#6fa05e'], deco:{tree:5,house:6,tower:4,bush:3,poplar:1,frit:.6} },
   mons: { sky:'jour',  hill:.7,  grass:'#78bb52', fields:['#86c458','#e3d252','#6bb050','#c1a068','#9bd066'], deco:{tree:5,poplar:5,cow:3,house:2,turbine:1.4,bush:3,frit:.7} },
   val:  { sky:'dore',  hill:.6,  grass:'#a9b554', fields:['#ecc956','#ddb547','#bdbd59','#cf9048'], deco:{poplar:4,hay:5,tree:3,house:1.5,pylon:1,bush:2,frit:.6} },
@@ -44,14 +45,14 @@ export const THEMES = {
   ville:  { sky:'jour',  sk:'bxl',    sol:5, hill:0,   grass:'#96908a', fields:['#96908a'], deco:{} },      // sol 5 : une rue, deux bandes et deux trottoirs
   bnl:  { sky:'jour',  sk:'anv',  hill:.05,grass:'#8cc165', fields:['#ea4b46','#f6da46','#8cc165','#f488b4','#a5d06c'], deco:{windmill:2,poplar:4,cow:4,turbine:1,bush:2,house:1}, red:1 },
 };
-// Étapes. len en mètres. obj = les étoiles 2 et 3 (la 1re : arriver au bout).
+// Étapes, dans l'ordre du voyage : la mer, Bruxelles, Binche et Mons, la France, Dinant et l'Ardenne, le Luxembourg, l'Allemagne, puis Anvers et la Hollande (carte.js). len en mètres. obj = les étoiles 2 et 3 (la 1re : arriver au bout).
 // sched = événements garantis (part du trajet, type), pour que chaque objectif soit toujours faisable.
 export const LEVELS = [
-  { id:'bxl',  route:'R0', ring:true, km:14,  len:2200, jam:4,  works:6,  folk:['manneken'],         theme:'bxl', obj:[{k:'cub',n:60},{k:'crash',n:1}], sched:[] },
+  { id:'bxl',  route:'E40',           km:110, len:2600, cp:[.28, .54], vers:'bxl', tunnel:.63, jam:4,  works:6,  folk:['manneken'],         theme:'cote', obj:[{k:'cub',n:60},{k:'crash',n:1}], sched:[] },
   { id:'mons', route:'E19',           km:55,  len:3000, jam:8,  works:12, folk:['gilles','giants'],  theme:'mons', obj:[{k:'amb',n:2},{k:'holes',n:0}], sched:[[.24,'amb'],[.5,'amb'],[.74,'amb']] },
   { id:'val',  route:'E19',           km:35,  len:3600, country:'fr',  jam:9,  works:12, folk:['dragon','gilles'], theme:'val', bonus:'fr', obj:[{k:'near',n:3},{k:'flash',n:0}], sched:[[.3,'cam'],[.62,'cam']] },
-  { id:'liege',route:'E40',           km:45,  len:4200, country:'de',  jam:11, works:14, folk:['tchantches','moussis'], theme:'liege', bonus:'de', obj:[{k:'cub',n:130},{k:'crash',n:1}], sched:[] },
-  { id:'ard',  route:'E411',          km:130, len:4800, country:'lux', jam:7,  works:16, folk:['stilts','moussis'], theme:'ard', bonus:'lux', obj:[{k:'fast',n:1200},{k:'holes',n:0}], sched:[] },
+  { id:'ard',  route:'E411',          km:110, len:4200, country:'lux', jam:7,  works:16, folk:['stilts','moussis'], theme:'ard', bonus:'lux', obj:[{k:'fast',n:1200},{k:'holes',n:0}], sched:[] },
+  { id:'liege',route:'E40',           km:45,  len:4800, country:'de',  jam:11, works:14, folk:['tchantches','moussis'], theme:'liege', bonus:'de', obj:[{k:'cub',n:130},{k:'crash',n:1}], sched:[] },
   { id:'anv',  route:'E19',           km:50,  len:5400, country:'nl',  jam:12, works:12, folk:['brabo','giants'], theme:'anv', bonus:'nl', boss:true, obj:[{k:'near',n:4},{k:'crash',n:2}], sched:[] },
 ];
 // Tour 2 : mêmes routes, autres exigences, autres ciels.
@@ -59,7 +60,7 @@ export const OBJ2 = [
   [{k:'cub',n:90},{k:'crash',n:0}], [{k:'near',n:4},{k:'crash',n:0}], [{k:'cub',n:120},{k:'holes',n:0}],
   [{k:'fast',n:1500},{k:'crash',n:0}], [{k:'cub',n:170},{k:'crash',n:1}], [{k:'near',n:6},{k:'crash',n:1}],
 ];
-export const SKY2 = ['nuit','dore','pluie','nuit','lever','nuit'];
+export const SKY2 = ['nuit','dore','pluie','lever','nuit','nuit'];
 export const BONUS = {
   fr:  { item:'croissant',   theme:'bfr',  len:2780, speed:31, route:'A2', kmh:[150, 150, 150], fige:1, nPeages:7, peages:[320, 360], fourche:[120, 40, 100] },
   de:  { item:'biere', items:['biere','choucroute','biere','choucroute','bretzel'], theme:'bde', len:4150, speed:68, route:'A44', kmh:[220, 260, 300], chrono:1, nPeages:6, peages:[500, 640], fourche:[220, 80, 160] },
@@ -70,19 +71,19 @@ export const BONUS = {
   digue:  { detour:1, item:'glace',      theme:'digue',  len:1300, speed:16.5, kmh:[12, 18, 25], car:'cuistax',   act:'sonnette', recharge:3, apres:0, obj:[{k:'item',n:30},{k:'crash',n:1}] },
   doudou: { detour:1, item:'lance',      theme:'gplace', len:1e9,  speed:19,   kmh:[13, 18, 24], car:'chinchin',  act:'lance',    recharge:.5, coups:6, apres:1, obj:[{k:'temps',n:65},{k:'crash',n:1}] },
   terril: { detour:1, etroit:1.25, pente:.25,  item:'gaillette',  theme:'terril', len:1900, speed:25.5,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:2, obj:[{k:'item',n:80},{k:'figures',n:8}] },
-  ravel:  { detour:1, etroit:1.15,  item:'gosette',    theme:'ravel',  len:1400, speed:18,   kmh:[16, 24, 33], car:'velo',      act:'saut',     recharge:5, act2:'sonnette', recharge2:2.5, apres:3, obj:[{k:'item',n:32},{k:'crash',n:1}] },
-  dinant: { detour:1, item:'savon',      theme:'dinant', len:1300, speed:16.5, kmh:[7, 11, 16],  car:'baignoire', act:'seau',     recharge:2.4, apres:4, obj:[{k:'item',n:35},{k:'crash',n:1}] },
+  ravel:  { detour:1, etroit:1.15,  item:'gosette',    theme:'ravel',  len:1400, speed:18,   kmh:[16, 24, 33], car:'velo',      act:'saut',     recharge:5, act2:'sonnette', recharge2:2.5, apres:4, obj:[{k:'item',n:32},{k:'crash',n:1}] },
+  dinant: { detour:1, item:'savon',      theme:'dinant', len:1300, speed:16.5, kmh:[7, 11, 16],  car:'baignoire', act:'seau',     recharge:2.4, apres:3, obj:[{k:'item',n:35},{k:'crash',n:1}] },
   dunes:  { detour:1, item:'coquillage', theme:'dunes',  len:1950, speed:26,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:5, obj:[{k:'figures',n:8},{k:'crash',n:1}] },
   balade: { detour:1, item:'hochet', items:['hochet', 'sucette'], theme:'ville', len:1250, speed:15.5, kmh:[20, 30, 40], car:'bebe', act:'sonnette', recharge:2.5, apres:0, obj:[{k:'item',n:32},{k:'crash',n:1}] },   // « Baby on board » : une scène au départ, une panne à la fin
 };
 // Routes bonus : « fige » = toujours à 150 km/h ; « peages » = [premier, écart] en mètres, une flèche verte = 1 au multiplicateur (7 vertes = ×7) ; « chrono » (Allemagne) = pas de péage, c'est le temps qui multiplie ; « fourche » = [distance après le péage, longueur de l'écartement, partie droite].
-export const DETOURS = ['digue', 'doudou', 'terril', 'ravel', 'dinant', 'dunes', 'balade'], ARR_DETOUR = 300;
+export const DETOURS = ['digue', 'balade', 'doudou', 'terril', 'dinant', 'ravel', 'dunes'], ARR_DETOUR = 300;
 // Sauts : durée (s) et hauteur (m) au bouton et au tremplin ; au-dessus de « passe » mètres, plus rien ne touche. « figure » : durée d'une figure.
 export const SAUT = { bouton:[1.05, 2.7], tremplin:[1.35, 3.8], passe:.9, figure:.62 };
 // à partir de quelle étape (0 = Bruxelles) chaque nouveauté apparaît ; tout est débloqué au tour 2 et sur le Ring sans fin
 export const SERIE = { temps:.52, haut:10, encore:5 };                 // cuberdons d'affilée : la note monte jusqu'à « haut », et « encore » cuberdons plus tard, une vie revient (puis le double, le triple… dans la même étape)
 export const VIES = 10, ROUES = VIES - 3;                               // jauge la plus longue ; une roue de secours par niveau, chacune ajoute une place
-export const UNLOCK = { cam:1, entree:1, pepe:1, tracteur:1, praline:1, speeder:2, speculoos:2, pistolet:2, caravan:3, choux:3, mayo:3, boar:4, ice:4, fog:4, convoi:5 };
+export const UNLOCK = { cam:1, entree:1, pepe:1, tracteur:1, praline:1, speeder:2, speculoos:2, pistolet:2, boar:3, ice:3, fog:3, caravan:4, choux:4, mayo:4, convoi:5 };
 
 // Entrées d'autoroute : la bretelle arrive de la droite en courbe et rejoint la bande d'urgence au bout de « len » mètres (u = mètres depuis son début).
 // Le chauffard s'insère à u = « ou », « devant » mètres devant la voiture, freine à « frein » fois l'allure pendant « tient » s, puis file. « vise » : délai (s) où la bande visée s'éclaire. « vide » : zone sans autre obstacle autour de l'insertion.
@@ -119,7 +120,7 @@ export const VEHICLES = [
   { id:'combi',    price:7800, paint:5, perk:'police' },    // jamais flashé : ni radar, ni bande d'arrêt d'urgence
   { id:'roadstar', price:8400, paint:1, perk:'rocket' },    // démarre avec une fusée, vole plus longtemps
   { id:'volante',  price:0,    paint:0, perk:'volante', offert:true },  // offerte à la fin du niveau caché : elle survole toute la circulation
-  { id:'char',     price:10000, paint:3, perk:'char' },                 // s'achète, ou offert à qui a toutes les étoiles du jeu (mode Gros Bill) ; il compte pour tout, pour que les joueurs peu adroits aient aussi le dernier niveau ; tous les avantages, indestructible, plus large, canon devant et derrière
+  { id:'char',     price:100000, paint:3, perk:'char' },                 // s'achète, ou offert à qui a toutes les étoiles du jeu (mode Gros Bill) ; il compte pour tout, pour que les joueurs peu adroits aient aussi le dernier niveau ; tous les avantages, indestructible, plus large, canon devant et derrière
 ];
 // Canettes à lancer, débloquées avec le cuistax : prix en cuberdons (13 centimes pièce), bac, réserve maximale, cadeau à l'achat du cuistax ;
 // « vite » : vitesse par rapport à la voiture (m/s), « pause » entre deux lancers, « lourd » : canettes pour un poids lourd ou une touche de boss, « pv » : l'amende devant la police.

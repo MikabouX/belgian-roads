@@ -26,8 +26,9 @@ async def main():
             if sys.argv[1:] and nom not in sys.argv[1:]: continue
             u = await pg.evaluate("async s => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(s); await i.decode(); const k = document.createElement('canvas'); k.width = k.height = 160; k.getContext('2d').drawImage(i, 0, 0); return k.toDataURL('image/webp', .92); }", svg)
             open(os.path.join(OUT, nom + '.webp'), 'wb').write(base64.b64decode(u.split(',')[1]))
-        for tour in (0, 1) if not sys.argv[1:] else ():
-            for i, k in enumerate(['bxl', 'mons', 'val', 'liege', 'ard', 'anv']):
+        for tour in (0, 1) if not sys.argv[1:] or 'sky_bxl' in sys.argv else ():
+            for i, k in enumerate(['bxl', 'mons', 'val', 'ard', 'liege', 'anv']):
+                if sys.argv[1:] and 'sky_' + k not in sys.argv: continue
                 u = await pg.evaluate("([i, tour]) => { const { G, S, R } = __br; G.startLevel({ level:i, tour }); S.fogNext = 1e9; for(let t = 0; t < 7; t += .05){ S.player.inv = 5; S.lives = 3; G.frame(.05); } S.objs = S.objs.filter(o => o.s - S.pos > 45); S.shake = S.flash = 0; S.player.inv = 0; R.dbg.parts.length = 0; for(let n = 0; n < 14; n++) R.draw(.05); R.draw(.001); const c = document.getElementById('c'), k = document.createElement('canvas'); k.width = 640; k.height = 272; k.getContext('2d').drawImage(c, 0, 0, c.width, c.height, 0, 0, 640, 272); return k.toDataURL('image/webp', .82); }", [i, tour])
                 open(os.path.join(OUT, f'sky_{k}{"2" if tour else ""}.webp'), 'wb').write(base64.b64decode(u.split(',')[1]))
         VUES = { 'digue':(20, 1), 'doudou':(7.5, 1), 'terril':(12, 2), 'ravel':(15, 1), 'dinant':(17, 1), 'dunes':(13, 2), 'balade':(9, 2) }   # niveau : secondes de route, bande
