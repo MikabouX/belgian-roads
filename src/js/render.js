@@ -454,7 +454,7 @@ export function draw(dt){
 function camera(dt, garage, v){
   const p = S.player, port = W/H < .8, k = Math.min(1, dt*7), sh = (S.shake || 0), fl = p.lift || 0;
   if(garage){
-    view.orbit += dt*.35; const a = view.orbit, d = port ? 9.6 : 8.4, cx = p.x, cz = -ZP - 1.8; cam.position.set(cx + Math.sin(a)*d, 2.7, cz + Math.cos(a)*d); cam.fov = port ? 56 : 36; cam.setViewOffset(W, H, port ? 0 : W*.16, H*(port ? .16 : 0), W, H); cam.lookAt(cx, 1.15, cz); cam.updateProjectionMatrix(); camS.fov = 0; return;
+    view.orbit += dt*.35; const a = view.orbit, long = view.vehicle === 'bus', d = (port ? 9.6 : 8.4)*(long ? 1.42 : view.vehicle === 'char' ? 1.2 : 1), cx = p.x, cz = -ZP - (long ? .6 : 1.8); cam.position.set(cx + Math.sin(a)*d, 2.7, cz + Math.cos(a)*d); cam.fov = port ? 56 : 36; cam.setViewOffset(W, H, port ? 0 : W*.16, H*(port ? .16 : 0), W, H); cam.lookAt(cx, 1.15, cz); cam.updateProjectionMatrix(); camS.fov = 0; return;
   }
   if(view.mode === 'aire'){ const y = .03; cam.position.set(AX + 4.3, y + 1.9, AZ + 2.7); cam.fov = port ? 50 : 32; cam.setViewOffset(W, H, port ? 0 : W*.17, port ? H*.2 : 0, W, H); cam.lookAt(AX - .3, y + 1.12, AZ - .1); cam.updateProjectionMatrix(); return; }
   if(view.mode === 'station'){ RD.cameraStation(cam, port, W, H); return; }
@@ -650,14 +650,14 @@ function drawBoss(dt){
   }
 }
 // Points d'appui par véhicule (mètres, avant agrandissement) : canon [hauteur, recul], coude [côté, hauteur, recul], baraki [côté, recul], charnière de portière (0 = pas de portière)
-const AP = { titine:{ c:[1.95, -1], e:[-.8, 1.55, -1.72], g:[-1.3, -1.6], h:-2.45 }, camion:{ c:[2.03, -2.5], e:[-.93, 1.5, -2.1], g:[-1.36, -2], h:-2.95 }, break:{ c:[1.9, -1.1], e:[-.82, 1.5, -1.8], g:[-1.34, -1.7], h:-2.55 }, cuistax:{ c:[1.98, -1.2], e:[-.78, 1.3, -1.7], g:[-1.2, -1.6], h:0 }, tracteur:{ c:[2.4, -1], e:[-1.0, 1.44, -.75], g:[-1.5, -.65], h:0 }, roadstar:{ c:[1.28, -.85], e:[-.84, 1.16, -1.75], g:[-1.3, -1.65], h:0 } };
+const AP = { titine:{ c:[1.95, -1], e:[-.8, 1.55, -1.72], g:[-1.3, -1.6], h:-2.45 }, camion:{ c:[2.03, -2.5], e:[-.93, 1.5, -2.1], g:[-1.36, -2], h:-2.95 }, break:{ c:[1.9, -1.1], e:[-.82, 1.5, -1.8], g:[-1.34, -1.7], h:-2.55 }, cuistax:{ c:[1.98, -1.2], e:[-.78, 1.3, -1.7], g:[-1.2, -1.6], h:0 }, tracteur:{ c:[2.4, -1], e:[-1.0, 1.44, -.75], g:[-1.5, -.65], h:0 }, char:{ c:[1.2, -2.0], e:[-1.52, 1.05, -2.9], g:[-2.05, -2.8], h:0 }, combi:{ c:[2.06, -1.1], e:[-.9, 1.34, -2.3], g:[-1.4, -2.2], h:0 }, bus:{ c:[2.5, -2.2], e:[-1.0, 1.72, -3.5], g:[-1.5, -3.3], h:0 }, roadstar:{ c:[1.28, -.85], e:[-.84, 1.16, -1.75], g:[-1.3, -1.65], h:0 } };
 let traces = [], roues = [], canP = [0, 1, 0];
 export const lisse = (t, a, d) => { const u = clamp((t - a)/d, 0, 1); return u*u*(3 - 2*u); }, mix = (a, b, k) => a.map((v, i) => v + (b[i] - v)*k);
 function drawFinale(dt){
   const f = S.fin, t = f.t, p = S.player, A = AP[view.vehicle], K = 1.06, a = f.yaw, ca = Math.cos(a), sa = Math.sin(a), cx = p.x, cz = -ZP - 2, slide = f.v/f.v0, y0 = p.lift*5.4;
   const C = (x, y, z) => { const r = z*K + 2, X = x*K; return [cx + X*ca + r*sa, y*K, cz - X*sa + r*ca]; };          // repère de la voiture (origine à l'arrière) vers la route
   const o = C(0, 0, 0), roll = Math.sin(clamp((t - .15)/2.4, 0, 1)*Math.PI)*.085 + (t > 2.2 ? Math.exp(-(t - 2.2)*5)*Math.sin((t - 2.2)*22)*.03 : 0) - .025*lisse(t, 2.6, .3)*(1 - lisse(t, 3.1, .3));
-  put('p_' + view.vehicle, o[0], y0, o[2], K, a, view.paint, 0, roll); const cn = C(0, A.c[0], A.c[1]); put('canon', cn[0], cn[1] + y0, cn[2], 1, a, null, 0, roll); blob.put(cx, .035, cz, 3.1, a, null, 0, 0, 1, 5.2);
+  put('p_' + view.vehicle, o[0], y0, o[2], K, a, view.paint, 0, roll); if(view.vehicle === 'bus'){ const j = C(0, 0, JOINT), th = a*.55; put('p_busarr', j[0], y0, j[2], K, th, view.paint, 0, roll*.6); blob.put(j[0] + 1.7*Math.sin(th), .034, j[2] + 1.7*Math.cos(th), 2.9, th, null, 0, 0, 1, 4.2); } const cn = C(0, A.c[0], A.c[1]); if(view.vehicle === 'char') put('p_chart', cn[0], cn[1] + y0, cn[2], K, a, view.paint, 0, roll); else put('canon', cn[0], cn[1] + y0, cn[2], 1, a, null, 0, roll); blob.put(cx, .035, cz, 3.1, a, null, 0, 0, 1, 5.2);
   if(view.lights > .15) for(const s of [-1, 1]){ const h = C(s*.62, .68, -3.45); glow.put(h[0], h[1], h[2], 2.6*view.lights, 0, _c.setRGB(.9, .82, .6)); }
   if(f.v > 2.5 && t > .3) for(let i = 0; i < 4; i++){ const w = C(i % 2 ? .74 : -.74, 0, i < 2 ? -.7 : -2.8), n = { x:w[0], s:S.pos - w[2] }, q = roues[i]; if(q){ const dx = n.x - q.x, ds = n.s - q.s, l = Math.hypot(dx, ds); if(l < .4) continue; if(l < 6){ traces.push({ x:q.x, s:q.s, a:Math.atan2(-dx, ds), l:l + .05 }); if(traces.length > 256) traces.shift(); } } roues[i] = n; }
   for(const q of traces) put('trace', q.x, .024, Z(q.s), 1, q.a, null, 0, 0, 1, q.l);
@@ -679,15 +679,28 @@ function grandsPhares(x, lift){                                         // plein
   beam.put(x, .06, z, 7.5, 0, _c.setRGB(.33*q, .31*q, .22*q), 0, 0, 1, 78); beam.put(x, .065, z, 4.4, 0, _c.setRGB(.26*q, .25*q, .2*q), 0, 0, 1, 46); beam.put(x, .07, z, 2.8, 0, _c.setRGB(.2*q, .2*q, .16*q), 0, 0, 1, 20);
   for(const s of [-1, 1]) glow.put(x + s*.55, .85 + lift, z - .1, 5.5*k, 0, _c.setRGB(1.1, 1.05, .85)); for(let i = 1; i < 6; i++) glow.put(x, .9, z - i*9, 5 + i*2.4, 0, _c.setRGB(.2*k, .19*k, .14*k));
 }
+// l'arrière du bus articulé : il suit le soufflet avec retard, dépasse un peu, puis se range
+const JOINT = -.72, queue = { x:0, v:0, th:0, ok:false };
+function arriereBus(dt, x, y, yaw, pitch, roll, couleur, fixe){
+  const K = 1.06, L = 2.1, jx = x + JOINT*K*Math.sin(yaw), jz = -ZP + JOINT*K*Math.cos(yaw);
+  if(fixe !== undefined || !queue.ok){ queue.x = jx; queue.v = 0; queue.th = fixe || 0; queue.ok = fixe === undefined; }
+  else { const h = Math.min(dt, .05); for(let i = 0; i < 2; i++){ queue.v += ((jx - queue.x)*150 - queue.v*13)*h/2; queue.x += queue.v*h/2; } queue.th = Math.asin(clamp((queue.x - jx)/L, -.62, .62)) + dying*1.1; }
+  put('p_busarr', jx, y, jz, K, queue.th, couleur, pitch*.6, roll*.7); blob.put(jx + 1.7*Math.sin(queue.th), .034, jz + 1.7*Math.cos(queue.th), 2.9, queue.th, null, 0, 0, 1, 4.2);
+  return [jx + 3.14*K*Math.sin(queue.th), jz + 3.14*K*Math.cos(queue.th)];
+}
+function drawObus(){ for(const b of S.obus || []){ const z = Z(b.s); put('babelutte', b.x, b.y, z, 1.7, Math.sin(b.t*9)*.7, null, b.t*11, 0); glow.put(b.x, b.y, z + .4, 4.4, 0, _c.setRGB(.62, .5, .3)); for(let i = 1; i < 5; i++) if(b.s - b.s0 > i*1.2) glow.put(b.x, b.y, z + i*1.2, 2.4 - i*.35, 0, _c.setRGB(.4 - i*.07, .32 - i*.06, .18 - i*.035)); } }
 function drawPlayer(dt, garage){
-  const p = S.player, id = 'p_' + view.vehicle; if(S.mode === 'dying') dying = Math.min(1, dying + dt*1.4); else dying = 0;
+  drawObus(); const p = S.player, id = 'p_' + view.vehicle; if(S.mode === 'dying') dying = Math.min(1, dying + dt*1.4); else dying = 0;
   const inv = p.inv > 0 && S.star <= 0 && Math.floor(time*14) % 2 === 0 && S.mode === 'play' && !(S.doudou && S.doudou.st === 'pris'), al = RD.allure(view.vehicle), fg = RD.figure(), rampe = S.station && S.mode === 'station' ? terrain(p.x, (S.pos % 960) + ZP) : 0; const lift = p.lift*5.4 + Math.sin(time*4)*.16*p.lift + (S.haut || 0) + al[0] + rampe, hop = Math.sin(clamp(p.hop, 0, 1)*Math.PI)*.75, vib = S.mode === 'play' || S.mode === 'title' ? Math.sin(time*47)*.012 + Math.sin(time*13.3)*.012 : 0;
   const yaw = -clamp((p.vx || 0)*.026, -.36, .36) + dying*1.9 + (S.lock > 0 ? Math.sin(time*16)*.4*S.lock : 0), roll = clamp((p.vx || 0)*.012, -.17, .17) + al[1], pitch = -p.lift*.1 - penteIci*.9 + hop*.18 + (S.drag > 0 ? -.05*S.drag : 0);
   if(!inv && fg) put(id, p.x + fg[0], lift + hop + fg[1]*1.06, -ZP + fg[2]*1.06, 1.06, yaw + fg[4], view.paint, pitch + fg[3], roll + fg[5]);
   else if(!inv) put(id, p.x, lift + hop + vib + (view.vehicle === 'cuistax' ? .04 : 0), -ZP, 1.06, yaw, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, pitch, roll);
-  const sh = 1 - p.lift*.55 - Math.min(.5, (S.haut || 0)*.14); blob.put(p.x, .035, -ZP - 1.8, 3.0*sh, yaw, null, 0, 0, 1, 5*sh); if(garage) return;
-  if(!inv && !RD.SANS_FEUX[view.vehicle]){ lights(p.x, -ZP + .1, view.vehicle === 'titine' ? .6 : .7, .74 + lift + hop, false, S.drag > .2 || (S.brakeT || 0) > 0); if(p.lift > .1) for(const s of [-1, 1]){ glow.put(p.x + s*.42, .5 + lift, -ZP + .5, 2.4 + Math.random()*.9, 0, _c.setRGB(1.3, .6, .2)); glow.put(p.x + s*.42, .3 + lift, -ZP + 1.3, 1.6 + Math.random(), 0, _c.setRGB(.9, .3, .1)); if(Math.random() < dt*30) burst(p.x + s*.42, .3 + lift, ZP - 1, 'spark', 1); } }
-  const bs = S.boss; if(bs && !inv){ const A = AP[view.vehicle].c, u = clamp((bs.t - .35)/.45, 0, 1), k = u < 1 ? u*(1 + .5*Math.sin(u*Math.PI)) : 1; if(k > 0) put('canon', p.x, lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06 + S.recul*.24, k, yaw, null, pitch + S.recul*.07, roll); if(S.recul > .45){ const q = S.recul; glow.put(p.x, lift + A[0]*1.06 + .8, -ZP + A[1]*1.06 - 1.5, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); } }
+  const bus = view.vehicle === 'bus' && !inv ? arriereBus(dt, p.x, lift + hop + vib, yaw, pitch, roll, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, garage ? .16 : undefined) : null;
+  if(view.vehicle === 'combi' && !inv){ const g = Math.floor(time*(view.calm ? 2.5 : 5)) % 2 ? 1 : -1; glow.put(p.x + g*.4, 2.2 + lift + hop, -ZP - 1.8, 2.1, 0, _c.setRGB(.05, .2, .8)); glow.put(p.x - g*.5, 2.15 + lift + hop, -ZP - .1, 1.3, 0, _c.setRGB(.05, .18, .7)); }
+  if(view.vehicle === 'char' && !inv){ const A = AP.char.c, q = S.mode === 'play' ? S.recul : 0; put('p_chart', p.x + A[1]*1.06*Math.sin(yaw), lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06*Math.cos(yaw) + q*.3, 1.06, yaw*.6, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, pitch + q*.05, roll); if(q > .45) glow.put(p.x, 1.95 + lift, -ZP - 5.8, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); if(S.prop > .5 && S.mode === 'play'){ const k = (S.prop - .5)*1.4; glow.put(p.x, 1.1 + lift, -ZP + .9, 2.7*k, 0, _c.setRGB(1*k, .5*k, .14*k)); } }
+  const sh = 1 - p.lift*.55 - Math.min(.5, (S.haut || 0)*.14); blob.put(p.x, .035, -ZP - 1.8, (view.vehicle === 'char' ? 4.3 : 3.0)*sh, yaw, null, 0, 0, 1, 5*sh); if(garage) return;
+  if(!inv && !RD.SANS_FEUX[view.vehicle]){ lights(bus ? bus[0] : p.x, bus ? bus[1] + .1 : -ZP + .1, view.vehicle === 'titine' ? .6 : .7, .74 + lift + hop, false, S.drag > .2 || (S.brakeT || 0) > 0); if(p.lift > .1) for(const s of [-1, 1]){ glow.put(p.x + s*.42, .5 + lift, -ZP + .5, 2.4 + Math.random()*.9, 0, _c.setRGB(1.3, .6, .2)); glow.put(p.x + s*.42, .3 + lift, -ZP + 1.3, 1.6 + Math.random(), 0, _c.setRGB(.9, .3, .1)); if(Math.random() < dt*30) burst(p.x + s*.42, .3 + lift, ZP - 1, 'spark', 1); } }
+  const bs = S.boss; if(bs && !inv && view.vehicle !== 'char'){ const A = AP[view.vehicle].c, u = clamp((bs.t - .35)/.45, 0, 1), k = u < 1 ? u*(1 + .5*Math.sin(u*Math.PI)) : 1; if(k > 0) put('canon', p.x, lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06 + S.recul*.24, k, yaw, null, pitch + S.recul*.07, roll); if(S.recul > .45){ const q = S.recul; glow.put(p.x, lift + A[0]*1.06 + .8, -ZP + A[1]*1.06 - 1.5, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); } }
   if(S.feu > 0 && !inv) grandsPhares(p.x, lift);
   if(view.vehicle === 'bebe' && !inv) RB.passager(p.x, lift + hop + vib, yaw, roll); drawOdin(dt, p.x, lift); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
   if(sol && S.mode === 'play' && !S.haut && !S.fly && Math.random() < dt*(sol === 3 ? 26 : view.vehicle === 'moto' ? 22 : 5)) burst(p.x + rand(-.6, .6), .15, ZP - .4, sol === 3 ? 'ecume' : S.theme === 'terril' ? 'suie' : sol === 1 || S.theme === 'dunes' ? 'sable' : 'dust', 1);
@@ -703,7 +716,7 @@ on('strike', (x, s) => { bolt(x, 0, -s, 18, 5, rand(-.12, .12), .24); bolt(x, 0,
 on('boum', (x, y, s, k) => boums.push({ x, y, z:-s, k, t:0 }));
 on('mousse', () => burst(canP[0], canP[1] + .16, -canP[2], 'mousse', 26));
 on('perdus', (n, quoi = 'cub') => { for(let i = 0; i < n; i++) tombes.push({ n:quoi, x:S.player.x + rand(-.6, .6), y:1.4, z:-ZP - rand(0, 1.8), vx:rand(-4.6, 4.6), vy:rand(5, 9), vz:rand(-3.5, 1.5), r:rand(0, 6), vr:rand(-9, 9), t:0 }); });
-on('reset', () => { tombes.length = 0; boums.length = 0; traces.length = roues.length = 0; bolts.length = 0; parts.length = 0; hen.length = 0; camS.x = 0; });
+on('reset', () => { tombes.length = 0; boums.length = 0; traces.length = roues.length = 0; bolts.length = 0; parts.length = 0; queue.ok = false; hen.length = 0; camS.x = 0; });
 on('dying', () => { const d = S.bonus && S.bonus.detour; burst(S.player.x, 1.2, ZP + 2, d ? (sol === 3 ? 'ecume' : 'dust') : 'smoke', 24); if(!d) burst(S.player.x, 1.2, ZP + 2, 'glass', 24); });
 on('goutte', (x, z) => burst(x, 1, z, 'ecume', 1));
 on('fete', () => { for(let i = 0; i < 5; i++) burst(rand(-8, 8), rand(5, 9), ZP + rand(6, 22), 'confetti', 26); });
