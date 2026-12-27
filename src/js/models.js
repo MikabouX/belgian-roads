@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Nature de la matière, rangée dans le 4e canal de la couleur (lue par le shader de render.js).
-export const PAINT = 0, GLASS = .25, GLOW = .5, METAL = .75, MATTE = 1, CREPI = .07;        // crépi : prend la couleur de l'exemplaire, comme la peinture, mais sans reflet
+export const PAINT = 0, GLASS = .25, GLOW = .5, METAL = .75, MATTE = 1, CREPI = .07, BRIQUE = 1.5;        // crépi : prend la couleur de l'exemplaire, comme la peinture, mais sans reflet
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 export class Builder {
@@ -236,8 +236,8 @@ V.p_cuistax = B => {    // le cuistax de la Côte
 };
 V.p_tracteur = B => { const c = new Builder(); V.tracteur(c); shift(B, c, 0, 0, 0, 0, 0, .84); B.rbox(.9, .5, .5, 0, .9, .15, '#a5793f', MATTE, .05); };
 // le bus « Tantôt » : un petit bus de ligne tout rond, nom et dessin inventés (couleur = le haut de la caisse)
-const LETTRES = { P:[[0,0,0,1],[0,1,.7,1],[.7,1,.95,.76],[.95,.76,.7,.48],[.7,.48,0,.48]], L:[[0,1,0,0],[0,0,.9,0]], I:[[.5,0,.5,1]], C:[[1,.85,.75,1],[.75,1,.25,1],[.25,1,0,.7],[0,.7,0,.3],[0,.3,.25,0],[.25,0,.75,0],[.75,0,1,.15]], E:[[0,0,0,1],[0,1,.95,1],[0,.5,.8,.5],[0,0,.95,0]], T:[[0,1,1,1],[.5,0,.5,1]], A:[[0,0,.5,1],[.5,1,1,0],[.22,.36,.78,.36]], N:[[0,0,0,1],[0,1,1,0],[1,0,1,1]], O:[[.25,0,.75,0],[.75,0,1,.3],[1,.3,1,.7],[1,.7,.75,1],[.75,1,.25,1],[.25,1,0,.7],[0,.7,0,.3],[0,.3,.25,0]], '^':[[.2,1.22,.5,1.44],[.5,1.44,.8,1.22]], 7:[[0,1,1,1],[1,1,.35,0]], 1:[[.15,.75,.5,1],[.5,1,.5,0]] };
-function mot(B, txt, h, sens, u0, y, n, color, mat){           // sens : 'g' et 'd' = flancs, 'a' = arrière ; u0 = le milieu du mot, n = la face
+const LETTRES = { G:[[1,.86,.75,1],[.75,1,.25,1],[.25,1,0,.7],[0,.7,0,.3],[0,.3,.25,0],[.25,0,.75,0],[.75,0,1,.3],[1,.3,1,.48],[1,.48,.55,.48]], F:[[0,0,0,1],[0,1,.95,1],[0,.5,.75,.5]], R:[[0,0,0,1],[0,1,.7,1],[.7,1,.95,.76],[.95,.76,.7,.5],[.7,.5,0,.5],[.4,.5,1,0]], S:[[1,.86,.7,1],[.7,1,.25,1],[.25,1,0,.76],[0,.76,.95,.26],[.95,.26,.7,0],[.7,0,.25,0],[.25,0,0,.14]], U:[[0,1,0,.28],[0,.28,.25,0],[.25,0,.75,0],[.75,0,1,.28],[1,.28,1,1]], V:[[0,1,.5,0],[.5,0,1,1]], Y:[[0,1,.5,.5],[1,1,.5,.5],[.5,.5,.5,0]], P:[[0,0,0,1],[0,1,.7,1],[.7,1,.95,.76],[.95,.76,.7,.48],[.7,.48,0,.48]], L:[[0,1,0,0],[0,0,.9,0]], I:[[.5,0,.5,1]], C:[[1,.85,.75,1],[.75,1,.25,1],[.25,1,0,.7],[0,.7,0,.3],[0,.3,.25,0],[.25,0,.75,0],[.75,0,1,.15]], E:[[0,0,0,1],[0,1,.95,1],[0,.5,.8,.5],[0,0,.95,0]], T:[[0,1,1,1],[.5,0,.5,1]], A:[[0,0,.5,1],[.5,1,1,0],[.22,.36,.78,.36]], N:[[0,0,0,1],[0,1,1,0],[1,0,1,1]], O:[[.25,0,.75,0],[.75,0,1,.3],[1,.3,1,.7],[1,.7,.75,1],[.75,1,.25,1],[.25,1,0,.7],[0,.7,0,.3],[0,.3,.25,0]], '^':[[.2,1.22,.5,1.44],[.5,1.44,.8,1.22]], 7:[[0,1,1,1],[1,1,.35,0]], 1:[[.15,.75,.5,1],[.5,1,.5,0]] };
+export function mot(B, txt, h, sens, u0, y, n, color, mat){           // sens : 'g' et 'd' = flancs, 'a' = arrière ; u0 = le milieu du mot, n = la face
   const l = h*.62, pas = h*.86, t = h*.17, N = txt.replace(/\^/g, '').length, P = (u, v) => sens === 'a' ? [u0 + u, y + v, n] : [n, y + v, u0 + (sens === 'd' ? -u : u)]; let i = -1;
   for(const c of txt){ if(c !== '^') i++; const x = (i - (N - 1)/2)*pas - l/2; for(const [a, b, d, e] of LETTRES[c]) pillar(B, ...P(x + a*l, b*h), ...P(x + d*l, e*h), t, color, mat); }
 }
@@ -546,6 +546,10 @@ F.poing = B => B.blob(.075, 0, .06, 0, '#e3a47c', MATTE);
 F.can = B => { B.cyl(.062, .062, .2, 0, 0, 0, '#c8102e', PAINT, { seg:14 }); B.geo(new THREE.CylinderGeometry(.063, .063, .07, 14, 1, true), '#ffffff', PAINT, 0, .1, 0); for(const y of [.0, .195]) B.cyl(.058, .058, .012, 0, y, 0, '#d4a531', METAL, { seg:14 }); };
 
 F.vide = B => B.box(.001, .001, .001, 0, 0, 0, W, MATTE);
+// murs antibruit, par tronçons de 4 m : tôle rainurée et bande vitrée, ou planches ; origine au pied, la face travaillée vers la route (x négatif)
+D.mur = B => { B.box(.34, .55, 4.02, 0, 0, 0, '#b9b5aa', MATTE); B.box(.2, 3.3, .2, 0, 0, 2, '#7d8792', METAL); B.box(.12, 1.75, 3.84, 0, .55, 0, '#7fa08c', MATTE); for(let i = 0; i < 4; i++) B.box(.07, .16, 3.84, -.09, .70 + i*.42, 0, '#93b5a0', MATTE); B.box(.05, .95, 3.84, 0, 2.3, 0, '#8fb4c4', GLASS); B.box(.12, .07, 4.0, 0, 3.23, 0, '#7d8792', METAL); };
+D.murbois = B => { B.box(.34, .45, 4.02, 0, 0, 0, '#a9a498', MATTE); B.box(.2, 2.95, .2, 0, 0, 2, '#5f5043', MATTE); const c = ['#a07a52', '#946e48', '#ab845b']; for(let i = 0; i < 6; i++) B.box(.10, .385, 3.84, i % 2 ? -.02 : 0, .45 + i*.40, 0, c[i % 3], MATTE); B.box(.26, .08, 4.02, 0, 2.86, 0, '#6b5038', MATTE, { rz:.12 }); };
+D.tree2 = D.tree; D.haie = B => { for(let i = 0; i < 4; i++) B.blob(1, 0, .8, i*1.8 - 2.7, '#5c9a46', MATTE); }; D.lisiere = B => { for(let i = 0; i < 3; i++) B.blob(1.6, 0, 3.2, i*3 - 3, '#4f8c40', MATTE); };
 D.house2 = D.house3 = D.house; F.pilote = F.vide; for(const k of ['cartes', 'barbecue', 'benne', 'hamac', 'quilles', 'danseur', 'radio', 'tricot', 'peche', 'trampo', 'sauteur']) D['ch_' + k] = O.worker; D.ch_palette = F.vide;   // les vrais modèles sont dans modeles.bin
 export const DEFS = { ...V, ...O, ...I, ...D, ...F };
 const cache = {};

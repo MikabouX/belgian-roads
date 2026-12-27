@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { S, on, PPOS, vel, rand, pick, clamp, unlocked, shuffle} from './game.js';
 import { BONUS, ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
-import { fourche, largeur, ILOT } from './fourche.js';
+import { fourche, largeur, ILOT } from './fourche.js'; import { faitHerbe, regleHerbe, montreHerbe } from './herbe.js';
 import { BASC, bascule, ecart } from './bascule.js';
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { figure, nomFigure } from './figures.js';
 const model = n => n.includes('+') ? figure(n) : simple(n);
-import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-vol.js';
+import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-rue.js'; import './modeles-vol.js';
 import * as RB from './rendu-balade.js';
 import * as RV from './rendu-vol.js';
 import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js';
@@ -65,19 +65,26 @@ THREE.ShaderChunk.color_vertex = `
  #ifdef USE_COLOR_ALPHA
 	vColor = vec4( color.rgb, 1. ); float mk = color.a;
 	#ifdef USE_INSTANCING_COLOR
-	 if( mk < .1 ) vColor.rgb *= instanceColor.rgb;
+	 if( mk < .1 || mk > 1.1 ) vColor.rgb *= instanceColor.rgb;
 	#endif
-	vMat = vec2( mk < .04 ? .55 : mk < .1 ? 0. : mk < .3 ? 1. : mk > .7 && mk < .8 ? .7 : 0., mk > .4 && mk < .6 ? 1. : 0. );
+	vMat = vec2( mk > 1.4 ? -2. : mk > 1.1 ? -1. : mk < .04 ? .55 : mk < .1 ? 0. : mk < .3 ? 1. : mk > .7 && mk < .8 ? .7 : 0., mk > .4 && mk < .6 ? 1. : 0. );
  #else
 	vMat = vec2( 0. );
  #endif
 #else
 ${THREE.ShaderChunk.color_vertex}
 #endif`;
+// une feuille prend la lumière de sa boule de feuillage, même vue de dos
+THREE.ShaderChunk.normal_fragment_begin = THREE.ShaderChunk.normal_fragment_begin.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;\n#ifdef USE_FX\n if( vMat.x < -.5 ) faceDirection = 1.0;\n#endif');
 THREE.ShaderChunk.color_fragment = `
 #ifdef USE_FX
  #ifdef USE_COLOR_ALPHA
 	diffuseColor.rgb *= vColor.rgb;
+	if( vMat.x < -1.5 ){                                                  // un mur de briques : le motif suit le mur, qu'il longe la route ou qu'il lui fasse face
+		vec2 bq = vec2( vW.x + uFx.z - vW.z, vW.y )/vec2( .46, .19 ); bq.x += .5*mod( floor( bq.y ), 2. ); vec2 bi = floor( bq ), bf = abs( fract( bq ) - .5 ), bw = fwidth( bq );
+		float bk = smoothstep( .95, .25, max( bw.x, bw.y ) ), bh = fract( sin( dot( mod( bi, 97. ), vec2( 12.9898, 78.233 ) ) )*437.585 ), bj = max( smoothstep( .44 - bw.x, .46 + bw.x, bf.x ), smoothstep( .38 - bw.y, .42 + bw.y, bf.y ) );
+		diffuseColor.rgb *= mix( .94, mix( .74 + .42*bh, 1.12, bj ), bk ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( .50, .46, .41 ), bj*bk*.42 );
+	}
  #endif
 #else
 ${THREE.ShaderChunk.color_fragment}
@@ -127,8 +134,8 @@ class Pool {
   }
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; } this.n = 0; }
 }
-const CAP = { v_nuage:18, v_pont:8, v_ballon:22, gp_lampe:10, cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
-Object.assign(CAP, { facadeV:80, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
+const CAP = { v_nuage:18, v_pont:8, v_ballon:22, gp_lampe:10, cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, tree2:60, haie:70, lisiere:60, mur:60, murbois:60, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
+Object.assign(CAP, { facadeV:80, facadeVa:24, facadeVb:24, facadeVc:24, facadea:30, facadeb:30, maisonquaia:16, maisonquaib:16, apparta:16, appartb:16, appartc:16, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
 export function put(objet, ...a){ const name = nomFigure(objet, a[2]), loin = a[2] < OMBRE, k = loin ? name + '~' : name; let p = pools[k]; if(!p) p = pools[k] = new Pool(model(name), CAP[name.replace(/\+\d?$/, '')] || 14, matFx, { cast:!loin && !NOCAST[name], receive:true }); p.put(...a); }
@@ -146,7 +153,7 @@ export function init(cv){
   const sc = sun.shadow.camera; sc.left = -24; sc.right = 24; sc.top = 56; sc.bottom = -26; sc.near = 1; sc.far = 130; sun.shadow.bias = -.0006; sun.shadow.normalBias = .05;
   uEnvS.value = new THREE.Color(); uEnvG.value = new THREE.Color(); uSunV.value = new THREE.Vector3(0, 1, 0); uSunC.value = new THREE.Color();
   matFx = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }); fx(matFx);
-  makeGround(); makeSky(); makeEffects();
+  makeGround(); faitHerbe({ scene, fx, uG, TERR }); makeSky(); makeEffects();
   theme(S.theme || 'mons', S.sky || 'jour'); resize();
 }
 function fx(m){ m.defines = { ...(m.defines || {}), USE_FX:'' }; m.onBeforeCompile = sh => { Object.assign(sh.uniforms, { uFx, uEnvS, uEnvG, uSunV, uSunC }, m.userData.u || {}); if(m.userData.patch) m.userData.patch(sh); }; m.customProgramCacheKey = () => m.userData.key || 'fx'; }
@@ -207,7 +214,10 @@ function makeGround(){
         c = mix( c, vec3( .5, .47, .42 ), clamp( ln( x, -3.5, .4 ) + ln( x, 0., .4 ) + ln( x, 3.48, .4 ), 0., 1. )*.55 ); c = mix( c, vec3( .52, .5, .46 ), clamp( ln( x, -7.2, .5 ) + ln( x, 7.2, .5 ), 0., 1. )*.75 );
         vec4 ch = textureLod( uNoise, ( floor( vec2( x, s )*3.2 ) + .5 )/256., 0. ); vec2 cf = abs( fract( vec2( x, s )*3.2 ) - .5 ); if( ch.g > .95 && max( cf.x, cf.y ) < .17 ) c = mix( c, ch.b < .33 ? vec3( .8, .05, .05 ) : ch.b < .66 ? vec3( .9, .65, .03 ) : vec3( .85 ), smoothstep( 55., 10., d0 ) );
       } else if( uSol > .5 && uSol < 3.5 ){                           // la Meuse : vaguelettes, lignes de flotteurs, berges
-        road01 = 0.; float a = texture2D( uNoise, vec2( x*.045 + uTime*.1, s*.03 ) ).r, b = texture2D( uNoise, vec2( x*.11 - uTime*.1, s*.075 + uTime*.1 ) ).r; c = mix( vec3( .02, .13, .14 ), vec3( .05, .27, .25 ), a ) + vec3( .22, .30, .30 )*smoothstep( .62, .8, a*.5 + b*.62 )*smoothstep( 170., 30., d0 ); eau = .5;
+        road01 = 0.; float a = texture2D( uNoise, vec2( x*.045 + uTime*.1, s*.03 ) ).r, b = texture2D( uNoise, vec2( x*.10 - uTime*.1, s*.26 + uTime*.1 ) ).r, f3 = texture2D( uNoise, vec2( x*.21 + uTime*.1, s*.52 - uTime*.2 ) ).r;
+        // la rivière : vert profond, reflets des façades à droite et des rochers à gauche, petites vagues couchées et éclats de soleil
+        float vg = ( b - .5 )*.6 + ( f3 - .5 )*.7*smoothstep( 90., 12., d0 ); c = mix( vec3( .015, .105, .105 ), vec3( .04, .215, .19 ), a*.7 + .15 ); c = mix( c, vec3( .20, .13, .06 ), smoothstep( 2.5, 10.5, x + vg*5. )*.42 ); c = mix( c, vec3( .10, .115, .085 ), smoothstep( 3., 11., -x + vg*5. )*.5 );
+        c *= 1. + vg*1.5; c += vec3( .30, .40, .38 )*smoothstep( .16, .34, vg )*smoothstep( 200., 20., d0 )*.55; c += vec3( .95, .95, .85 )*smoothstep( .33, .42, vg )*step( .45, a )*smoothstep( 120., 15., d0 )*.6; eau = .42;
         float fl = ( ln( x, -3.5, .3 ) + ln( x, 0., .3 ) + ln( x, 3.48, .3 ) )*step( .3, fract( s/1.5 ) ); c = mix( c, fract( s/3. ) < .5 ? vec3( .8, .05, .04 ) : vec3( .85 ), clamp( fl, 0., 1. )*.9 );
         float r = x < 0. ? -x - 11. - 1.2*sin( s*.11 ) - .6*sin( s*.37 ) : x - 11.2; if( r > 0. ){ c = x < 0. ? mix( vec3( .22, .2, .15 ), uGrass, smoothstep( 1., 4., r + n1.r*2. ) ) : vec3( .4, .38, .33 ); eau = 0.; } else c += .35*exp( -r*r*5. );
       } else if( ville ){                                             // la rue : asphalte, bordures, dalles du trottoir
@@ -227,9 +237,11 @@ function makeGround(){
         vec4 h = textureLod( uNoise, ( vec2( lane + ( inO > .5 ? 17. : 0. ), cell ) + .5 )/256., 0. );
         float base = mix( .108 + .035*n2.r + .03*( n1.r - .5 ), .058 + .008*n1.r, nw );
         c = vec3( base*.97, base, base*1.07 );
-        float patch1 = step( .74, h.g )*( 1. - nw )*step( .16, fract( s/15. ) )*step( fract( s/15. ), .16 + .3 + h.b*.45 ); c *= 1. - .38*patch1;
+        float patch1 = step( .74, h.g )*( 1. - nw )*step( .16, fract( s/15. ) )*step( fract( s/15. ), .16 + .3 + h.b*.45 ); vec4 gt = texture2D( uNoise, vec2( x, s )*1.9 ); float pg = smoothstep( 46., 5., d0 ); c *= 1. + ( gt.g - .5 )*.55*pg*( 1. - .5*nw ); c += vec3( .05 )*step( .93, gt.b )*pg*( 1. - nw );
+        float fp = fract( s/15. ), fl2 = fract( ( x + 7. )/3.5 ), b0 = .16, b9 = .16 + .3 + h.b*.45, bp = min( min( fp - b0, b9 - fp )*15., min( fl2 - .05, .95 - fl2 )*3.5 );      // réparation : un rectangle un peu en retrait des lignes, cerné de goudron
+        patch1 = step( .80, h.g )*( 1. - nw )*step( 0., bp + ( n1.r - .5 )*.12 ); c *= 1. - patch1*( .24 + .08*gt.g ); c *= 1. - .20*step( .80, h.g )*( 1. - nw )*( 1. - smoothstep( .03, .09 + fwidth( s )*.8, abs( bp ) ) )*smoothstep( 110., 25., d0 );
         c += vec3( .03 )*step( .9, h.b )*( 1. - nw );
-        float wt = abs( fract( ( x + 7. )/3.5 ) - .5 ); c *= 1. - .13*smoothstep( .1, .0, abs( wt - .22 ) );       // traces de roues
+        float wt = abs( fract( ( x + 7. )/3.5 ) - .5 ); c *= 1. - .13*smoothstep( .1, .0, abs( wt - .22 ) ); c *= 1. + .10*smoothstep( .30, .5, wt ); c *= 1. - .16*smoothstep( .12, .0, wt )*smoothstep( .35, .7, n3.r );       // traces de roues, bord plus clair, huile au milieu
         c *= 1. - .3*( 1. - smoothstep( .0, .012, abs( n3.r - .55 ) ) )*smoothstep( .55, .75, n2.r )*( 1. - nw )*smoothstep( 70., 15., d0 );  // fissures
         float jt = abs( fract( s/15. + .5 ) - .5 )*15.; c *= 1. - .25*( 1. - smoothstep( .05, .05 + fwidth( s )*1.5, jt ) )*( 1. - nw )*smoothstep( 80., 20., d0 );
         float wear = mix( .62 + .38*smoothstep( .3, .55, n1.r ), 1., nw );
@@ -242,19 +254,25 @@ function makeGround(){
         c = mix( c, vec3( .95, .55, .02 ), prov*clamp( ln( xf, -6.85, .24 ) + ln( xf, 3.48, .28 ) + ( ln( xf, -3.5, .2 ) + ln( xf, 0., .2 ) )*dash, 0., 1. )*.95 );      // marquage jaune
         // rainures sonores au bord de la bande d'arrêt d'urgence
         c *= 1. - .35*ln( x, 3.85, .22 )*step( .5, fract( s*1.6 ) )*smoothstep( 60., 15., d0 );
-      } else if( !chemin && x > -10.25 && x < -7.15 ){ c = mix( vec3( .13, .125, .115 ), uGrass*.62, smoothstep( .38, .55, n1.r ) );
+      } else if( !chemin && x > -10.25 && x < -7.15 ){ vec4 b1 = texture2D( uNoise, vec2( x*1.7, s*.55 ) ); float pr = smoothstep( 62., 6., d0 ); c = mix( vec3( .15, .142, .128 )*( .8 + .6*b1.g ), uGrass*( .50 + .22*n1.r )*( 1. + ( b1.g*.6 + b1.b*.4 - .5 )*pr*1.2 ), smoothstep( .36, .52, n1.r + ( b1.r - .5 )*.25 ) );
       } else {
         float side = chemin ? abs( x ) - uBord : x > 0. ? x - 7. : -24.65 - x;
-        vec3 gr = uGrass*( .62 + .55*n1.r + .35*( n2.r - .5 ) );
+        // l'herbe : brins serrés de près, plaques plus sèches ou plus grasses, trèfles et fleurs, bande fauchée le long de la glissière
+        vec4 b1 = texture2D( uNoise, vec2( x*1.7, s*.55 ) ), b2 = texture2D( uNoise, vec2( x*.42 + 3., s*.16 ) ); float pr = smoothstep( 62., 6., d0 ), brin = ( b1.g*.6 + b1.b*.4 - .5 )*pr;
+        float sec = smoothstep( .42, .72, n2.r*.55 + b2.r*.45 ), haut = smoothstep( 2.2, 4.2, side + n1.r*1.6 );
+        vec3 gr = uGrass*( .60 + .42*n1.r + .30*( b2.r - .5 ) ); gr = mix( gr, gr*vec3( 1.22, 1.06, .62 ), sec*.62 ); gr = mix( gr*vec3( 1.10, 1.08, .96 ), gr*vec3( .80, .90, .80 ), haut*.75 ); gr *= 1. + brin*( .75 + .7*haut );
+        gr *= 1. - .22*smoothstep( .55, .30, b2.g*.4 + n1.r*.6 )*haut*pr;
+        vec2 fq = vec2( x, s )*2.3; vec4 fh = textureLod( uNoise, ( floor( fq ) + .5 )/256., 0. ); vec2 fo = fract( fq ) - .5 - ( fh.gb - .5 )*.5; float champ = smoothstep( .5, .62, texture2D( uNoise, vec2( x, s )/41. ).r );
+        gr = mix( gr, fh.b < .4 ? vec3( .92, .74, .10 ) : fh.b < .8 ? vec3( .88, .88, .82 ) : vec3( .78, .10, .06 ), step( .62, fh.g )*champ*smoothstep( .15, .09, length( fo ) )*smoothstep( 34., 12., d0 )*step( 1.6, side )*.9*( 1. - uOrn ) );
         float fw = 34. + 22.*step( 0., x ), fi = floor( s/60. ), fj = floor( side/fw );
         vec4 h = textureLod( uNoise, ( vec2( fi + ( x > 0. ? 40. : 80. ), fj + 7. ) + .5 )/256., 0. );
         int k = int( floor( h.g*4.99 ) ); vec3 fc = k == 0 ? uF[0] : k == 1 ? uF[1] : k == 2 ? uF[2] : k == 3 ? uF[3] : uF[4];
         float rows = h.b > .5 ? sin( side*3.4 ) : sin( s*2.6 ); rows *= smoothstep( 1.6, .3, max( fwidth( side*3.4 ), fwidth( s*2.6 ) ) );
         if( uTulip > .5 ) fc = mix( fc, uF[ int( mod( fj*2. + floor( side/3.2 ) + fi, 5. ) ) ], .85 );
-        fc *= .8 + .22*rows + .25*( n2.r - .5 );
+        fc *= .8 + .22*rows + .25*( n2.r - .5 ) + .45*brin; fc *= .90 + .20*b2.r;
         float ed = smoothstep( .0, 1.6, min( mod( side, fw ), mod( s, 60. ) ) );
-        c = mix( gr, fc, smoothstep( 13., 17., side )*mix( .55, 1., ed ) );
-        c = mix( ( chemin ? uPiste*.86 : vec3( .2, .185, .16 ) )*( .8 + .4*n1.r ), c, smoothstep( .3, chemin ? 2.4 : 1.5, side + ( n1.r - .5 )*1.2 ) );
+        c = mix( gr, fc, smoothstep( 13., 17., side )*mix( .35, 1., ed ) ); c *= 1. - .30*smoothstep( 1.5, .2, abs( min( mod( side, fw ), mod( s, 60. ) ) - .7 ) )*smoothstep( 13., 17., side )*( 1. - uOrn );
+        c = mix( ( chemin ? uPiste*.86 : vec3( .2, .185, .16 ) )*( .72 + .4*n1.r + .5*( b1.g - .5 )*pr + .1 ), c, smoothstep( .3, chemin ? 2.4 : 1.5, side + ( n1.r - .5 )*1.2 + ( b1.r - .5 )*.5*pr ) );
       }
       wetK = max( uFx.w*road01, eau ); c *= 1. - .42*uFx.w*road01;
       diffuseColor.rgb = c;`)
@@ -284,8 +302,12 @@ function makeSky(){
 // La vallée vue du haut du terril : une grande plaine de champs qui se perd dans la brume.
 let valMesh;
 function vallee(){
-  const P = [], C = [], I = [], R = [60, 170, 260, 340, 430, 540, 680, 860, 1080, 1290], n = 40, br = col(T.haze), tons = ['#6a6a4c', '#7f7a50', '#59603f', '#8c7f4e', '#4f5a44'];
-  for(let i = 0; i < R.length - 1; i++) for(let j = 0; j < n; j++){ const a = j/n*Math.PI*2, b = (j + 1)/n*Math.PI*2, k = P.length/3, c = new THREE.Color(tons[(i*7 + j*3 + (i*j) % 4) % 5]).lerp(br, Math.min(1, .25 + .8*Math.pow(i/(R.length - 2), .7))); for(const [r, q] of [[R[i], a], [R[i + 1], a], [R[i + 1], b], [R[i], b]]){ P.push(Math.cos(q)*r, 0, Math.sin(q)*r); C.push(c.r, c.g, c.b); } I.push(k, k + 2, k + 1, k, k + 3, k + 2); }
+  const P = [], C = [], I = [], br = col(T.haze), tons = ['#6f7a4a', '#a58e4c', '#5c7a48', '#b8a05a', '#4c6a42', '#8c7a48', '#7f9a55']; let q = 9; const h = () => (q = (q*16807) % 2147483647)/2147483647;
+  const face = (p, ton, k) => { const c = new THREE.Color(ton).lerp(br, k), n = P.length/3; for(const [x, z] of p){ P.push(x, 0, z); C.push(c.r, c.g, c.b); } I.push(n, n + 2, n + 1, n, n + 3, n + 2); };
+  // des parcelles de travers, de plus en plus pâles vers l'horizon, bordées de haies
+  for(let a = -14; a < 14; a++) for(let b = -14; b < 14; b++){ const L = 92, j = (u, v) => { const t = Math.sin(u*12.9898 + v*78.233)*43758.5453, w = Math.sin(u*39.346 + v*11.135)*24634.6345; return [(u + (t - Math.floor(t) - .5)*.55)*L, (v + (w - Math.floor(w) - .5)*.55)*L]; }, p = [j(a, b), j(a + 1, b), j(a + 1, b + 1), j(a, b + 1)], m = Math.hypot((a + .5)*L, (b + .5)*L); if(m > 1290) continue; const k = Math.min(1, .16 + .84*Math.pow(m/1250, .72)); face(p, tons[Math.floor(h()*7)], k);
+    if(h() < .7){ const [x1, z1] = p[0], [x2, z2] = p[h() < .5 ? 1 : 3], d = Math.hypot(x2 - x1, z2 - z1) || 1, w = 2.2 + h()*3.4, u = -(z2 - z1)/d*w, v = (x2 - x1)/d*w; face([[x1 - u, z1 - v], [x2 - u, z2 - v], [x2 + u, z2 + v], [x1 + u, z1 + v]], '#33502f', k); }
+    if(h() < .10) for(let i = 0; i < 5; i++){ const x = p[0][0] + 20 + h()*50, z = p[0][1] + 20 + h()*50, e = 2.2 + h()*2.6; face([[x - e, z - e], [x + e, z - e], [x + e, z + e], [x - e, z + e]], h() < .5 ? '#a5523c' : '#c9795a', k); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
   if(valMesh) { valMesh.geometry.dispose(); valMesh.geometry = g; return; }
   valMesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors:true, fog:false, depthWrite:false, depthTest:false, side:THREE.DoubleSide })); valMesh.material.defines = { NO_BEND:'' }; valMesh.renderOrder = -18; valMesh.frustumCulled = false; scene.add(valMesh);
@@ -295,7 +317,7 @@ export function theme(th, sky){
   T = SKY[sky]; const TH = THEMES[th];
   if(!R3) return;
   paintSky(skyC, sky); skyTex.needsUpdate = true; paintSkyline(silC, TH.sk || th, sky); silTex.needsUpdate = true;
-  uG.uGrass.value.set(TH.grass); for(let i = 0; i < 5; i++) uG.uF.value[i].set(TH.fields[i % TH.fields.length]); uG.uHill.value = hillV = TH.hill*1.15; uG.uTulip.value = TH.red ? 1 : 0; sol = TH.sol || 0; uG.uSol.value = sol; uG.uPlat.value.set(sol ? 0 : 7, sol === 4 ? (TH.bord || 7) + 3.5 : sol ? 400 : 21); uG.uPiste.value.set(TH.piste || '#888888'); uG.uOrn.value = TH.ornieres || 0; uG.uBord.value = TH.bord || 7; for(const r of rails) r.visible = !sol && !view.vol; if(view.vol) for(const q of ranges) if(rails.includes(q[0])) q[1] = !sol;
+  uG.uGrass.value.set(TH.grass); for(let i = 0; i < 5; i++) uG.uF.value[i].set(TH.fields[i % TH.fields.length]); uG.uHill.value = hillV = TH.hill*1.15; uG.uTulip.value = TH.red ? 1 : 0; sol = TH.sol || 0; uG.uSol.value = sol; uG.uPlat.value.set(sol ? 0 : 7, sol === 4 ? (TH.bord || 7) + 3.5 : sol ? 400 : 21); uG.uPiste.value.set(TH.piste || '#888888'); uG.uOrn.value = TH.ornieres || 0; uG.uBord.value = TH.bord || 7; regleHerbe(th, sol, TH.bord || 7); for(const r of rails) r.visible = !sol && !view.vol; if(view.vol) for(const q of ranges) if(rails.includes(q[0])) q[1] = !sol;
   if(th === BONUS.terril.theme) vallee(); if(valMesh) valMesh.visible = false; R3.setClearColor(T.haze, 1);
   uG.uHaze.value.set(T.haze); scene.fog.color.set(T.haze);
   uEnvS.value.set(T.g[1]).lerp(col(T.haze), .45); uEnvG.value.set(T.gnd).multiplyScalar(.45); uSunC.value.set(T.key).multiplyScalar(T.keyI*.55);
@@ -430,7 +452,7 @@ export function draw(dt){
   hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*(1 - .5*tn)*(1 + (S.fin ? 1.1*L*lisse(S.fin.t, 1.5, 1.5) : 0)); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI*(1 - tn)*(1 - .5*fogK);
   const sx = T.sun ? (T.sun.x - .5)*2 : .3; sun.position.set(clamp(sx, -.55, .55)*52, 62, 18 - 30); sun.target.position.set(0, 0, -30); if(view.mode === 'station' || view.mode === 'quai'){ sun.position.set(RD.SX - 13, 25, RD.SZ + 34); sun.target.position.set(RD.SX, 0, RD.SZ); hemi.intensity *= 1.25; } uSunV.value.set(sx*.7, .55, -.6).normalize();
   const near = 70, far = ZFAR - 5; scene.fog.near = near*(1 - fogK) + 8*fogK; scene.fog.far = far*(1 - fogK) + 62*fogK; if(T.rain){ scene.fog.near *= .55; scene.fog.far *= .86; }
-  uFx.value.x = p.x; uFx.value.y = L; uFx.value.z = pos % 960; uFx.value.w = (T.wet || 0)*(1 - tn); uG.uSmooth.value = S.smoothFrom === undefined ? 1e6 : S.smoothFrom - pos; uG.uTime.value = time % 10;
+  uFx.value.x = p.x; uFx.value.y = L; uFx.value.z = pos % 960; uFx.value.w = (T.wet || 0)*(1 - tn); uG.uSmooth.value = S.smoothFrom === undefined ? 1e6 : S.smoothFrom - pos; uG.uTime.value = time % 10; montreHerbe(tn < .5 && view.mode !== 'station' && view.mode !== 'quai' && view.mode !== 'aire', lvlQ);
   skyMesh.rotation.y = head + time*.0006; silMesh.rotation.y = -Math.PI/2 + head; skyMesh.position.set(cam.position.x, 0, cam.position.z); silMesh.position.copy(skyMesh.position); silMesh.visible = tn < .8; if(valMesh){ valMesh.visible = !!pte; valMesh.position.set(cam.position.x, cam.position.y - 34 - 44*(penteIci ? 1 : .4), cam.position.z); valMesh.rotation.y = head; }
   signN = 0; const halte = view.mode === 'aire' || view.mode === 'station' || view.mode === 'quai'; uG.uHill.value = halte ? 0 : hillV;
 
@@ -464,7 +486,7 @@ function dessineVol(dt){
   if(!solVol){ solVol = RV.creeSol(fx); scene.add(solVol); RV.attache(scene, matFx); }
   if(!view.vol){ view.vol = true; ranges = [ground, silMesh, valMesh, rain, streaks, ...rails].filter(m => m).map(m => [m, m.visible]); for(const [m] of ranges) m.visible = false; solVol.visible = true; uBC.w = 1; const c = sun.shadow.camera; view.ombre = [c.left, c.right, c.top, c.bottom, c.far]; RV.oublie(); }
   if(S.mode !== 'vol' && !S.vol){ sortVol(); return; }
-  const v = S.vol, place = v.cy !== undefined, t = place ? Math.min(v.cy, 130) : 0; uFx.value.y = 0; uFx.value.z = 0; uDec.x = uPen.x = uFou.x = 1e6; uDec.w = uPen.z = uFou.w = 0; view.lights = 0; signN = 0; view.leger = lvlQ === 0;
+  const v = S.vol, place = v.cy !== undefined, t = place ? Math.min(v.cy, 130) : 0; montreHerbe(false, 0); uFx.value.y = 0; uFx.value.z = 0; uDec.x = uPen.x = uFou.x = 1e6; uDec.w = uPen.z = uFou.w = 0; view.lights = 0; signN = 0; view.leger = lvlQ === 0;
   hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*(place ? 1.25 : 1.05); if(place){ hemi.color.lerp(col('#ffe2bd'), .55); hemi.groundColor.lerp(col('#e0a45c'), .5); hemi.intensity *= 1.3; } R3.setClearColor(place && v.cy < 45 ? T.g[0] : T.haze, 1); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI;
   const c = sun.shadow.camera, carte = v.ph === 'carte', d = carte ? 60 : place ? 46 : v.ph === 'visite' ? v.tour.R + 18 : 40, cx = carte ? 0 : v.ph === 'visite' ? v.tour.x : v.x, cz = carte ? -40 : v.ph === 'visite' ? -(v.tour.s - S.pos) : place ? -14 : -34; if(c.right !== d){ c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.far = 260; c.updateProjectionMatrix(); } sun.target.position.set(cx, 0, cz); sun.position.set(cx + (place ? -46 : 50), place ? 62 : 96, cz + (place ? 40 : 34)); uSunV.value.set(place ? -.5 : .4, .6, .4).normalize();
   scene.fog.near = place ? 160 : 210; scene.fog.far = v.ph === 'carte' ? 1400 : place ? 620 : 700; if(v.ph === 'carte') scene.fog.near = 600; skyMesh.rotation.y = place ? .4 : 0; RV.dessine(dt);
@@ -515,12 +537,14 @@ function drawAire(dt){
 const inTun = s => (S.bridges || []).some(b => b.kind === 'tunnel' && s > b.s - 2 && s < b.s + b.len + 2);
 
 const MAISONS = { x:['house', 'house3', 'house', 'house', 'house3', 'house2'], ard:['house2', 'house2', 'house3', 'house2', 'house2', 'house'], blux:['house2', 'house2', 'house3', 'house2', 'house2', 'house'] };   // trois maisons selon la région
+// nuances de feuillage : du vert tendre au vert sombre, un peu de jaune
+const VERTS = ['#ffffff', '#f3ffd6', '#dff2cf', '#fff3c4', '#d3e8d6', '#ffffff', '#eaf7c6'];
 function drawDeco(){
   const ba = bascule();
   for(let o of S.deco){
     const z = Z(o.s); if(z < -ZFAR) continue; if(o.x > 0 && ((view.mode === 'aire' && z > -34) || ((view.mode === 'station' || view.mode === 'quai') && z > -58 && o.x < 62))) continue; if(lvlQ === 0 && z < -200) continue; const y = terrain(o.x, (S.pos % 960) - z), a = o.seed || 0, left = o.x < -8; if(ba){ const k = ecart(o.s, ba); if(k) o = { ...o, x:o.x + k }; } if(sol && RD.decor(o, z, y)) continue;
     switch(o.kind){
-      case 'house': put((MAISONS[S.theme] || MAISONS.x)[Math.floor(a*7.3 % 6)], o.x, y - .2, z, .95 + o.sc*.12, (left ? Math.PI : 0) + (a % 1 - .5)*.3, ['#b8583f', '#a5523c', '#e9ddc6', '#c9795a', '#f0e6d2'][Math.floor(a % 5)]); break;
+      case 'house': put((MAISONS[S.theme] || MAISONS.x)[Math.floor(a*7.3 % 6)], o.x, y - .2, z, .95 + o.sc*.12, (left ? Math.PI : 0) + (a % 1 - .5)*.3, ['#d0705a', '#c46248', '#f0e6d2', '#d88a68', '#f4ecdc'][Math.floor(a % 5)]); break;
       case 'tower': put('tower', o.x, y, z, 9 + a % 5, 0, null, 0, 0, o.h || 20, 9 + a % 4); break;
       case 'frit': put('frit', o.x, y, z, 1.05, left ? Math.PI/2 : -Math.PI/2 + .9); if(view.lights > .3) glow.put(o.x - .9, y + 2.1, z + 1.2, 6, 0, _c.setRGB(.8, .55, .25)); break;
       case 'turbine': put('turbine', o.x, y, z, 1); put('blades', o.x, y + 26.3, z + 1.4, 1, .25, null, 0, time*.9 + a); break;
@@ -529,7 +553,9 @@ function drawDeco(){
       case 'aire': put('aire', o.x + 3, y + .05, z, 1.1, -.35); break;
       case 'cow': put('cow', o.x, y, z, 1.05, a); break;
       case 'hay': put('hay', o.x, y, z, 1, a); break;
-      default: put(o.kind, o.x, y - .1, z, o.sc*(o.kind === 'tree' ? 1.15 : 1), a, null, 0, Math.sin(time*1.3 + a)*.015, o.sc*(o.kind === 'poplar' ? 1.25 : 1.1));
+      case 'haie': case 'lisiere': put(o.kind, o.x, y - .2, z, o.sc, a % 1 < .5 ? 0 : Math.PI, VERTS[Math.floor(a % 7)], 0, 0, o.sc*(o.kind === 'haie' ? .9 : 1)); break;
+      case 'mur': put(o.v < .5 ? 'mur' : 'murbois', o.x, y, z, 1, left ? Math.PI : 0); break;
+      default: put(o.kind === 'tree' && a % 1 > .5 ? 'tree2' : o.kind, o.x, y - .1, z, o.sc*(o.kind === 'tree' ? 1.15 : 1), a, VERTS[Math.floor(a*3 % 7)], 0, Math.sin(time*1.3 + a)*.015, o.sc*(o.kind === 'poplar' ? 1.25 : 1.1));
     }
   }
 }
