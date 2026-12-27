@@ -182,6 +182,7 @@ class Figure:
             a=np.clip(1-force*np.maximum(0,occ/tot-.06),.22,1)[:,None]; col=np.tile(c,(len(v),1))
             if te is not None: col=te(v,nn,col)
             if mat==GLOW: a=np.ones_like(a)
+            if mat==GLASS: a=np.maximum(a,.75)
             lin=np.clip(col,0,1)**2.2*np.concatenate([a**.88,a**1.0,a**.94],1); out.append((v,t,nn,np.clip(lin,0,1)**(1/2.2),mat))
         s.out=out; return s
     def bilan(s): L=sorted(((len(o[1]),k) for k,o in enumerate(s.p)),reverse=True); print(len(L),'pièces ; les plus lourdes :',L[:10])

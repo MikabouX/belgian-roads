@@ -541,6 +541,7 @@ F.barakihead = B => {    // bonnet noir, gros nez, barbe de trois jours et grand
 F.limb = B => B.geo(new THREE.CylinderGeometry(.052, .064, 1, 9), '#e9b98f', MATTE, 0, .5, 0);
 F.can = B => { B.cyl(.062, .062, .2, 0, 0, 0, '#c8102e', PAINT, { seg:14 }); B.geo(new THREE.CylinderGeometry(.063, .063, .07, 14, 1, true), '#ffffff', PAINT, 0, .1, 0); for(const y of [.0, .195]) B.cyl(.058, .058, .012, 0, y, 0, '#d4a531', METAL, { seg:14 }); };
 
+F.vide = B => B.box(.001, .001, .001, 0, 0, 0, W, MATTE);
 export const DEFS = { ...V, ...O, ...I, ...D, ...F };
 const cache = {};
 export function model(name){ if(!cache[name]){ const b = new Builder(); DEFS[name](b); cache[name] = b.build(); } return cache[name]; }
