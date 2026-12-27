@@ -540,7 +540,7 @@ function drawBridges(){
         break; }
       case 'bridge':
         put('bridge', 0, 0, z); if(b.tag) put('tag', -3, 0, z);
-        if(b.folk){ const q = Math.sin(time*6), n = b.folk; const cnt = { gilles:4, moussis:4, stilts:2, giants:1, dragon:1, manneken:1, tchantches:2, brabo:1 }[n]; for(let i = 0; i < cnt; i++) put(n, b.fx + (i - (cnt - 1)/2)*3.1, 7.6 + Math.abs(Math.sin(time*5 + i*1.3))*.22, z + 1.2, n === 'dragon' ? 1.5 : n === 'giants' ? 1.7 : 1.7, n === 'dragon' ? 0 : Math.sin(time*2 + i)*.25, null, 0, q*.05*(i % 2 ? 1 : -1)); crowd(z, 7.55, b.s % 7); if(Math.random() < .06) burst(b.fx + rand(0, 10), 10, -z, 'confetti', 2); }
+        if(b.folk){ const q = Math.sin(time*6), n = b.folk; const cnt = { gilles:4, moussis:4, stilts:2, giants:1, dragon:1, manneken:1, tchantches:2, brabo:1 }[n]; for(let i = 0; i < cnt; i++) if(n === 'manneken') put(n, b.fx, 7.6, z + 1.4, 1.8, 0); else put(n, b.fx + (i - (cnt - 1)/2)*3.1, 7.6 + Math.abs(Math.sin(time*5 + i*1.3))*.22, z + 1.2, n === 'dragon' ? 1.5 : n === 'giants' ? 1.7 : 1.7, n === 'dragon' ? 0 : Math.sin(time*2 + i)*.25, null, 0, q*.05*(i % 2 ? 1 : -1)); crowd(z, 7.55, b.s % 7); if(Math.random() < .06) burst(b.fx + rand(0, 10), 10, -z, 'confetti', 2); }
         break;
       case 'entree': {                                                // panneau, balises le long de la courbe, flèches dans la pointe
         put('entsign', 8.7, 0, Z(b.s - 22), 1.25); const hm = S.pos % 960;

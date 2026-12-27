@@ -831,7 +831,7 @@ export function update(dt){
   p.vx += ((p.x - px0)/Math.max(dt, .001) - p.vx)*Math.min(1, dt*18);
   p.inv = Math.max(0, p.inv - dt); p.hop = Math.max(0, p.hop - dt*2.4);
   if(S.fly > 0){ S.fly -= dt; if(S.fly <= 0){ S.fly = 0; p.inv = Math.max(p.inv, .9); sfx('land'); emit('burst', p.x, .2, ZP + 1.5, 'dust', 16); if(char()) atterrit(); } }
-  { const fin = S.endless ? 1e9 : (S.bonus ? S.bonus.len : S.lv.len) - S.dist, but = survol() && fin > 70 ? (S.tunnel || S.bridges.some(b => b.kind === 'tunnel' && b.s - P < v*1.3 && b.s + b.len > P) ? .72 : S.bridges.some(b => PASSE[b.kind] && b.s - P < v*1.25 && b.s - P > -9) ? 2.3 : 1.35) : S.fly > .25 ? 1 : 0; p.lift += (but - p.lift)*Math.min(1, dt*(survol() ? 2.2 : 6)); }
+  { const fin = S.endless ? 1e9 : (S.bonus ? S.bonus.len : S.lv.len) - S.dist, but = survol() && fin > 70 ? (S.tunnel || S.bridges.some(b => b.kind === 'tunnel' && b.s - P < v*1.3 && b.s + b.len > P) ? .72 : S.bridges.some(b => PASSE[b.kind] && b.s - P < v*1.25 && b.s - P > -9) ? (S.bridges.some(b => b.folk === 'manneken' && Math.abs(b.s - P) < v*1.25) ? 3.2 : 2.3) : 1.35) : S.fly > .25 ? 1 : 0; p.lift += (but - p.lift)*Math.min(1, dt*(survol() ? 2.2 : 6)); }
   updateBalai(dt); updateObus(dt, vel()); if(S.mode !== 'play') return;
   S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt); S.recul = Math.max(0, S.recul - dt*5);
   if(!S.tut) S.dist += v*dt;

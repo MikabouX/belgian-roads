@@ -11,7 +11,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.13.0';
+export const VERSION = '2.13.1';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -130,7 +130,7 @@ let bubbleT = 0;
 // ---------- mode bébé, caché : dans les réglages, cinq touches rapides sur le titre (sur Apple TV, cinq fois Lecture/Pause ou X) ----------
 let bb = null, coups = [];
 export function toquer(){ if(screen !== 'settings' || sheet) return; const t = Date.now(); coups = coups.filter(v => t - v < 3000); coups.push(t); if(coups.length < 5) return; coups = []; audio.sfx('buy'); openSheet(`<h3>${L.ui.bebeT}</h3><p>${L.ui.bebeTxt}</p><p>${L.ui.bebeFin}</p>${btn('bebe', L.ui.bebeGo, 'yellow')}${btn('close', L.ui.close, 'ghost')}`); }
-function bebe(){ closeSheet(); if(setFrom === 'pause') bank(); last = { bebe:true }; begin(() => startEndless({ bebe:true })); $('hud').hidden = true; audio.music('loufoque'); bb = ecranBebe({ texte:L.ui.bebeX, unlock:audio.unlock, quitte(){ bb = null; title(); } }); }
+function bebe(){ closeSheet(); if(setFrom === 'pause') bank(); last = { bebe:true }; begin(() => startEndless({ bebe:true })); $('hud').hidden = true; audio.music('loufoque'); bb = ecranBebe({ texte:L.ui.bebeX, titre:L.ui.bebeCub, unlock:audio.unlock, quitte(){ bb = null; title(); } }); }
 export const enBebe = () => !!bb;
 // ---------- le niveau caché : seize lieux, puis la Grand-Place. Il s'ouvre par la carte « ??? » ; un seul lieu à la fois par la liste (réglages, cinq fois Y sur Apple TV) ----------
 let ev = null; export const enVol = () => ev;
