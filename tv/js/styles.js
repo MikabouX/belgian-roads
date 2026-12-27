@@ -216,41 +216,43 @@ input{width:560;height:66;dessin:curseur;radius:20}
 #boss div i{display:none}
 #bossH{display:block;size:29;margin:16 0 0 0;opacity:0}
 #bossH.on{opacity:1}
-#radio{couche:3;left:452;width:800;bottom:60;display:flex;dir:row;gap:20;background:#0d1320e8;radius:26;padding:20 26;size:29;ombre:none;opacity:0;transition:.3}
+/* rien sur la route : info trafic à gauche, consignes et objectifs à droite, messages courts dans le ciel */
+#radio{couche:3;left:90;width:440;top:344;display:flex;dir:row;gap:20;background:#0d1320e8;radius:26;padding:18 22;size:28;ombre:none;opacity:0;transition:.3}
 #radio.on{opacity:1}
 #radio p{flex:1}
 #radio b{display:block;color:#ffcf2e;size:27}
-#intro{couche:3;top:240;display:flex;align:center;gap:20;opacity:0;text-align:center}
+#intro{couche:3;right:90;top:190;max-width:680;display:flex;align:end;gap:16;opacity:0;text-align:left}
 #intro.on{opacity:1;anim:entree 3.4}
 #intro ul{background:#0d1320e0;radius:24;padding:20 30;size:31;display:flex;gap:10}
 #intro li{display:flex;dir:row;gap:16;align:center}
 #intro li .ic{color:#ffcf2e;width:34;height:34}
-#intro p{background:#0d1320e0;radius:24;padding:18 30}
+#intro p{background:#0d1320e0;radius:24;padding:18 26;size:29}
 #msgs{display:block}
-.m{couche:4;top:310;max-width:1200;size:66;weight:900;line-height:1.05;text-align:center;ombre:#000000c0;anim:message 1.9}
+.m{couche:4;top:112;display:block;max-width:1100;size:54;weight:900;line-height:1.05;text-align:center;ombre:#000000c0;anim:message 1.9}
 .m.out{anim:sort .15}
 .m.bad{color:#ffb1a8}
 .m.good{color:#b4f5c9}
 .m.gold{color:#ffe07a}
 .m.warn{color:#ffd08a}
 .m.ice{color:#c9efff}
-.m.odin{size:94;color:#ffffff;ombre:#4a2400}
+#hud.retro .m{top:306}
+#hud.chef .m{top:300}
+.m.odin{size:76;color:#ffffff;ombre:#4a2400}
 .p{couche:4;left:0;top:0;weight:900;size:48;ombre:#000000d0;anim:envol .85}
 .p.bad{color:#ff9d93}
 .p.good{color:#a5f3bf}
 .p.gold{color:#ffdf70}
 .p.near{color:#8fe0ff}
-#tut{couche:3;top:330;display:flex;align:center;gap:22;opacity:0;transition:.3}
+#tut{couche:3;right:90;top:190;width:440;display:flex;align:stretch;gap:14;opacity:0;transition:.3}
 #tut.on{opacity:1}
-#tut p{background:#0d1320ee;radius:28;padding:24 40;weight:800;size:40;text-align:center;max-width:980;line-height:1.2}
-#tut img{width:140}
+#tut p{background:#0d1320ee;radius:26;padding:18 24;weight:800;size:31;text-align:left;line-height:1.2}
+#tut img{width:96;self:center}
 #tut .pas{color:#ffcf2e;margin:0 16 0 0}
 #tut.eclair .pas{display:block;margin:0 0 6 0}
 #tut p.ok{color:#b4f5c9}
 #tut p.rate{color:#ffd08a}
-#tut button{background:#0d1320d0;radius:20;padding:12 26;size:28;color:#dbe4f4}
-#hud.retro #tut{top:320}
-.hand{width:130;height:130;dessin:geste;display:block}
+#tut button{background:#0d1320d0;radius:18;padding:10 22;size:25;text-align:center;color:#dbe4f4}
+.hand{width:100;height:100;self:center;dessin:geste;display:block}
 #bau{couche:1;left:700;right:700;top:700;height:26;dessin:jauge;opacity:0;transition:.2}
 #bau.on{opacity:1}
 #bau i{display:none}
@@ -288,7 +290,7 @@ input{width:560;height:66;dessin:curseur;radius:20}
 .perm img{width:62}
 #odin{couche:0;marge:0;left:0;top:0;width:1920;height:1080;dessin:odin;opacity:0;transition:.25}
 #odin.on{opacity:1;anim:odin 1}
-#toast{couche:9;bottom:150;background:#ffffff;color:#12161f;weight:800;size:34;radius:26;padding:22 36;max-width:1100;text-align:center;opacity:0;transition:.25}
+#toast{couche:9;bottom:60;background:#ffffff;color:#12161f;weight:800;size:34;radius:26;padding:22 36;max-width:1100;text-align:center;opacity:0;transition:.25}
 #toast.on{opacity:1}
 #fondu{couche:4.5;left:0;top:0;width:1920;height:1080;marge:0;background:#05070b;opacity:0;transition:.34}
 #fondu.on{opacity:1}

@@ -59,7 +59,7 @@ globalThis.BR = {
   async demarre(){ t0 = now(); G.initState(); await chargeFigures(); R.init(ecran); const n = Object.keys(DEFS); reste = n.filter(k => !DETOUR.test(k)); tard = n.filter(k => DETOUR.test(k)); BR.charge = true; },
   image(ms, touches){                                                   // appelé à chaque image de la télé
     if(!BR.pret){ if(!BR.charge || chauffe(reste, 60)) return 0; audio.unlock(); sonFige(); UI.start(); pastilles(false); console.log(`BR pret en ${Math.round(now() - t0)} ms, ${globalThis.__gl.getParameter(0x1F01)}`); BR.pret = true; }
-    const t = now(); if(touches) for(const k of touches.split(' ')) touche(k); minuteries(); sonTick(); uneImage(t); const L = ouvert(); if(L && $('screen')._d) retouche(); choisit(); affiche(t, Math.min(.1, ms/1000), globalThis.__larg || 1920, globalThis.__haut || 1080); if(L) choisit(); else if(tard.length === 0) tard = [];
+    const t = now(); if(touches) for(const k of touches.split(' ')) touche(k); minuteries(); sonTick(); uneImage(t); const L = ouvert(); if(!L){ if($('tut')._c.includes('on') && $('intro')._c.includes('on')) $('intro').className = ''; const c = !$('boss').hidden, h = $('hud'); if(h._c.includes('chef') !== c) h.classList.toggle('chef', c); } if(L && $('screen')._d) retouche(); choisit(); affiche(t, Math.min(.1, ms/1000), globalThis.__larg || 1920, globalThis.__haut || 1080); if(L) choisit(); else if(tard.length === 0) tard = [];
     if(L && tard.length && nomEcran !== 'pause' && nomEcran !== 'over') chauffe(tard, 3);
     const d = now() - t; M.n++; M.total += ms; M.js += d; if(ms > 25) M.lentes++; M.recent.push(ms); if(M.recent.length > 60) M.recent.shift(); return BR.racine() ? 2 : 1;
   },

@@ -99,6 +99,8 @@ Le jeu du téléphone (`src/js`) tourne **sans modification** dans JavaScriptCor
 - `node tv/fabrique.mjs` refait `tv/ressources/tv.js` : **à lancer et à enregistrer après tout changement de `src/js`** (le Mac n'a pas Node).
 - Essai sous Linux avec le même moteur JavaScript, sans accélérateur : `bash tv/essai/essai.sh images dossier scénario.js` ; `MUET=1` mesure le calcul sans dessiner (4 à 5 ms par image), `SON=fichier.raw` enregistre le son. Essai dans une Apple TV virtuelle : GitHub, « Compiler et essayer le prototype Apple TV ».
 - Icône en couches et bannière : `python3 tv/icones.py`. Version : `tv/version.txt`. Envoi à TestFlight : Mac, Menu Claude, choix 19 (`~/Claude/Outils/envoyer-belgian-tv.sh`), même fiche App Store Connect que l'iPhone.
+- Disposition en route (0.2.1) : rien au milieu de la route. `#tut` et `#intro` à droite, `#radio` à gauche, messages courts `.m` en haut dans le ciel (plus bas si le rétroviseur ou le boss est là : classes `retro` et `chef` sur `#hud`), `#toast` tout en bas. Attention aux noms de classe partagés dans `styles.js` : `.folk` est à la fois l'album et un ton de message.
+- La branche `appletv` contient `v2.10` (bus, combi, Char-Lemagne) depuis le 27/12, avant leur mise en ligne.
 
 ## Fabriquer et tester
 - `npm install` puis `npm run build` (esbuild) → `www/`. three est bloqué en 0.186.
