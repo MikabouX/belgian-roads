@@ -20,7 +20,7 @@ export const LECONS_ECLAIR = {
   sonnette:[geste('sonnette', 1), 'kA', 'sonnette', 1], lance:[geste('lance', 1), 'kA', 'lance', 1], seau:[geste('seau', 1), 'kA', 'seau', 1], saut:[() => geste('saut', 1)() || geste('saut', 2)(), 'kZ', 'saut', 1], figure:[geste('figure', 1), 'kA', 'figure', 1]
 };
 // Les nouveautés d'une étape passent chacune une première fois, même si le hasard les oublie.
-const NEUF = { 1:['praline', 'roue'], 2:['speeder', 'speculoos', 'pistolet'], 3:['caravan', 'choux', 'mayo'], 4:['ice', 'boar'], 5:['convoi'] }, NOM = { speeder:'graisse' };
+const NEUF = { 1:['praline'], 2:['speeder', 'speculoos', 'pistolet'], 3:['caravan', 'choux', 'mayo'], 4:['ice', 'boar'], 5:['convoi'] }, NOM = { speeder:'graisse' };
 const manque = () => vues && !S.bonus && !S.endless && !S.tour && NEUF[S.level] ? NEUF[S.level].filter(k => !vues().includes(NOM[k] || k)) : [];
 export function prevoit(){                                               // au départ d'une étape
   S.lecon = null; S.leconT = 5; S.relance = [.38, .52, .66]; manque().forEach((k, i) => S.sched.push({ at:S.lv.len*(.1 + i*.14), kind:k })); S.sched.sort((a, b) => a.at - b.at);

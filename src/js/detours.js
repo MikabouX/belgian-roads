@@ -1,7 +1,7 @@
 // Belgian Roads – les Détours (la digue, le Doudou, le motocross du terril et des dunes, le RAVeL, les baignoires) et la station-service du Luxembourg.
 // Règles seulement, aucun affichage. Personne n'est jamais blessé : les passants sautent de côté.
 import { S, PPOS, vel, emit, sfx, msg, pop, gain, rand, pick, clamp, shuffle, weighted, addMult, crash, bouche, stepWorld, setMode } from './game.js';
-import { VOIE, LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
+import { VIES, VOIE, LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
 import { traverse } from './issue.js';
 import { RANGS_BALADE, rangeeBalade, updateBalade } from './balade.js';
 
@@ -30,6 +30,7 @@ export function rangeeDetour(arr){
   const libres = shuffle(voies.filter(l => meet > S.laneEnd[l] + 5)), prend = (l, len = 2) => { S.laneEnd[l] = meet + len; }, met = o => { S.objs.push({ seed:Math.random()*9, ...o }); return o; };
   const quoi = B.items ? pick(B.items) : B.item, item = (l, s, i, y) => met({ type:'item', item:quoi, lane:l, x:LANE_X[l], s, w:2, l:1.8, spd:0, bonus:true, seed:i, y }), fixe = (type, l, w, len, o = {}) => { met({ type, lane:l, x:LANE_X[l], s:P + arr*(1 - (o.spd || 0)/b), w, l:len, spd:0, hit:true, ...o }); prend(l, len); };
   const file = (n, pas) => { const ls = voies.filter(l => S.laneEnd[l] < meet); if(!ls.length) return; const zig = Math.random() < .45; let l = pick(ls); for(let i = 0; i < n; i++){ if(zig && i % 2 === 0 && i){ const m = clamp(l + pick([-1, 1]), VOIE.min, VOIE.max); if(S.laneEnd[m] < meet) l = m; } item(l, meet + i*pas, i); } gap += n*pas*.72; };
+  if(S.roueAt && au >= S.roueAt && S.maxLives < VIES && libres.length){ const l = libres[0]; S.roueAt = 0; met({ type:'roue', lane:l, x:LANE_X[l], s:meet, w:1.9, l:1.9, spd:0, bonus:true }); prend(l); return gap*.7; }   // la roue du niveau
   const deux = p => Math.random() < p + .3*pr ? 2 : 1;
   // RAVeL : un mur de promeneurs, toujours assez loin du précédent pour que le saut soit rechargé. Le deuxième a des écouteurs, il n'entend rien.
   if(k === 'ravel' && meet > S.murNext && au < bo.len - 60){
