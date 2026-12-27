@@ -124,3 +124,5 @@ Véhicules ajoutés le 27/12 (v2.12.0) :
 Noms et dessins inventés : ne jamais mettre le nom, l'insigne ou le logo d'une vraie société de transport ou d'un vrai corps de police.
 
 Sans-faute (27/12) : `D.parfaits` dans `store.js`, noté par `noteParfait` quand les trois étoiles viennent de la même partie (jamais avec le Char-Lemagne) ; classe CSS `super` pour les étoiles brillantes. 19 sans-faute (`PARFAITS`) doivent ouvrir un niveau caché : sa carte « ??? » existe (`secret()` dans `ui.js`), le niveau lui-même reste à créer, Michaël choisit l'idée.
+
+Char-Lemagne (v2.14.0) : `price:10000`, toujours offert avec les 57 étoiles (`offreChar`). `complet()` dans store.js : avec lui, les trois étoiles brillent même gagnées en plusieurs parties. Niveaux spéciaux : `S.blinde` quand il est au volant (`auChar`), `objDetour` allège temps et figures. Contrôle : `node tools/char.mjs` (joueur au hasard).

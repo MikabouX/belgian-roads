@@ -39,12 +39,15 @@ const PASSE = { gantry:1, vms:1, bridge:1, toll:1 };                    // la Ti
 export const survol = () => S.perk === 'volante' && S.mode === 'play' && !S.tut && !(S.bonus && S.bonus.detour);   // la Titine volante : au-dessus de tout, rien ne la touche
 const auSol = () => S.fly <= 0 && !survol();
 export const atout = k => S.perk === k || S.perk === 'char' || (S.perk === 'volante' && (k === 'police' || k === 'holes'));                // le char a tous les avantages des autres véhicules
+export const blinde = () => !!(S.blinde && S.bonus && S.bonus.detour);      // dans les niveaux spéciaux, le Char-Lemagne reste au garage mais prête son blindage
 const char = () => S.perk === 'char' && !S.bonus, large = () => char() ? 3 : 2;   // et il est plus large
 export const vel = () => S.fly > 0 && char() ? CHAR.bond/CHAR.vol*Math.PI/2*Math.sin(Math.PI*clamp(1 - S.fly/CHAR.vol, .06, .94)) + S.speed*.4 : S.speed * allure(S.gear) * (S.prop > 0 ? 1 + CHAR.pousse*Math.min(1, S.prop*2) : 1) * (S.fly > 0 ? 1.12 : 1) * (1 - .55*S.drag);
 export const kmh = () => S.bonus && BONUS[S.bonus.kind].kmh ? Math.round(BONUS[S.bonus.kind].kmh[S.gear]*(1 - .55*S.drag))
   : Math.round(120*GEAR_SPEED[S.gear]*(1 - .55*S.drag));
 export const unlocked = k => S.tour > 0 || S.endless || S.level >= UNLOCK[k];
 export const progress = () => S.doudou ? S.doudou.pris/S.doudou.coups : S.bonus ? S.dist/S.bonus.len : S.endless ? (S.dist % S.leg)/S.leg : S.dist/S.lv.len;
+const DOUX = { temps:150, figures:2 };                                   // avec le blindage du char, ces deux objectifs des niveaux spéciaux sont allégés
+export const objDetour = (k, bl) => BONUS[k].obj.map(o => bl && DOUX[o.k] ? { ...o, n:DOUX[o.k] } : o);
 export const objectives = (level, tour) => tour ? OBJ2[level] : LEVELS[level].obj;
 export const AU_PLUS = { crash:1, holes:1, flash:1, temps:1 };          // objectifs « pas plus de… »
 export const valeur = (o, st = S.st) => o.k === 'item' ? S.bonus.n : st[o.k];
@@ -131,7 +134,7 @@ function nextLeg(){                                                 // au milieu
 }
 // Niveau bonus (derrière une frontière) ou détour (un vrai niveau, avec des vies).  o : { stock, frites20 }
 export function startBonus(kind, o = {}){
-  const bo = BONUS[kind];
+  const bo = BONUS[kind]; S.blinde = !!o.blinde;
   S.bonus = { kind, n:0, len:bo.len, detour:!!bo.detour }; S.endless = false;
   S.base = S.speed = bo.speed; if(bo.detour) Object.assign(S, { level:0, tour:0, d:3, score:0, perk:null, lv:{ id:kind, len:bo.len, km:0, folk:[] } });
   resetRun(); if(bo.detour){ coffre(o); S.roueAt = kind === 'doudou' ? 300 : bo.len*rand(.25, .6); } setTheme(bo.theme); S.smoothFrom = -1e9;   // les routes sont lisses à l'étranger
@@ -397,6 +400,7 @@ export function crash(type, o){
   if(S.lecon && S.lecon.lent){ if(o && (KNOCKABLE[type] || det)) knock(o); leconChoc(); return; }
   if(char()){ ecrase(type, o); return; }
   if(type === 'chou'){ toucheChou(o); return; }
+  if(blinde()){ if(o) knock(o); p.inv = 1; S.shake = .2; msg('blinde', 'good'); sfx('smash'); emit('vib', 45); emit('burst', p.x, 1, ZP + 3.4, 'spark', 14); return; }
   S.nearC = null;
   emit('impact', type);
   if(o && (KNOCKABLE[type] || det)) knock(o);
@@ -886,7 +890,7 @@ export function update(dt){
   S.fog += ((S.fogT > 0 ? 1 : 0) - S.fog)*Math.min(1, dt*1.1);
 
   updateJets(dt, v); if(S.mode !== 'play') return;
-  const magnet = S.ravito ? 14 : S.mayo > 0 ? 9 : atout('magnet') ? 5.2 : 0;
+  const magnet = S.ravito ? 14 : S.mayo > 0 ? 9 : atout('magnet') || blinde() ? 5.2 : 0;
   for(const o of S.objs){
     if(o.ko || o.type === 'separ') continue; if(S.bebe){ objetBebe(o, dt); continue; }
     if(o.skid){ updateSkid(o, dt, v); continue; } if(det && objetDetour(o, dt, v)) continue;
