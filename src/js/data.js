@@ -16,12 +16,12 @@ export const BOSS_X = [-3.5, 0, 3.45];             // le boss couvre toujours de
 
 // Ciels : dégradé du haut vers l'horizon, soleil (x, y entre 0 et 1), lumière, brume, éclairage des phares (0 à 1).
 export const SKY = {
-  aube:  { g:['#26346c','#8a5c99','#f08c7c','#ffd59c'], sun:{x:.74,y:.86,r:19,c:'#fff3d6',h:'#ffc48c'}, key:'#ffc9a0', keyI:2.5, amb:'#8f86c8', gnd:'#8a6a62', ambI:1.55, haze:'#f3bfa0', cloud:['#ffdccd','#e3a0a4'], sil:['#b393ad','#7a648f'], lights:.45 },
-  jour:  { g:['#2374cf','#5aa9ee','#a9daf6','#dff1f8'], sun:{x:.24,y:.32,r:15,c:'#fffbe8',h:'#fffadc'}, key:'#fff1d2', keyI:3.1, amb:'#b8dcff', gnd:'#8fa56a', ambI:1.5, haze:'#cfe8f2', cloud:['#ffffff','#d3e5f2'], sil:['#a3c6d6','#7aa7bb'], lights:0 },
-  dore:  { g:['#35579b','#d98f76','#ffc169','#ffe3a4'], sun:{x:.3,y:.78,r:23,c:'#fff6cf',h:'#ffd682'}, key:'#ffcf8a', keyI:3.1, amb:'#b09acb', gnd:'#a07a4a', ambI:1.6, haze:'#ffd08c', cloud:['#ffe3b5','#f2a878'], sil:['#cf9565','#96615a'], lights:.2 },
-  pluie: { g:['#27304f','#4b5273','#7b7a90','#a9a0a8'], sun:null, key:'#b9c4e2', keyI:1.25, amb:'#8d9ac4', gnd:'#4b5060', ambI:1.75, haze:'#8f909f', cloud:['#5f6480','#3f4664'], sil:['#646884','#454a69'], lights:.8, rain:1, wet:1 },
-  nuit:  { g:['#050919','#0e1838','#1b2c5a','#31457a'], sun:{x:.24,y:.3,r:13,c:'#f4f1dc',h:'#becdff',moon:1}, key:'#9db4ff', keyI:.95, amb:'#4c60a8', gnd:'#232c4a', ambI:1.5, haze:'#2a3c69', cloud:['#22305c','#172148'], sil:['#17244d','#0d1736'], lights:1, stars:1, wet:.35 },
-  lever: { g:['#15385f','#3d7996','#f3a25c','#ffe1a6'], sun:{x:.62,y:.9,r:26,c:'#fff0c0',h:'#ffbe6e'}, key:'#ffc387', keyI:2.6, amb:'#86a6c6', gnd:'#7d7a5a', ambI:1.72, haze:'#f0bd8c', cloud:['#ffca9a','#cb8b8b'], sil:['#6a8799','#415f77'], lights:.4 },
+  aube:  { ombre:.10, g:['#26346c','#8a5c99','#f08c7c','#ffd59c'], sun:{x:.74,y:.86,r:19,c:'#fff3d6',h:'#ffc48c',halo:.85,bande:.5}, nu:{l:'#ffbe96',a:'#a9789a',bas:.65,op:.96,loin:.55}, key:'#ffc9a0', keyI:2.5, amb:'#8f86c8', gnd:'#8a6a62', ambI:1.55, haze:'#f3bfa0', cloud:['#ffdccd','#e3a0a4'], sil:['#b393ad','#7a648f'], lights:.45 },
+  jour:  { ombre:.20, g:['#1f6cc8','#3f93e4','#8ccaf4','#dff1f8'], sun:{x:.24,y:.32,r:15,c:'#fffbe8',h:'#fffadc',halo:.7,bande:.12}, nu:{l:'#eadfc8',a:'#6f90ba',bas:0,op:1,loin:.62}, key:'#fff1d2', keyI:3.1, amb:'#b8dcff', gnd:'#8fa56a', ambI:1.5, haze:'#cfe8f2', cloud:['#ffffff','#d3e5f2'], sil:['#a3c6d6','#7aa7bb'], lights:0 },
+  dore:  { ombre:.14, g:['#35579b','#d98f76','#ffc169','#ffe3a4'], sun:{x:.3,y:.78,r:23,c:'#fff6cf',h:'#ffd682',halo:.95,bande:.6}, nu:{l:'#ffbe72',a:'#a8708a',bas:.6,op:.96,loin:.5}, key:'#ffcf8a', keyI:3.1, amb:'#b09acb', gnd:'#a07a4a', ambI:1.6, haze:'#ffd08c', cloud:['#ffe3b5','#f2a878'], sil:['#cf9565','#96615a'], lights:.2 },
+  pluie: { g:['#27304f','#4b5273','#7b7a90','#a9a0a8'], sun:null, nu:{l:'#5d6382',a:'#4c5370',bas:0,op:.96,loin:.75}, key:'#b9c4e2', keyI:1.25, amb:'#8d9ac4', gnd:'#4b5060', ambI:1.75, haze:'#8f909f', cloud:['#5f6480','#3f4664'], sil:['#646884','#454a69'], lights:.8, rain:1, wet:1 },
+  nuit:  { g:['#050919','#0e1838','#1b2c5a','#31457a'], sun:{x:.24,y:.62,r:13,c:'#f4f1dc',h:'#8fa6ea',moon:1,halo:.42,bande:.12}, nu:{l:'#4a5f9c',a:'#1b2750',bas:.35,op:.9,loin:.7}, key:'#9db4ff', keyI:.95, amb:'#4c60a8', gnd:'#232c4a', ambI:1.5, haze:'#2a3c69', cloud:['#22305c','#172148'], sil:['#17244d','#0d1736'], lights:1, stars:1, wet:.35 },
+  lever: { ombre:.12, g:['#15385f','#3d7996','#f3a25c','#ffe1a6'], sun:{x:.62,y:.9,r:26,c:'#fff0c0',h:'#ffbe6e',halo:.95,bande:.6}, nu:{l:'#ffac74',a:'#80698c',bas:.7,op:.96,loin:.5}, key:'#ffc387', keyI:2.6, amb:'#86a6c6', gnd:'#7d7a5a', ambI:1.72, haze:'#f0bd8c', cloud:['#ffca9a','#cb8b8b'], sil:['#6a8799','#415f77'], lights:.4 },
 };
 // Paysages : relief, herbe, champs, objets du bord de route (poids).
 export const THEMES = {
@@ -89,7 +89,7 @@ export const UNLOCK = { cam:1, entree:1, pepe:1, tracteur:1, praline:1, speeder:
 // Le chauffard s'insère à u = « ou », « devant » mètres devant la voiture, freine à « frein » fois l'allure pendant « tient » s, puis file. « vise » : délai (s) où la bande visée s'éclaire. « vide » : zone sans autre obstacle autour de l'insertion.
 export const ENTREE = { len:120, large:15, demi:1.9, avant:60, ou:92, devant:17, duree:3, vise:1.4, frein:.62, tient:1.9, vide:[-30, 55], rail:[50, 104] };
 export const rampeX = u => LANE_X[3] + ENTREE.large*Math.max(0, 1 - u/ENTREE.len)**2;
-export const CAR_COLORS = ['#d9423f','#f2f2ee','#2f74c4','#2c3038','#9aa3b0','#eeb43a','#3f9a5d','#7d3f86','#dd6a34','#1f8f95'];
+export const CAR_COLORS = ['#d9423f','#f2f2ee','#2f74c4','#2c3038','#9aa3b0','#eeb43a','#3f9a5d','#7d3f86','#dd6a34','#1f8f95','#6d8fb0','#8a1f2d','#cdbb93','#b8d4c0'];
 export const PAINTS = ['#4fb0f0','#e8413a','#ffd02e','#3fae5f','#f07ab2','#f4f1e8','#2b3040','#8d5bd6'];
 
 // Bonus : le speculoos et la mayonnaise durent « GARDE » secondes au plus, moins si un choc coûte une vie. La praline (mode ODIN) et la fusée restent plus courtes.

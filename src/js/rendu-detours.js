@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { S, PPOS, clamp, rand } from './game.js';
 import { VOIE, ZP, LANE_X, OPP_X, SAUT } from './data.js';
-import { view, put, burst, shadowBlob, putSign, signe, Z, time, glow, blob, beam, streaksOnRoad, limb, avantBras, lisse, terrain, lights } from './render.js';
+import { view, put, vivant, burst, shadowBlob, putSign, signe, Z, time, glow, blob, beam, streaksOnRoad, limb, avantBras, lisse, terrain, lights } from './render.js';
 
 import { decorVille, objetVille } from './rendu-balade.js';
 
@@ -16,7 +16,7 @@ export function decor(o, z, y){
   switch(o.kind){
     case 'appart': put(z > -48 ? 'appart' + 'abc'[Math.floor(a*3.7 + c) % 3] : 'appart', o.x, 0, z, 1, 0, IMMEUBLE[c % 5], 0, 0, o.h/24, 1); return true;
     case 'facade': put(z > -48 ? 'facade' + 'ab'[Math.floor(a*3.7 + c) % 2] : 'facade', o.x, 0, z, 1, o.cote > 0 ? 0 : PI, FACADE[c % 6], 0, 0, o.h, 1); return true;
-    case 'foule': if(z < -190 && a % 2 < 1) return true; put('foule', o.x, (o.quai ? 1 : 0) + Math.abs(Math.sin(time*(S.doudou && S.doudou.st === 'pris' ? 9 : 4.6) + a))*.16, z, 1, o.cote > 0 ? 0 : PI); return true;
+    case 'foule': if(z < -190 && a % 2 < 1) return true; vivant('foule', [time*(S.doudou && S.doudou.st === 'pris' ? 9 : 4.6) + a, 1, 0, 0], o.x, o.quai ? 1 : 0, z, 1, o.cote > 0 ? 0 : PI); return true;
     case 'drapeau': put('drapeau', o.x, o.quai ? 1 : 0, z, 1, .3 + Math.sin(time*1.7 + a)*.2, VIF[c % 3]); return true;
     case 'falaise': put('falaise', o.x + 1, -1.2, z, 1.06, Math.sin(a*9)*.16, null, 0, 0, o.h, 1); return true;
     case 'maisonquai': put(z > -48 ? 'maisonquai' + 'ab'[Math.floor(a*3.7 + c) % 2] : 'maisonquai', o.x, 0, z, 1, 0, QUAI[c % 7], 0, 0, o.h, 1); return true;
@@ -24,7 +24,13 @@ export function decor(o, z, y){
     case 'cabines': put('cabines', o.x, 0, z, 1, 0, VIF[c % 6]); return true;
     case 'paravent': put('paravent', o.x, 0, z, 1, .5 + (a % 1), VIF[c % 6]); return true;
     case 'parasol': put('parasol', o.x, 0, z, 1, a, VIF[c % 6]); return true;
-    case 'baigneur': put('baigneur', o.x, Math.abs(Math.sin(time*3 + a))*.05, z, 1, a + Math.sin(time*.4 + a), VIF[c % 6]); return true;
+    case 'baigneur': { const k = Math.floor(a*7) % 3, m = Math.floor(a*13) % 3, f = time*(m === 1 ? 6 : 4) + a, u = (time*.8 + a) % 12, x = o.x + (m === 1 ? (u < 6 ? u : 12 - u) - 3 : 0); vivant(['baigneur', 'baigneuse', 'enfantplage'][k], [-f, m === 1 ? .8 : 0, m === 2 ? 2 : k === 2 && !m ? 1 : 0, Math.sin(time*.5 + a)*.5], x, m === 1 || k === 2 ? Math.abs(Math.sin(f))*.05 : 0, z, k === 2 ? .7 : 1.04, m === 1 ? (u < 6 ? -PI/2 : PI/2) : a + Math.sin(time*.3 + a)*.4, VIF[c % 6]); shadowBlob(x, z, .9, .9); return true; }
+    case 'serviette': put('serviette' + Math.floor(a*11) % 2, o.x, .02, z, 1.05, (a % 1 - .5)*1.2 + PI/2, VIF[c % 6]); return true;
+    case 'chateau': put('chateau', o.x, -.03, z, 1.15, a); return true;
+    case 'cerfvolant': put('cerfvolant', o.x, 0, z, 1.15, .5 + Math.sin(time*.7 + a)*.22, VIF[c % 6], Math.sin(time*.9 + a)*.05, Math.sin(time*.6 + a*2)*.09); vivant(a % 1 < .5 ? 'enfantplage' : 'baigneur', [-(time*2 + a), 0, 0, 0], o.x, 0, z, a % 1 < .5 ? .7 : 1.04, .5 + Math.sin(time*.7 + a)*.22, VIF[(c + 2) % 6]); shadowBlob(o.x, z, .9, .9); return true;
+    case 'charvoile': { const zz = z + 60 - (time*8.5 + a*9) % 120; put('charvoile', o.x + Math.sin(time*.4 + a)*1.2, 0, zz, 1.1, Math.cos(time*.4 + a)*-.06, VIF[c % 6], 0, .05 + Math.sin(time*1.7 + a)*.05); shadowBlob(o.x, zz, 3, 3); if(zz < -4 && Math.random() < .25) burst(o.x + rand(-1, 1), .2, -zz - 1.5, 'ecume', 1); return true; }
+    case 'crevettier': { const zz = z - (time*.9) % 200*.25, f = time*2.6 + a; put('crevettier', o.x, -.62 + Math.abs(Math.sin(f))*.05, zz, 1.15, Math.sin(time*.2 + a)*.12, null, Math.sin(f)*.02, Math.sin(f*.5)*.03); if(zz > -110 && Math.random() < .3) burst(o.x + rand(-.8, .8), .1, -zz + rand(0, 2), 'ecume', 1); return true; }
+    case 'poste': put('poste', o.x, 0, z, 1.15, -PI/2 + .5); return true;
     case 'candelabre': put('candelabre', o.x, 0, z, 1, Math.sin(time*1.8 + a)*.06, c ? '#ffd02e' : '#2f74c4'); return true;
     case 'voilier': put('voilier', o.x, Math.sin(time*.9 + a)*.2, z, 1.5, 1.1 + a % 2, VIF[c % 6], 0, Math.sin(time*.8 + a)*.06); return true;
     case 'goeland': vole(o.x + Math.sin(time*.5 + a)*4, o.h + Math.sin(time*.9 + a), z, 1.1, time*.25 + a, time*5 + a); return true;
@@ -54,22 +60,22 @@ export function ouvrage(b, z){
 }
 
 // ---------- ce qui bouge sur la route ----------
-const COUL = { pieton0:'#2f74c4', pieton1:'#f07ab2', pieton2:'#ffd02e', pieton3:'#8d5bd6' }, POIL = ['#c98a4a', '#3b3f46', '#e9e2d2', '#8a5a34'];
+const COUL = { pieton0:'#2f74c4', pieton1:'#f07ab2', pieton2:'#ffd02e', pieton3:'#8d5bd6', pieton4:'#3f9a5d', pieton5:'#c8202b', pieton6:'#ffd02e', pieton7:'#f4f1e8' }, POIL = ['#c98a4a', '#3b3f46', '#e9e2d2', '#8a5a34'];
 const cap = o => o.vx > 0 ? -PI/2 : PI/2;                             // il regarde où il va
-function gens(m, x, y, z, ry, casque, color, rx = 0, rz = 0){ put(m, x, y, z, 1.06, ry, color || COUL[m], rx, rz); if(casque) put('ecouteurs', x - Math.sin(rz)*1.7, y + 1.7*Math.cos(rz), z, 1.15, ry); }
+function gens(m, g, x, y, z, ry, casque, color, rx = 0, rz = 0){ const s = m === 'pieton6' ? .76 : 1.06; vivant(m, g, x, y, z, s, ry, color || COUL[m], rx, rz); if(casque) put('ecouteurs', x - Math.sin(rz)*1.62*s, y + 1.62*s*Math.cos(rz), z, 1.24*s, ry + (g[3] || 0)); }
 export function objet(o, z){
   const a = o.seed || 0;
   if(o.plonge){                                                       // il saute de côté, les bras au ciel
     const t = o.plonge.t, u = Math.min(1, t/.62), y = Math.sin(u*PI)*1.25, rz = -o.plonge.dir*(.75*Math.sin(u*PI) + .12*Math.sin(t*14)*Math.max(0, 1 - t)), m = o.type;
-    if(m === 'pieton'){ const n = o.duo ? 2 : 1; for(let i = 0; i < n; i++) gens('pieton' + (o.qui + i) % 4, o.x + (n > 1 ? (i - .5)*1.1 : 0), y, z, PI + Math.sin(t*9)*.3, o.casque, null, 0, rz); } else put({ motard:'p_moto', velo:'velo' }[m] || m, o.x, y*(m === 'motard' ? .4 : 1), z, 1, o.vx ? cap(o) : Math.sin(t*12)*.25*Math.max(0, 1 - t), o.type === 'chien' ? POIL[(o.qui || 0) % 4] : o.color, 0, rz*.7);
+    if(m === 'pieton'){ const n = o.duo ? 2 : 1; for(let i = 0; i < n; i++) gens('pieton' + (o.qui + i) % 8, [-(t*16 + i), .9, 1, 0], o.x + (n > 1 ? (i - .5)*1.1 : 0), y, z, PI + Math.sin(t*9)*.3, o.casque, null, 0, rz); } else put({ motard:'p_moto', velo:'velo' }[m] || m, o.x, y*(m === 'motard' ? .4 : 1), z, 1, o.vx ? cap(o) : Math.sin(t*12)*.25*Math.max(0, 1 - t), o.type === 'chien' ? POIL[(o.qui || 0) % 4] : o.color, 0, rz*.7);
     shadowBlob(o.x, z, .9, .9); return true;
   }
   if(o.coule){ const t = o.coule.t; if(t < 2.2){ put(o.type === 'kayak' ? 'kayak' : o.type === 'canard' ? 'canard' : 'p_baignoire', o.x, -t*t*.7, z, 1, t*1.6, o.color, .55*Math.min(1, t), .3*Math.min(1, t)); if(Math.random() < .5) burst(o.x + rand(-.8, .8), .2, -z + rand(0, 2), 'ecume', 1); } return true; }
   if(S.theme === 'ville' && objetVille(o, z)) return true;
   switch(o.type){
     case 'pieton': {
-      const ry = o.depart !== undefined ? cap(o) : o.spd < 0 ? PI : 0, w = o.depart !== undefined && !o.marche ? 0 : 1, b = Math.abs(Math.sin(time*6.4 + a))*.07*w, r = Math.sin(time*6.4 + a)*.05*w;
-      if(o.duo) for(const i of [0, 1]) gens('pieton' + (o.qui + i) % 4, o.x + (i - .5)*(o.mur ? 1.5 : 1.05), i ? b : .07*w - b, z + (i ? .15 : 0), ry, o.casque, i ? COUL['pieton' + (o.qui + 1) % 4] : o.color, 0, i ? r : -r); else gens('pieton' + o.qui, o.x, b, z, ry, false, o.color, 0, r);
+      const ry = o.depart !== undefined ? cap(o) : o.spd < 0 ? PI : 0, w = o.depart !== undefined && !o.marche ? 0 : 1, f = time*6.4 + a, b = Math.abs(Math.cos(f))*.045*w, r = Math.sin(f)*.025*w, g = [-f, w*.95, 0, w ? 0 : Math.sin(time*1.4 + a)*.6];
+      if(o.duo) for(const i of [0, 1]) gens('pieton' + (o.qui + i) % 8, i ? [g[0] - 1.9, g[1], 0, .35] : [g[0], g[1], 0, -.35], o.x + (i - .5)*(o.mur ? 1.5 : 1.05), b, z + (i ? .15 : 0), ry, o.casque, i ? COUL['pieton' + (o.qui + 1) % 8] : o.color, 0, i ? r : -r); else gens('pieton' + o.qui % 8, o.landau ? [g[0], g[1], 0, 0] : g, o.x, b, z, ry, false, o.color, 0, r);
       if(o.landau) put('landau', o.x - Math.sin(ry)*.5, 0, z - Math.cos(ry)*.5, 1.1, ry, '#2f4f86');
       shadowBlob(o.x, z, o.duo ? 2 : .9, .9); return true; }
     case 'chien': { const g = Math.sin(time*13 + a); put('chien', o.x - Math.sign(o.vx || 1)*.6, Math.abs(g)*.2*(o.marche ? 1 : 0), z, 1.1, cap(o), POIL[(o.qui || 0) % 4], g*.12*(o.marche ? 1 : 0)); shadowBlob(o.x, z, 1.3, .8); return true; }
@@ -160,7 +166,7 @@ export function station(dt){
   }
   const L = a.pleins*20; putSign({ kind:'pompe', lines:[L + ' L', (Math.round(L*1.5)).toLocaleString('fr-BE') + ' €'] }, p1[0] - .13, 2.28, p1[2] + .43, 1.02, .54, -.35);
   // la route au loin
-  for(let i = 0; i < 6; i++){ const sp = 21 + (i*7 % 5)*2.4, zz = 26 - ((ts*sp + i*47) % 260), ln = i % 3; put('car' + i % 4, LANE_X[ln], 0, zz - 30, 1, 0, VIF[i]); lights(LANE_X[ln], zz - 30, .62, .74, false); put('car' + (i + 1) % 4, OPP_X[ln], 0, -170 + ((ts*(sp + 6) + i*39) % 230), 1, PI, VIF[(i + 2) % 6]); }
+  for(let i = 0; i < 6; i++){ const sp = 21 + (i*7 % 5)*2.4, zz = 26 - ((ts*sp + i*47) % 260), ln = i % 3; put('car' + i % 8, LANE_X[ln], 0, zz - 30, 1, 0, VIF[i]); lights(LANE_X[ln], zz - 30, .62, .74, false); put('car' + (i + 5) % 8, OPP_X[ln], 0, -170 + ((ts*(sp + 6) + i*39) % 230), 1, PI, VIF[(i + 2) % 6]); }
 }
 export const cameraStation = (cam, port, W, H) => {
   haut = port; const a = S.station, t = a && a.ph === 'pompe' ? a.t : 0, r = Math.sin(t*.35)*.3, fin = S.mode !== 'station'; cam.position.set(SX + (port ? -.7 : .1) + r, port ? 3.5 : 2.15, SZ + (port ? 10.4 : 7.8)); cam.fov = port ? Math.min(74, 2*Math.atan(.246/(W/H))*180/PI) : 36;
