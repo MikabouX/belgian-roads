@@ -83,6 +83,23 @@ Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.p
 
 Figures sculptées (v2.6, lot 1 de la réfection des images) : folklore des ponts, quatre spectateurs (`fan` à `fan4`), cuistax (`p_cuistax` pour le joueur, `q_cuistax` allégé pour la circulation). Une figure par fichier dans `tools/sculpture/` ; `python3 tools/sculpture/fabrique.py [noms]` refait `www/modeles.bin` (finesse réglée dans `M`), puis **toujours** `node tools/sculpture/lointain.mjs` (versions du lointain), `npm run build` et `python3 tools/icones.py folk_<nom>` pour l'album. Garder nom, place et taille de l'ancien modèle. Toujours laisser le modèle simple dans `DEFS`. Plan complet des 8 lots : https://claude.ai/artifact/3vaQMZDpYafTmbrcfKX4wp. Poids mesuré : +18 à +29 % de triangles sur les ponts, 60 images/s sur le téléphone de Michaël.
 
+## Apple TV (`tv/`, branche `appletv`)
+Le jeu du téléphone (`src/js`) tourne **sans modification** dans JavaScriptCore (tvOS n'a pas de moteur web), sur un petit navigateur maison :
+| Fichier | Rôle |
+|---|---|
+| `tv/pont/pont.c` | WebGL 2 → OpenGL ES 3, dessin des couches de l'interface, accès au son |
+| `tv/pont/son.c` | la partie de Web Audio dont `audio.js` a besoin (oscillateurs, filtres, compresseur…) |
+| `tv/js/navigateur.js`, `son.js`, `dom.js` | canvas 2D, minuteries, `localStorage`, `AudioContext`, mini-document HTML |
+| `tv/js/mise.js`, `styles.js`, `dessins.js` | mise en page 1920 × 1080, habillage télé (dialecte CSS réduit : `CONV`), jauges ; chaque élément `couche` est une image redessinée seulement quand elle change |
+| `tv/js/page.js`, `textes.js` | squelette de la page (mêmes `id` que `src/index.html`), textes à la manette |
+| `tv/js/tv.js` | assemblage, navigation dans les menus, commandes |
+| `tv/Jeu/Appli.m`, `toile_apple.m` | enveloppe Apple TV : écran, manette, télécommande, son, sauvegarde (`NSUserDefaults`) |
+
+- **Nouvel écran ou nouvelle classe CSS dans `ui.js`/`style.css` : ajouter sa règle dans `tv/js/styles.js`.** Nouvel `id` dans `src/index.html` : l'ajouter dans `tv/js/page.js`. Nouvelle consigne qui dit « glisse » ou « touche » : la traduire dans `tv/js/textes.js` (et `MUETTES` pour la voix).
+- `node tv/fabrique.mjs` refait `tv/ressources/tv.js` : **à lancer et à enregistrer après tout changement de `src/js`** (le Mac n'a pas Node).
+- Essai sous Linux avec le même moteur JavaScript, sans accélérateur : `bash tv/essai/essai.sh images dossier scénario.js` ; `MUET=1` mesure le calcul sans dessiner (4 à 5 ms par image), `SON=fichier.raw` enregistre le son. Essai dans une Apple TV virtuelle : GitHub, « Compiler et essayer le prototype Apple TV ».
+- Icône en couches et bannière : `python3 tv/icones.py`. Version : `tv/version.txt`. Envoi à TestFlight : Mac, Menu Claude, choix 19 (`~/Claude/Outils/envoyer-belgian-tv.sh`), même fiche App Store Connect que l'iPhone.
+
 ## Fabriquer et tester
 - `npm install` puis `npm run build` (esbuild) → `www/`. three est bloqué en 0.186.
 - `node tools/simule.mjs 8 1` : un pilote joue toutes les étapes sans affichage (2e nombre = adresse, 0,35 = joueur moyen).
