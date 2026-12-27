@@ -91,15 +91,17 @@ export const rampeX = u => LANE_X[3] + ENTREE.large*Math.max(0, 1 - u/ENTREE.len
 export const CAR_COLORS = ['#d9423f','#f2f2ee','#2f74c4','#2c3038','#9aa3b0','#eeb43a','#3f9a5d','#7d3f86','#dd6a34','#1f8f95'];
 export const PAINTS = ['#4fb0f0','#e8413a','#ffd02e','#3fae5f','#f07ab2','#f4f1e8','#2b3040','#8d5bd6'];
 
-// Bonus : le speculoos et la mayonnaise durent « GARDE » secondes au plus, moins si un choc coûte un cornet ou une vie. La praline (mode ODIN) et la fusée restent courtes.
+// Bonus : le speculoos et la mayonnaise durent « GARDE » secondes au plus, moins si un choc coûte une vie. La praline (mode ODIN) et la fusée restent plus courtes.
 export const GARDE = 60;
 export const FRITES20 = 20;                                        // option « départ avec 20 cornets »
 export const REPARE = { prix:60, vies:3 };                         // après une panne : 1er retour gratuit (une vie), puis 60, 120, 240… cuberdons pour repartir avec trois vies
 export const CHOU = { perd:8, frein:.85, t:.9 };                   // chou de Bruxelles : cuberdons tombés, ralentissement et sa durée
 export const RADAR = 230;           // le détecteur prévient à cette distance, en mètres
 export const PHARES = { t:1.5, pause:.25, portee:110, gain:150, grace:2.5 };  // grands phares, à volonté : durée, temps entre deux appels, portée en mètres, points, secondes de tranquillité sur la bande d'arrêt
-export const ODIN = 5;                                             // secondes d'invincibilité
+export const ODIN = 10;                                            // secondes d'invincibilité
 export const SLOW = { fort:.5, t:4.5, doux:.8 };                   // speculoos : gros ralenti au début, puis ralenti doux gardé jusqu'au choc
+// La friterie ambulante : tempête gratuite (nappée de « mayo » secondes de mayonnaise), une fois par « pause » secondes ; friteuse toujours chaude.
+export const FRITERIE = { pause:60, mayo:10 };
 export const GREASE = { wait:9, frite:.18, mini:1.8, len:5 };       // graisse de friture : secondes de recharge sans frites, gain par cornet ramassé, recharge la plus courte, longueur de la flaque
 export const HOG = { warn:2.1, back:14 };                          // chauffard : secondes derrière toi avant de doubler, distance
 
@@ -109,7 +111,7 @@ export const FINAL = { at:.84, ravito:8.5, hp:10, tir:2, stop:2.3, fin:7.4 };   
 // Garage. perk = avantage propre à la voiture (décrit dans les textes).
 export const VEHICLES = [
   { id:'titine',   price:0,    paint:0, perk:null },
-  { id:'camion',   price:900,  paint:1, perk:'cornet' },    // démarre avec 1 cornet, en trouve plus
+  { id:'camion',   price:900,  paint:1, perk:'cornet' },    // frites à volonté : voir FRITERIE
   { id:'break',    price:2100, paint:3, perk:'life' },      // 4 vies
   { id:'cuistax',  price:3600, paint:2, perk:'magnet' },    // attire les cuberdons
   { id:'tracteur', price:5700, paint:3, perk:'holes' },     // insensible aux nids-de-poule
