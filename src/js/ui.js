@@ -11,7 +11,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.16.3';
+export const VERSION = '2.17.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -92,14 +92,15 @@ function stageSheet(i){
 const f20 = retour => `<div class="line f20">${im('frite')}<span>${L.ui.frites20}</span><div class="seg">${[[1, L.ui.on], [0, L.ui.off]].map(([v, t]) => `<button data-a="f20:${v}:${retour}" class="${!!D().frites20 === !!v ? 'on' : ''}" aria-pressed="${!!D().frites20 === !!v}">${t}</button>`).join('')}</div></div>`;   // départ avec 20 cornets
 function garage(){
   if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('accueil'); R.view.mode = 'garage'; if(screen !== 'garage') garageI = Math.max(0, store.garage().findIndex(v => v.id === D().car));
-  const v = store.garage()[garageI], T = L.veh[v.id], own = D().cars.includes(v.id), p = paintOf(v); R.view.vehicle = v.id; R.view.paint = PAINTS[p]; const miss = v.price - D().cubs;
+  const v = store.garage()[garageI], T = L.veh[v.id], own = D().cars.includes(v.id), p = paintOf(v); R.view.vehicle = v.id; R.view.paint = teinte(v); const miss = v.price - D().cubs;
   show('garage', head(L.ui.garage, cubs(D().cubs)) + `<div class="grow"></div><button class="round arrow l" data-a="gar:-1" aria-label="←">${ic('left')}</button><button class="round arrow r" data-a="gar:1" aria-label="→">${ic('right')}</button>
    <div class="panel"><div class="dots">${store.garage().map((x, i) => `<i class="${i === garageI ? 'on' : ''}"></i>`).join('')}</div><h3>${T.n}</h3><p>${T.d}</p><p class="perk">${ic('check')}${T.p}</p>
    ${own ? `<div class="paints" role="group" aria-label="${L.ui.color}">${PAINTS.map((c, i) => `<button data-a="paint:${i}" style="--c:${c}" class="${i === p ? 'on' : ''}" aria-label="${L.ui.color} ${i + 1}"></button>`).join('')}</div>${v.id === CANETTE.avec ? `<div class="cans">${im('canette')}<p><b>${fill(L.ui.canStock, { n:D().cans })}</b><small>${L.ui.canPrice}</small></p>${[1, CANETTE.bac].map(n => `<button class="${D().cubs < Math.min(n, CANETTE.max - D().cans)*CANETTE.prix || D().cans >= CANETTE.max ? 'dis' : ''}" data-a="cans:${n}"><b>+${n}</b><span>${im('cub')}${num(n*CANETTE.prix)}</span></button>`).join('')}</div>` : ''}${D().car === v.id ? btn('home', L.ui.used, 'green', 'check') : btn('drive', L.ui.use, 'yellow')}`
      : `<button class="btn ${miss > 0 ? 'dis' : 'yellow'}" data-a="buy"><span>${L.ui.buy}</span>${im('cub')}<b>${num(v.price)}</b></button>${miss > 0 ? `<p class="sub">${fill(L.ui.missing, { n:num(miss) })}</p>` : ''}${v.id === 'char' ? `<p class="sub">${L.ui.billSub} (${store.totalStars()} / ${store.ETOILES})</p>` : ''}`}</div>`);
 }
 const paintOf = v => D().paint[v.id] === undefined ? v.paint : D().paint[v.id];
-export function applyCar(){ const v = VEHICLES.find(x => x.id === D().car); R.view.vehicle = v.id; R.view.paint = PAINTS[paintOf(v)]; return v; }
+const teinte = v => v.jaune && paintOf(v) === 2 ? v.jaune : PAINTS[paintOf(v)];      // le bus a son propre jaune, plus pâle
+export function applyCar(){ const v = VEHICLES.find(x => x.id === D().car); R.view.vehicle = v.id; R.view.paint = teinte(v); return v; }
 function album(){
   if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('accueil'); const W = L.words, f = D().folk, w = D().words;
   show('album', head(L.ui.album) + `<div class="tabs"><button data-a="tab:0" class="${tab ? '' : 'on'}">${L.ui.albumFolk} <small>${f.length}/${FOLK_IDS.length}</small></button><button data-a="tab:1" class="${tab ? 'on' : ''}">${L.ui.albumWords} <small>${w.length}/${WORDS}</small></button></div>` +

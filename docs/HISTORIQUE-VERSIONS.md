@@ -39,3 +39,4 @@
 | 27/12/2026 | v2.16.1 | Le niveau caché s'annonce quand il s'ouvre : sur l'écran de résultat (même quand le Char-Lemagne est offert en même temps), à l'accueil et au-dessus des étapes, jusqu'à ce qu'on le lance. |
 | 27/12/2026 | v2.16.2 | À la fourche des péages, un véhicule large (surtout le Char-Lemagne) ne s'étire plus par-dessus l'îlot : chaque objet suit le côté de la route où se trouve son centre (`bendW`). |
 | 27/12/2026 | v2.16.3 | La Titine volante n'apparaît plus au garage tant que le niveau caché n'est pas fini. |
+| 27/12/2026 | v2.17.0 | Le bus « Le Tantôt » est refait d'après une photo de Michaël : trois caisses, deux soufflets gris, avant plat à grand pare-brise, doubles portes, jaune pâle à bandes rouges et grises. Les trois parties se suivent quand il change de bande. |

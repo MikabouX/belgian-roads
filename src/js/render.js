@@ -476,7 +476,7 @@ export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m,
 function camera(dt, garage, v){
   const p = S.player, port = W/H < .8, k = Math.min(1, dt*7), sh = (S.shake || 0), fl = p.lift || 0;
   if(garage){
-    view.orbit += dt*.35; const a = view.orbit, long = view.vehicle === 'bus', d = (port ? 9.6 : 8.4)*(long ? 1.42 : view.vehicle === 'char' ? 1.2 : view.vehicle === 'volante' ? 1.32 : 1), cx = p.x, cz = -ZP - (long ? .6 : 1.8); cam.position.set(cx + Math.sin(a)*d, 2.7, cz + Math.cos(a)*d); cam.fov = port ? 56 : 36; cam.setViewOffset(W, H, port ? 0 : W*.16, H*(port ? .16 : 0), W, H); cam.lookAt(cx, 1.15, cz); cam.updateProjectionMatrix(); camS.fov = 0; return;
+    view.orbit += dt*.35; const a = view.orbit, long = view.vehicle === 'bus', d = (port ? 9.6 : 8.4)*(long ? 1.5 : view.vehicle === 'char' ? 1.2 : view.vehicle === 'volante' ? 1.32 : 1), cx = p.x, cz = -ZP - (long ? .6 : 1.8); cam.position.set(cx + Math.sin(a)*d, 2.7, cz + Math.cos(a)*d); cam.fov = port ? 56 : 36; cam.setViewOffset(W, H, port ? 0 : W*.16, H*(port ? .16 : 0), W, H); cam.lookAt(cx, 1.15, cz); cam.updateProjectionMatrix(); camS.fov = 0; return;
   }
   if(view.mode === 'aire'){ const y = .03; cam.position.set(AX + 4.3, y + 1.9, AZ + 2.7); cam.fov = port ? 50 : 32; cam.setViewOffset(W, H, port ? 0 : W*.17, port ? H*.2 : 0, W, H); cam.lookAt(AX - .3, y + 1.12, AZ - .1); cam.updateProjectionMatrix(); return; }
   if(view.mode === 'station'){ RD.cameraStation(cam, port, W, H); return; }
@@ -706,7 +706,7 @@ function drawFinale(dt){
   const f = S.fin, t = f.t, p = S.player, A = AP[view.vehicle], K = 1.06, a = f.yaw, ca = Math.cos(a), sa = Math.sin(a), cx = p.x, cz = -ZP - 2, slide = f.v/f.v0, y0 = p.lift*5.4;
   const C = (x, y, z) => { const r = z*K + 2, X = x*K; return [cx + X*ca + r*sa, y*K, cz - X*sa + r*ca]; };          // repère de la voiture (origine à l'arrière) vers la route
   const o = C(0, 0, 0), roll = Math.sin(clamp((t - .15)/2.4, 0, 1)*Math.PI)*.085 + (t > 2.2 ? Math.exp(-(t - 2.2)*5)*Math.sin((t - 2.2)*22)*.03 : 0) - .025*lisse(t, 2.6, .3)*(1 - lisse(t, 3.1, .3));
-  put(corps(), o[0], y0, o[2], K, a, view.paint, 0, roll); if(PIL[view.vehicle] && t < 2.5) put('pil_' + view.vehicle, o[0], y0, o[2], K, a, null, 0, roll); if(view.vehicle === 'volante') gree(o[0], y0, o[2], K, a, 0, roll, true); if(view.vehicle === 'bus'){ const j = C(0, 0, JOINT), th = a*.55; put('p_busarr', j[0], y0, j[2], K, th, view.paint, 0, roll*.6); blob.put(j[0] + 1.7*Math.sin(th), .034, j[2] + 1.7*Math.cos(th), 2.9, th, null, 0, 0, 1, 4.2); } const cn = C(0, A.c[0], A.c[1]); if(view.vehicle === 'char'){ put('p_chart', cn[0], cn[1] + y0, cn[2], K, a, view.paint, 0, roll); if(t < 2.5) put('pil_char', cn[0], cn[1] + y0, cn[2], K, a, null, 0, roll); } else put('canon', cn[0], cn[1] + y0, cn[2], 1, a, null, 0, roll); blob.put(cx, .035, cz, 3.1, a, null, 0, 0, 1, 5.2);
+  put(corps(), o[0], y0, o[2], K, a, view.paint, 0, roll); if(PIL[view.vehicle] && t < 2.5) put('pil_' + view.vehicle, o[0], y0, o[2], K, a, null, 0, roll); if(view.vehicle === 'volante') gree(o[0], y0, o[2], K, a, 0, roll, true); if(view.vehicle === 'bus'){ const j = C(0, 0, JOINT), th = a*.82; suiteBus(j[0], y0, j[2], K, a, th, a*.62, view.paint, 0, roll*.6); } const cn = C(0, A.c[0], A.c[1]); if(view.vehicle === 'char'){ put('p_chart', cn[0], cn[1] + y0, cn[2], K, a, view.paint, 0, roll); if(t < 2.5) put('pil_char', cn[0], cn[1] + y0, cn[2], K, a, null, 0, roll); } else put('canon', cn[0], cn[1] + y0, cn[2], 1, a, null, 0, roll); blob.put(cx, .035, cz, 3.1, a, null, 0, 0, 1, 5.2);
   if(view.lights > .15) for(const s of [-1, 1]){ const h = C(s*.62, .68, -3.45); glow.put(h[0], h[1], h[2], 2.6*view.lights, 0, _c.setRGB(.9, .82, .6)); }
   if(f.v > 2.5 && t > .3) for(let i = 0; i < 4; i++){ const w = C(i % 2 ? .74 : -.74, 0, i < 2 ? -.7 : -2.8), n = { x:w[0], s:S.pos - w[2] }, q = roues[i]; if(q){ const dx = n.x - q.x, ds = n.s - q.s, l = Math.hypot(dx, ds); if(l < .4) continue; if(l < 6){ traces.push({ x:q.x, s:q.s, a:Math.atan2(-dx, ds), l:l + .05 }); if(traces.length > 256) traces.shift(); } } roues[i] = n; }
   for(const q of traces) put('trace', q.x, .024, Z(q.s), 1, q.a, null, 0, 0, 1, q.l);
@@ -728,14 +728,21 @@ function grandsPhares(x, lift){                                         // plein
   beam.put(x, .06, z, 7.5, 0, _c.setRGB(.33*q, .31*q, .22*q), 0, 0, 1, 78); beam.put(x, .065, z, 4.4, 0, _c.setRGB(.26*q, .25*q, .2*q), 0, 0, 1, 46); beam.put(x, .07, z, 2.8, 0, _c.setRGB(.2*q, .2*q, .16*q), 0, 0, 1, 20);
   for(const s of [-1, 1]) glow.put(x + s*.55, .85 + lift, z - .1, 5.5*k, 0, _c.setRGB(1.1, 1.05, .85)); for(let i = 1; i < 6; i++) glow.put(x, .9, z - i*9, 5 + i*2.4, 0, _c.setRGB(.2*k, .19*k, .14*k));
 }
-// l'arrière du bus articulé : il suit le soufflet avec retard, dépasse un peu, puis se range
-const JOINT = -.72, queue = { x:0, v:0, th:0, ok:false };
+// le bus à deux soufflets : la caisse du milieu suit l'avant avec un peu de retard, l'arrière suit le milieu, puis tout se range
+const JOINT = -.72, JOINT2 = 1.78, QUEUE = 2.02, queue = { x:0, v:0, th:0, x2:0, v2:0, th2:0, ok:false };
+// pose la suite du bus derrière le soufflet (jx, y, jz) ; a, b, c : angles de l'avant, du milieu et de l'arrière ; rend le bout de l'arrière
+function suiteBus(jx, y, jz, K, a, b, c, couleur, pitch, roll){
+  const kx = jx + JOINT2*K*Math.sin(b), kz = jz + JOINT2*K*Math.cos(b), noir = null;
+  put('p_bussouf', jx, y, jz, K, (a + b)/2, noir, pitch, roll); put('p_busmil', jx, y, jz, K, b, couleur, pitch*.6, roll*.8); put('p_bussouf', kx, y, kz, K, (b + c)/2, noir, pitch*.4, roll*.6); put('p_busarr', kx, y, kz, K, c, couleur, pitch*.3, roll*.6);
+  blob.put(jx + .9*Math.sin(b), .034, jz + .9*Math.cos(b), 2.9, b, null, 0, 0, 1, 2.4); blob.put(kx + 1.1*Math.sin(c), .033, kz + 1.1*Math.cos(c), 2.9, c, null, 0, 0, 1, 2.9);
+  return [kx + QUEUE*K*Math.sin(c), kz + QUEUE*K*Math.cos(c)];
+}
 function arriereBus(dt, x, y, yaw, pitch, roll, couleur, fixe){
-  const K = 1.06, L = 2.1, jx = x + JOINT*K*Math.sin(yaw), jz = -ZP + JOINT*K*Math.cos(yaw);
-  if(fixe !== undefined || !queue.ok){ queue.x = jx; queue.v = 0; queue.th = fixe || 0; queue.ok = fixe === undefined; }
-  else { const h = Math.min(dt, .05); for(let i = 0; i < 2; i++){ queue.v += ((jx - queue.x)*150 - queue.v*13)*h/2; queue.x += queue.v*h/2; } queue.th = Math.asin(clamp((queue.x - jx)/L, -.62, .62)) + dying*1.1; }
-  put('p_busarr', jx, y, jz, K, queue.th, couleur, pitch*.6, roll*.7); blob.put(jx + 1.7*Math.sin(queue.th), .034, jz + 1.7*Math.cos(queue.th), 2.9, queue.th, null, 0, 0, 1, 4.2);
-  return [jx + 3.14*K*Math.sin(queue.th), jz + 3.14*K*Math.cos(queue.th)];
+  const K = 1.06, L = JOINT2*K, jx = x + JOINT*K*Math.sin(yaw), jz = -ZP + JOINT*K*Math.cos(yaw), q = queue;
+  if(fixe !== undefined || !q.ok){ q.x = q.x2 = jx; q.v = q.v2 = 0; q.th = fixe*.7 || 0; q.th2 = fixe*1.6 || 0; q.ok = fixe === undefined; }
+  else { const h = Math.min(dt, .05)/2; for(let i = 0; i < 2; i++){
+    q.v += ((jx - q.x)*190 - q.v*15)*h; q.x += q.v*h; q.th = Math.asin(clamp((q.x - jx)/L, -.5, .5)); const kx = jx + L*Math.sin(q.th); q.v2 += ((kx - q.x2)*150 - q.v2*13)*h; q.x2 += q.v2*h; q.th2 = Math.asin(clamp((q.x2 - kx)/(QUEUE*K), -.68, .68)); } }
+  return suiteBus(jx, y, jz, K, yaw, q.th + dying*.7, q.th2 + dying*1.5, couleur, pitch, roll);
 }
 function drawObus(){ for(const b of S.obus || []){ const z = Z(b.s); put('babelutte', b.x, b.y, z, 1.7, Math.sin(b.t*9)*.7, null, b.t*11, 0); glow.put(b.x, b.y, z + .4, 4.4, 0, _c.setRGB(.62, .5, .3)); for(let i = 1; i < 5; i++) if(b.s - b.s0 > i*1.2) glow.put(b.x, b.y, z + i*1.2, 2.4 - i*.35, 0, _c.setRGB(.4 - i*.07, .32 - i*.06, .18 - i*.035)); } }
 function drawPlayer(dt, garage){

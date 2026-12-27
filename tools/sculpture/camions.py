@@ -223,33 +223,63 @@ def velo():
     f.part(vue(moins(inter(ell((0,.05,-.02),(.180,.175,.205)),plan((0,-1,0),-.04),k=.01),un(*[box((x,.19,-.02),(.014,.06,.15),.008) for x in (-.09,-.03,.03,.09)],k=0),k=.008),C,M),'#f4f4f0',PAINT,420,h=.010,B=.5,centre=C)
     f.part(box((0,1.28,-.68),(.135,.19,.085),.06,rot(-.72)),'#f2b92e',MATTE,150,B=.6,centre=(0,1.28,-.68)); f.brut(nappe(lambda u,v: ((u-.5)*.22,1.24+.03*v,-.575-.02*v),2,2,.01),'#ffffff',GLOW); f.part(box((0,.80,-.47),(.04,.028,.022),.012),RO,GLOW,40,B=.3,centre=(0,.8,-.47)); f.bilan(); return f.cuire(force=.9)
 VB='#22303d'
-def flancbus(f,q,za,zb,fen,porte=None):
-    f.trait([(za,1.0),(zb,1.0)],'x',q,'#fbfbf8',.07,.010)
-    for a,b in fen: f.vitre([(a,1.42),(b,1.42),(b,2.12),(a,2.12)],'x',q,.07)
-    if porte and q>0:
-        f.peau(rond([(porte-.37,.50),(porte+.37,.50),(porte+.37,2.14),(porte-.37,2.14)],.05),'x',q,NO,MATTE,.010,2); [f.peau(rond([(porte+a,.58),(porte+a+.30,.58),(porte+a+.30,2.06),(porte+a,2.06)],.05),'x',q,'#2b3a47',GLASS,.018,2) for a in (-.335,.035)]
+JB,GB='#d9333a','#8d939c'                       # le rouge et le gris des bandes en biais ; le jaune est la peinture du véhicule
+def portebus(f,q,c,l=.36):
+    """double porte vitrée, de bas en haut"""
+    f.peau(rond([(c-l,.40),(c+l,.40),(c+l,2.20),(c-l,2.20)],.04),'x',q,NO,MATTE,.012,2)
+    for a,b in ((c-l+.035,c-.02),(c+.02,c+l-.035)): f.peau(rond([(a,.50),(b,.50),(b,2.12),(a,2.12)],.04),'x',q,VI,GLASS,.020,2)
+def biais(f,t,c,w,col,y0,y1,n,k=.62):
+    """bande peinte en biais, des deux côtés, de y0 à y1 ; c et w : milieu et demi-largeur le long du bus, à mi-hauteur"""
+    g=reg(lambda x,y,z: np.maximum(np.maximum(np.abs((-z-c)-k*(y-1.3))-w,y0-y),np.maximum(y-y1,.62-np.abs(x)))); d=inter(off(t,.007),g,k=.003); d=moins(d,un(*[cyl((q*1.0,.36,-z),.39,.42,.02,rot(0,0,np.pi/2)) for z in f.w for q in (-1,1)],k=0)) if f.w else d
+    f.part(d,col,METAL,n,h=.026,B=1.35,centre=(0,1.3,-c))
 def caissebus(f,za,zb,av,ar,wz,n):
-    lg=lambda z,y: .925-.02*np.maximum(0,y-1.6)-(.05*np.clip((z-zb+.5)*2,0,1)**2 if av else 0)-(.03*np.clip((za+.4-z)*2.5,0,1)**2 if ar else 0); p=[(za,.34),(za,.36),(za,.40),(za,2.30),(za,2.41),(za,2.43),(za+.05,2.44)]
-    if ar: p=[(za+.04,.34),(za,.6),(za+.02,2.15),(za+.10,2.40)]
-    q_=[(zb-.05,2.44),(zb,2.43),(zb,2.41),(zb,2.30),(zb,.40),(zb,.36),(zb,.34),(zb-.05,.34)]
-    if av: q_=[(zb-.30,2.44),(zb-.10,2.32),(zb-.02,1.6),(zb,.70),(zb-.04,.34)]
-    t=coque(([] if ar else [(za+.05,.34)])+p+[((za+zb)/2,2.44)]+q_,lg,.13,1); f.tole(t,n,passages=[(z,.80) for z in wz],wr=.36,l=zb,h=.026,cz=-(za+zb)/2,B=2.1); te0=f.p[-1][5]; f.p[-1]=f.p[-1][:5]+(te0,)
-    bas=inter(off(t,.010),plan((0,1,0),.985),k=.004); bas=moins(bas,un(*[cyl((q*1.0,.36,-z),.38,.415,.02,rot(0,0,np.pi/2)) for z in wz for q in (-1,1)],k=0),k=.01); f.part(bas,'#d8262e',METAL,n//2,h=.028,B=max(1.8,(zb-za)*.62),centre=(0,.8,-(za+zb)/2)); f.f=off(t,.010); f.t=t
-    f.roues(wz,.80,.36,w=.22,jante='#d3d8df',style='tole',seg=18)
+    """une caisse du bus articulé, toute droite : avant plat (av), arrière plat (ar), ou ouverte sur un soufflet"""
+    lg=lambda z,y: .930-.035*np.maximum(0,y-1.5)-(.035*np.clip((z-zb+.35)*3,0,1)**2 if av else 0)-(.03*np.clip((za+.3-z)*3,0,1)**2 if ar else 0); p=[(za,.30),(za,.32),(za,.36),(za,2.36),(za,2.46),(za,2.48),(za+.04,2.49)]
+    if ar: p=[(za+.05,.30),(za+.01,.5),(za,1.2),(za+.03,2.25),(za+.12,2.46)]
+    q_=[(zb-.04,2.49),(zb,2.48),(zb,2.46),(zb,2.36),(zb,.36),(zb,.32),(zb,.30),(zb-.04,.30)]
+    if av: q_=[(zb-.22,2.49),(zb-.10,2.42),(zb-.05,2.2),(zb,1.05),(zb+.02,.62),(zb-.02,.30)]
+    t=coque(([] if ar else [(za+.04,.30)])+p+[((za+zb)/2,2.49)]+q_,lg,.09,1); f.tole(t,n,passages=[(z,.80) for z in wz],wr=.36,l=zb,h=.026,cz=-(za+zb)/2,B=2.1); f.w=wz; f.f=off(t,.008); f.t=t
+    if wz: f.roues(wz,.81,.36,w=.22,jante='#aeb4bd',style='tole',seg=18)
+def toitbus(f,c,l): f.part(box((0,2.53,-c),(.60,.06,l),.05),'#d9dce1',MATTE,120,h=.03,B=1.,centre=(0,2.53,-c))
 def p_bus():
-    f=Auto('p_bus'); caissebus(f,1.0,4.18,True,False,(3.26,),3400)
-    for q in (-1,1): flancbus(f,q,1.02,4.06,((1.12,1.86),(1.94,2.68) if q<0 else (2.76,3.36),(2.76,3.36) if q<0 else (3.44,3.92),(3.44,3.92)) if q<0 else ((1.12,1.86),(2.76,3.36),(3.44,3.92)),2.30); f.brut(tube([(q*.86,2.22,-4.02),(q*1.06,2.20,-4.20),(q*1.10,1.95,-4.20)],.022,5,lisse=1),NO,MATTE); g=box((q*1.10,1.76,-4.19),(.06,.19,.05),.04); f.part(g,NO,MATTE,70,B=.5,centre=(q*1.1,1.76,-4.19)); f.brut(pose2(g,rect(q*1.10,1.76,.08,.30,.03,2),'z',1,.004,1),VI,GLASS); c_=rond([(q*.44,.58),(q*.78,.58),(q*.78,.74),(q*.50,.74)],.04); f.trait(c_,'z',-1,NO,.02,.01,ferme=True); f.peau(c_,'z',-1,BL,GLOW,.018,2)
-    f.vitre([(-.76,1.10),(.76,1.10),(.72,2.06),(-.72,2.06)],'z',-1,.12); f.peau(rect(0,2.20,1.24,.17,.04),'z',-1,'#14171c',MATTE,.012,2); mot(f,'71',-.42,2.145,.11,'z',-1,'#ffb02e',GLOW,e=.02); mot(f,'TANTO^T',.14,2.145,.10,'z',-1,'#ffb02e',GLOW,e=.02)
-    mot(f,'TANTO^T',1.98,.50,.26,'x',-1,'#ffffff'); f.trait([(-.70,.48),(.70,.48)],'z',-1,NO,.10,.012); [f.trait([(x,1.14),(x+.42,1.36)],'z',-1,NO,.022,.02) for x in (-.55,.10)]
-    f.part(box((0,2.50,-2.6),(.62,.09,.80),.07),'#e9ebee',MATTE,160,h=.025,B=1.2,centre=(0,2.5,-2.6)); [f.brut(tour([(.17,2.58),(.17,2.60),(.0,2.60)],14,c=(0,0,z)),'#9aa3ae',MATTE) for z in (-2.2,-2.65,-3.1)]; return fini(f)
-def p_busarr():
-    f=Auto('p_busarr'); caissebus(f,-3.10,-.40,False,True,(-2.3,),3000)
-    for i in range(7): f.brut(tour([(.84,.34),(.90,.42),(.90,2.18),(.80,2.30),(.0,2.32)],14,c=(0,0,0)),'#23262d',MATTE) if i==0 else f.brut(tour([(.905,.40+i*.26),(.935,.44+i*.26),(.905,.48+i*.26)],16),'#3a3f49',MATTE)
+    f=Auto('p_bus'); caissebus(f,1.0,4.18,True,False,(2.72,),3400); biais(f,f.t,1.95,.62,JB,1.02,2.6,900); biais(f,f.t,2.21,.50,GB,.32,1.0,560)
     for q in (-1,1):
-        flancbus(f,q,-2.98,-.44,((-2.92,-2.24),(-2.16,-1.42),(-1.34,-.56)) if q<0 else ((-2.92,-2.24),(-2.16,-1.42)),-.92); c_=rect(q*.76,.74,.14,.34,.04); f.trait(c_,'z',1,NO,.02,.010,ferme=True); f.peau(c_,'z',1,RO,GLOW,.018,1); f.peau(rect(q*.76,1.06,.14,.13,.03),'z',1,OR,GLOW,.018,1); f.peau(rect(q*.76,.66,.10,.09,.02),'z',1,'#fff3e2',GLOW,.024,1)
-    f.vitre([(-.64,1.38),(.64,1.38),(.60,1.88),(-.60,1.88)],'z',1,.09); [ombre_tete(f,x,1.62,.72,'#b98d70',c) for x,c in ((-.38,'#3a2a20'),(.0,'#d8d4cc'),(.36,'#a5642c'))]
-    f.peau(rect(0,2.12,1.0,.28,.05),'z',1,'#14171c',MATTE,.010,2); mot(f,'71',-.18,2.02,.20,'z',1,'#ffb02e',GLOW,e=.02); f.peau(cercle(.24,2.12,.07,12),'z',1,'#ffb02e',GLOW,.02,1); mot(f,'TANTO^T',0,.70,.19,'z',1,'#ffffff',e=.014); f.trait([(-.72,.42),(.72,.42)],'z',1,NO,.10,.016); f.plaque(.545,w=.42); return fini(f)
+        f.trait([(1.02,1.12),(4.02,1.12)],'x',q,NO,.018,.010)
+        for a,b in (((1.10,1.72),(1.80,2.54),(2.62,3.36),(3.46,4.00)) if q<0 else ((1.80,2.46),(2.54,3.18))): f.vitre([(a,1.20),(b,1.20),(b,2.10),(a,2.10)],'x',q,.04)
+        # rétroviseur, au bout d'un bras qui part du toit
+        f.brut(tube([(q*.84,2.28,-4.05),(q*1.04,2.30,-4.28),(q*1.08,2.12,-4.32)],.022,5,lisse=1),NO,MATTE); g=box((q*1.08,1.92,-4.31),(.065,.21,.05),.04); f.part(g,NO,MATTE,70,B=.5,centre=(q*1.08,1.92,-4.31)); f.brut(pose2(g,rect(q*1.08,1.92,.09,.34,.03,2),'z',1,.004,1),VI,GLASS)
+        # phares carrés et clignotants
+        f.peau(rect(q*.60,.66,.42,.17,.03),'z',-1,'#2a2e36',MATTE,.010,2); f.peau(rect(q*.73,.66,.13,.12,.02),'z',-1,OR,GLOW,.018,2)
+        for x in (.44,.58): f.peau(rect(q*x,.66,.12,.12,.02),'z',-1,BL,GLOW,.018,2)
+    portebus(f,1,3.62); portebus(f,1,1.42,.32)
+    # l'avant tout plat : un seul grand pare-brise, la destination derrière la vitre
+    f.vitre([(-.80,1.02),(.80,1.02),(.77,2.36),(-.77,2.36)],'z',-1,.10); f.peau(rect(0,2.18,1.30,.20,.03),'z',-1,'#101318',MATTE,.016,2); mot(f,'71',-.44,2.12,.12,'z',-1,'#ffb02e',GLOW,e=.024); mot(f,'TANTO^T',.14,2.12,.105,'z',-1,'#ffb02e',GLOW,e=.024)
+    f.trait([(-.80,.48),(.80,.48)],'z',-1,NO,.055,.014); [f.trait([(x,1.06),(x+.46,1.24)],'z',-1,NO,.024,.022) for x in (-.62,.06)]; f.peau(rect(0,.385,.46,.10,.02),'z',-1,PQ,MATTE,.016,2)
+    f.peau(rect(2.70,2.29,.98,.17,.03),'x',1,'#101318',MATTE,.012,2); mot(f,'71',2.37,2.24,.105,'x',1,'#ffb02e',GLOW,e=.018); mot(f,'TANTO^T',2.84,2.24,.095,'x',1,'#ffb02e',GLOW,e=.018); mot(f,'BIENVENUE',3.62,2.26,.090,'x',1,NO,e=.012)
+    mot(f,'TANTO^T',1.80,.58,.165,'x',-1,'#ffffff',e=.020)
+    toitbus(f,2.6,.75); return fini(f)
+def p_bussouf():
+    """le soufflet gris : des plis carrés, au milieu de l'articulation"""
+    f=Auto('p_bussouf'); N=5
+    for i in range(N): f.part(box((0,1.38,(i-(N-1)/2)*.135),(.895,1.03,.030),.028),'#8a8f98',MATTE,150,h=.045,B=1.6,centre=(0,1.38,0))
+    f.part(box((0,1.38,0),(.835,.985,.34),.05),'#4b4f58',MATTE,140,h=.05,B=1.6,centre=(0,1.38,0)); return fini(f)
+def p_busmil():
+    f=Auto('p_busmil'); caissebus(f,-1.50,-.28,False,False,(-1.02,),1500); biais(f,f.t,-.78,.34,JB,1.02,2.6,520); biais(f,f.t,-.62,.20,GB,.32,1.0,260)
+    for q in (-1,1):
+        f.trait([(-1.48,1.12),(-.30,1.12)],'x',q,NO,.018,.010)
+        for a,b in ((-1.42,-.92),(-.84,-.36)): f.vitre([(a,1.20),(b,1.20),(b,2.10),(a,2.10)],'x',q,.04)
+    toitbus(f,-.9,.34); return fini(f)
+def p_busarr():
+    f=Auto('p_busarr'); caissebus(f,-2.02,-.28,False,True,(-1.42,),2100); biais(f,f.t,-.98,.40,JB,1.02,2.6,620); biais(f,f.t,-.74,.22,GB,.32,1.0,280)
+    for q in (-1,1):
+        f.trait([(-1.92,1.12),(-.30,1.12)],'x',q,NO,.018,.010)
+        for a,b in (((-1.88,-1.40),(-1.32,-.86),(-.78,-.36)) if q<0 else ((-1.88,-1.46),(-1.38,-1.02))): f.vitre([(a,1.20),(b,1.20),(b,2.10),(a,2.10)],'x',q,.04)
+        c_=rect(q*.76,.80,.13,.40,.03); f.trait(c_,'z',1,NO,.018,.010,ferme=True); f.peau(c_,'z',1,RO,GLOW,.018,1); f.peau(rect(q*.76,1.12,.13,.12,.02),'z',1,OR,GLOW,.018,1); f.peau(rect(q*.76,.70,.09,.09,.02),'z',1,'#fff3e2',GLOW,.024,1)
+    portebus(f,1,-.66,.28)
+    f.vitre([(-.70,1.36),(.70,1.36),(.67,1.96),(-.67,1.96)],'z',1,.06); [ombre_tete(f,x,1.62,.72,'#b98d70',c) for x,c in ((-.38,'#3a2a20'),(.0,'#d8d4cc'),(.36,'#a5642c'))]
+    f.peau(rect(0,2.18,1.06,.26,.03),'z',1,'#101318',MATTE,.010,2); mot(f,'71',-.18,2.09,.18,'z',1,'#ffb02e',GLOW,e=.02); f.peau(cercle(.24,2.18,.065,12),'z',1,'#ffb02e',GLOW,.02,1)
+    f.peau(rond([(-.58,.62),(.58,.62),(.58,1.14),(-.58,1.14)],.04),'z',1,GB,METAL,.010,2); mot(f,'TANTO^T',0,.79,.19,'z',1,JB,e=.020); f.trait([(-.76,.40),(.76,.40)],'z',1,NO,.09,.016); f.plaque(.52,w=.40); return fini(f)
 def chars():
     """le chou de Bruxelles qui traverse"""
     f=Figure('chou'); chou(f,(0,.48,-.5),.50,3000,col=('#8ed154','#5fa53a')); f.bilan(); return f.cuire(force=1.,portee=.5)
-FAB=dict(van=van,ambulance=ambulance,p_combi=combi,p_camion=camion,truck=truck,chouxtruck=chouxtruck,caravan=caravane,convoi=convoi,tracteur=tracteur,p_tracteur=p_tracteur,velo=velo,p_bus=p_bus,p_busarr=p_busarr,chou=chars)
+FAB=dict(van=van,ambulance=ambulance,p_combi=combi,p_camion=camion,truck=truck,chouxtruck=chouxtruck,caravan=caravane,convoi=convoi,tracteur=tracteur,p_tracteur=p_tracteur,velo=velo,p_bus=p_bus,p_busarr=p_busarr,p_busmil=p_busmil,p_bussouf=p_bussouf,chou=chars)
