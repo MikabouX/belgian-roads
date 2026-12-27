@@ -5,11 +5,15 @@ const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, 
 export let D = fresh();
 export function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if(s && s.v === 2) D = { ...fresh(), ...s }; else { D.best = +(localStorage.getItem('br_best') || 0) || 0; if(localStorage.getItem('br_vib') === '0') D.vib = false; } }catch(e){}
+  offreChar();
   if(!VEHICLES.some(v => v.id === D.car)) D.car = 'titine';
   if(cansOpen() && !D.cansGift){ D.cansGift = true; D.cans = Math.max(D.cans, CANETTE.cadeau); }          // le cuistax déjà au garage : cadeau de bienvenue
 }
 export function save(){ try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){} }
 export function wipe(){ const k = { lang:D.lang, music:D.music, sound:D.sound, voix:D.voix, vib:D.vib, quality:D.quality, calm:D.calm, buttons:D.buttons, frites20:D.frites20, cote:D.cote }; D = { ...fresh(), ...k }; save(); }
+// Le jeu est fini (dernière étape du Tour 2) : le Char-Lemagne est offert. Renvoie vrai la première fois.
+export const grosBill = () => (D.stars['1-' + (LEVELS.length - 1)] || [0])[0] > 0;
+export function offreChar(){ if(!grosBill() || D.cars.includes('char')) return false; D.cars.push('char'); return true; }
 export const cansOpen = () => D.cars.includes(CANETTE.avec);
 export const starKey = (level, tour) => tour + '-' + level;
 export const starsOf = (level, tour) => D.stars[starKey(level, tour)] || [0, 0, 0];
