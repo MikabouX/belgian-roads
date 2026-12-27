@@ -236,25 +236,47 @@ V.p_cuistax = B => {    // le cuistax de la Côte
 };
 V.p_tracteur = B => { const c = new Builder(); V.tracteur(c); shift(B, c, 0, 0, 0, 0, 0, .84); B.rbox(.9, .5, .5, 0, .9, .15, '#a5793f', MATTE, .05); };
 // le bus « Tantôt » : un petit bus de ligne tout rond, nom et dessin inventés (couleur = le haut de la caisse)
-const LETTRES = { T:[[0,1,1,1],[.5,0,.5,1]], A:[[0,0,.5,1],[.5,1,1,0],[.22,.36,.78,.36]], N:[[0,0,0,1],[0,1,1,0],[1,0,1,1]], O:[[.25,0,.75,0],[.75,0,1,.3],[1,.3,1,.7],[1,.7,.75,1],[.75,1,.25,1],[.25,1,0,.7],[0,.7,0,.3],[0,.3,.25,0]], '^':[[.2,1.22,.5,1.44],[.5,1.44,.8,1.22]], 7:[[0,1,1,1],[1,1,.35,0]], 1:[[.15,.75,.5,1],[.5,1,.5,0]] };
+const LETTRES = { P:[[0,0,0,1],[0,1,.7,1],[.7,1,.95,.76],[.95,.76,.7,.48],[.7,.48,0,.48]], L:[[0,1,0,0],[0,0,.9,0]], I:[[.5,0,.5,1]], C:[[1,.85,.75,1],[.75,1,.25,1],[.25,1,0,.7],[0,.7,0,.3],[0,.3,.25,0],[.25,0,.75,0],[.75,0,1,.15]], E:[[0,0,0,1],[0,1,.95,1],[0,.5,.8,.5],[0,0,.95,0]], T:[[0,1,1,1],[.5,0,.5,1]], A:[[0,0,.5,1],[.5,1,1,0],[.22,.36,.78,.36]], N:[[0,0,0,1],[0,1,1,0],[1,0,1,1]], O:[[.25,0,.75,0],[.75,0,1,.3],[1,.3,1,.7],[1,.7,.75,1],[.75,1,.25,1],[.25,1,0,.7],[0,.7,0,.3],[0,.3,.25,0]], '^':[[.2,1.22,.5,1.44],[.5,1.44,.8,1.22]], 7:[[0,1,1,1],[1,1,.35,0]], 1:[[.15,.75,.5,1],[.5,1,.5,0]] };
 function mot(B, txt, h, sens, u0, y, n, color, mat){           // sens : 'g' et 'd' = flancs, 'a' = arrière ; u0 = le milieu du mot, n = la face
   const l = h*.62, pas = h*.86, t = h*.17, N = txt.replace(/\^/g, '').length, P = (u, v) => sens === 'a' ? [u0 + u, y + v, n] : [n, y + v, u0 + (sens === 'd' ? -u : u)]; let i = -1;
   for(const c of txt){ if(c !== '^') i++; const x = (i - (N - 1)/2)*pas - l/2; for(const [a, b, d, e] of LETTRES[c]) pillar(B, ...P(x + a*l, b*h), ...P(x + d*l, e*h), t, color, mat); }
 }
-V.p_bus = B => {
+V.p_bus = B => {        // l'avant ; le soufflet est à z = JOINT_BUS, l'arrière est un modèle à part qui suit et balaie
   const RG = '#d8262e', VI = '#22303d', N = -4.18, X = .92;
-  B.rbox(1.84, 1.2, 4.2, 0, 1.24, -2.1, W, PAINT, .12); B.rbox(1.86, .74, 4.2, 0, .3, -2.1, RG, METAL, .1); B.box(1.87, .07, 4.0, 0, .98, -2.1, '#fbfbf8', MATTE); B.rbox(1.5, .16, 2.2, 0, 2.42, -2.3, '#e9ebee', MATTE, .06);          // caisse, bas rouge, filet blanc, clim
+  B.rbox(1.84, 1.2, 3.2, 0, 1.24, -2.6, W, PAINT, .12); B.rbox(1.86, .74, 3.2, 0, .3, -2.6, RG, METAL, .1); B.box(1.87, .07, 3.0, 0, .98, -2.6, '#fbfbf8', MATTE); B.rbox(1.5, .16, 1.7, 0, 2.42, -2.6, '#e9ebee', MATTE, .06);          // caisse, bas rouge, filet blanc, clim
   for(const s of [-1, 1]){
-    B.box(.03, .72, 3.5, s*X, 1.42, -2.0, VI, GLASS); for(let i = 0; i < 4; i++) B.box(.045, .74, .07, s*X, 1.41, -.62 - i*.86, W, PAINT);
-    B.wheel(s*.82, -.86, .36, .22, '#c9ced6'); B.wheel(s*.82, -3.26, .36, .22, '#c9ced6'); for(const z of [-.86, -3.26]) B.geo(new THREE.TorusGeometry(.42, .05, 6, 14, Math.PI), DK, MATTE, s*.93, .36, z, { ry:Math.PI/2 });
+    B.box(.03, .72, 2.6, s*X, 1.42, -2.45, VI, GLASS); for(let i = 0; i < 3; i++) B.box(.045, .74, .07, s*X, 1.41, -1.55 - i*.86, W, PAINT);
+    B.wheel(s*.82, -3.26, .36, .22, '#c9ced6'); B.geo(new THREE.TorusGeometry(.42, .05, 6, 14, Math.PI), DK, MATTE, s*.93, .36, -3.26, { ry:Math.PI/2 });
     B.rbox(.09, .34, .16, s*1.1, 1.62, N - .02, DK, MATTE, .03); pillar(B, s*.9, 2.0, N + .1, s*1.1, 1.9, N, .04, DK, MATTE); B.rbox(.34, .17, .06, s*.62, .62, N - .01, HL, GLOW, .03);
-    B.rbox(.15, .34, .05, s*.76, .64, .0, TL, GLOW, .03); B.rbox(.15, .13, .05, s*.76, 1.04, .0, ORG, GLOW, .03);
   }
-  for(const z of [-1.1, -2.72]) B.box(.035, 1.52, .72, .935, .5, z, '#2b3a47', GLASS); for(const z of [-1.1, -2.72]) B.box(.05, 1.52, .04, .94, .5, z, '#f4f4f0', MATTE);        // deux portes, côté trottoir
-  mot(B, 'TANTO^T', .3, 'g', -2.05, .56, -.945, '#ffffff', MATTE); mot(B, 'TANTO^T', .22, 'd', -1.92, .6, .945, '#ffffff', MATTE);
+  B.box(.035, 1.52, .72, .935, .5, -2.3, '#2b3a47', GLASS); B.box(.05, 1.52, .04, .94, .5, -2.3, '#f4f4f0', MATTE);        // la porte, côté trottoir
+  mot(B, 'TANTO^T', .26, 'g', -2.0, .56, -.945, '#ffffff', MATTE);
   B.rbox(1.62, .86, .05, 0, 1.12, N - .01, VI, GLASS, .05); B.rbox(1.3, .24, .05, 0, 2.06, N - .02, '#14171c', MATTE, .03); B.box(1.1, .1, .03, 0, 2.13, N - .05, '#ffb02e', GLOW);
-  B.rbox(1.3, .52, .05, 0, 1.38, .0, VI, GLASS, .05); B.rbox(1.0, .34, .05, 0, 1.98, .01, '#14171c', MATTE, .03); mot(B, '71', .22, 'a', -.2, 2.04, .045, '#ffb02e', GLOW); B.ball(.075, .24, 2.15, .04, '#ffb02e', GLOW);
-  mot(B, 'TANTO^T', .2, 'a', 0, .72, .025, '#ffffff', MATTE); B.rbox(1.7, .12, .1, 0, .3, .03, '#2b2e34', MATTE, .03); B.box(.46, .13, .02, 0, .47, .03, '#f4f4f0', MATTE);
+};
+V.p_busarr = B => {     // l'arrière : son origine est le soufflet, il s'étend vers +z
+  const RG = '#d8262e', VI = '#22303d', X = .92, F = 3.1;
+  for(let i = 0; i < 6; i++) B.cyl(i % 2 ? .8 : .88, i % 2 ? .8 : .88, .33, 0, .36 + i*.33, 0, i % 2 ? '#15171c' : '#30343d', MATTE, { seg:16 });                 // le soufflet
+  B.rbox(1.84, 1.2, 2.7, 0, 1.24, 1.75, W, PAINT, .12); B.rbox(1.86, .74, 2.7, 0, .3, 1.75, RG, METAL, .1); B.box(1.87, .07, 2.5, 0, .98, 1.75, '#fbfbf8', MATTE);
+  for(const s of [-1, 1]){
+    B.box(.03, .72, 2.2, s*X, 1.42, 1.75, VI, GLASS); for(let i = 0; i < 2; i++) B.box(.045, .74, .07, s*X, 1.41, 1.3 + i*.86, W, PAINT);
+    B.wheel(s*.82, 2.3, .36, .22, '#c9ced6'); B.geo(new THREE.TorusGeometry(.42, .05, 6, 14, Math.PI), DK, MATTE, s*.93, .36, 2.3, { ry:Math.PI/2 });
+    B.rbox(.15, .34, .05, s*.76, .64, F, TL, GLOW, .03); B.rbox(.15, .13, .05, s*.76, 1.04, F, ORG, GLOW, .03);
+  }
+  B.box(.035, 1.52, .72, .935, .5, .98, '#2b3a47', GLASS); B.box(.05, 1.52, .04, .94, .5, .98, '#f4f4f0', MATTE);
+  B.rbox(1.3, .52, .05, 0, 1.38, F, VI, GLASS, .05); B.rbox(1.0, .34, .05, 0, 1.98, F + .01, '#14171c', MATTE, .03); mot(B, '71', .22, 'a', -.2, 2.04, F + .045, '#ffb02e', GLOW); B.ball(.075, .24, 2.15, F + .04, '#ffb02e', GLOW);
+  mot(B, 'TANTO^T', .2, 'a', 0, .72, F + .025, '#ffffff', MATTE); B.rbox(1.7, .12, .1, 0, .3, F + .03, '#2b2e34', MATTE, .03); B.box(.46, .13, .02, 0, .47, F + .03, '#f4f4f0', MATTE);
+};
+V.p_combi = B => {      // le combi de police : une camionnette blanche à damier bleu, sans insigne ni logo d'un vrai corps
+  const BL = '#2458c8', JF = '#e9f03a', L = 3.9;
+  B.side([[0,.34],[0,1.86],[.09,1.96],[2.55,1.96],[3.1,1.34],[3.72,1.14],[L,.86],[L,.34]], 1.7, W, PAINT, { r:.09, taper:.04, y0:1 });
+  B.side([[2.6,1.32],[2.6,1.84],[2.68,1.84],[3.16,1.28]], 1.67, GL, GLASS, { r:.03, taper:.05, y0:1 });
+  for(const s of [-1, 1]){
+    B.box(.03, .5, 1.5, s*.835, 1.3, -1.5, GL, GLASS); for(let i = 0; i < 12; i++) for(let k = 0; k < 2; k++) B.box(.02, .13, .28, s*.862, .92 + k*.13, -.24 - i*.28, (i + k) % 2 ? '#ffffff' : BL, MATTE); B.box(.02, .06, 3.4, s*.862, .82, -1.8, JF, GLOW);
+    B.wheel(s*.76, -.78, .34, .22, '#c9ced6'); B.wheel(s*.76, -3.12, .34, .22, '#c9ced6'); B.rbox(.28, .16, .06, s*.6, .78, -L + .01, HL, GLOW, .03); B.rbox(.12, .44, .05, s*.74, 1.0, .0, TL, GLOW, .03); B.rbox(.12, .22, .1, s*.94, 1.28, -2.72, DK, MATTE, .03);
+    B.box(.56, .5, .02, s*.34, 1.26, .012, GL, GLASS); B.rbox(.5, .15, .26, s*.38, 1.98, -1.75, '#2b6cff', GLOW, .05); B.rbox(.3, .11, .14, s*.5, 1.97, -.2, '#2b6cff', GLOW, .04);
+  }
+  for(let i = 0; i < 10; i++) B.box(.148, .26, .02, -.666 + i*.148, .54, .012, i % 2 ? '#ff5a1a' : JF, MATTE); B.box(.02, 1.5, .02, 0, .42, .016, DK, MATTE);                          // bandes fluo à l'arrière
+  B.rbox(1.72, .18, .14, 0, .3, -.01, DK, MATTE, .05); B.box(.46, .13, .02, 0, .3, .075, '#f4f4f0', MATTE); mot(B, 'POLICE', .2, 'g', -1.7, .52, -.862, BL, MATTE); mot(B, 'POLICE', .2, 'd', -1.7, .52, .862, BL, MATTE); B.rbox(1.14, .2, .05, 0, 1.73, .0, '#14171c', MATTE, .03); mot(B, 'POLICE', .13, 'a', 0, 1.77, .035, '#7fb0ff', GLOW);
 };
 V.p_roadstar = B => {   // cabriolet rouge à fusées
   B.side([[.04,.28],[0,.5],[.08,.78],[.6,.86],[2.1,.8],[3.0,.64],[3.44,.46],[3.48,.34],[3.4,.28]], 1.74, W, PAINT, { r:.13 });

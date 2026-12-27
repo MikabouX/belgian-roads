@@ -113,7 +113,8 @@ export const VEHICLES = [
   { id:'break',    price:2100, paint:3, perk:'life' },      // 4 vies
   { id:'cuistax',  price:3600, paint:2, perk:'magnet' },    // attire les cuberdons
   { id:'tracteur', price:5700, paint:3, perk:'holes' },     // insensible aux nids-de-poule
-  { id:'bus',      price:6900, paint:2, perk:'bande' },     // la bande d'arrêt d'urgence est sa bande bus : ni amende, ni flash
+  { id:'bus',      price:6900, paint:2, perk:'bande' },     // articulé : l'arrière balaie toute une file ; la bande d'arrêt d'urgence est sa bande bus (ni amende, ni flash)
+  { id:'combi',    price:7800, paint:5, perk:'police' },    // jamais flashé : ni radar, ni bande d'arrêt d'urgence
   { id:'roadstar', price:8400, paint:1, perk:'rocket' },    // démarre avec une fusée, vole plus longtemps
 ];
 // Canettes à lancer, débloquées avec le cuistax : prix en cuberdons (13 centimes pièce), bac, réserve maximale, cadeau à l'achat du cuistax ;

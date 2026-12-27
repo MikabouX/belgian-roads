@@ -74,7 +74,7 @@ function preSpawn(a){ const A = portee(); while(a < A) a += spawnRow(a); S.nextS
 // Ce qui suit d'une étape à l'autre : cornets, fusées, temps restant de la mayonnaise et du speculoos, et la vie en plus.
 export const reste = () => ({ cornets:S.cornets, roadstars:S.roadstars, mayo:Math.round(S.mayo), slowT:Math.round(S.slowT), lives:S.lives, roues:S.roues });
 function coffre(o){                                                   // de quoi partir : la réserve, le petit plus du véhicule, et l'option « 20 cornets »
-  const k = o.stock || {}; S.cans = o.cans || 0; S.roues = Math.min(ROUES, k.roues || 0); S.serie = -1; S.serieT = S.series = 0; S.elan = null; const plein = S.perk === 'life' ? 4 : 3; S.maxLives = plein + S.roues; S.lives = clamp(k.lives || 0, plein, S.maxLives + 1);
+  const k = o.stock || {}; S.cans = o.cans || 0; S.roues = Math.min(ROUES, k.roues || 0); S.serie = -1; S.serieT = S.series = 0; S.elan = S.balai = null; const plein = S.perk === 'life' ? 4 : 3; S.maxLives = plein + S.roues; S.lives = clamp(k.lives || 0, plein, S.maxLives + 1);
   S.frites = S.cornets = Math.max(o.frites20 ? FRITES20 : 0, (k.cornets || 0) + (S.perk === 'cornet' ? 1 : 0)); S.roadstars = (k.roadstars || 0) + (S.perk === 'rocket' ? 1 : 0);
   S.mayo = k.mayo || 0; S.slowT = k.slowT || 0; S.slowOn = S.slowT > 0;
 }
@@ -427,6 +427,17 @@ export function useCanette(){
   const flic = S.objs.find(o => o.type === 'police' && !o.pv && o.s > PPOS() && o.s < PPOS() + 75); if(flic){ flic.pv = true; lose(CANETTE.pv); pop('−' + CANETTE.pv, 'bad'); msg('canette.pv', 'bad'); }   // jeter ses canettes devant la police…
   return true;
 }
+const exempt = () => S.perk === 'bande' || S.perk === 'police';           // la bande d'arrêt d'urgence leur est permise
+// Le bus articulé balaie : quand il change de bande, l'arrière chasse toute la file d'à côté, de sa queue jusqu'à quelques mètres devant ; de proche en proche si elles se touchent presque.
+export const BALAI = { arriere:5, avant:9, ecart:5, max:5, t:.5, gain:80 };
+function updateBalai(dt){
+  const b = S.balai, p = S.player; if(!b) return; const P = PPOS(); b.t -= dt;
+  if(S.fly <= 0 && S.star <= 0 && Math.abs(LANE_X[b.lane] - p.x) < 2.7){
+    const file = S.objs.filter(o => o.hit && POUSSE[o.type] && !o.skid && !o.ko && Math.abs(o.x - LANE_X[b.lane]) < 1.3 && o.s + o.l > P - BALAI.arriere).sort((x, y) => x.s - y.s); let bout = P + BALAI.avant;
+    for(const o of file){ if(b.n >= BALAI.max || o.s > bout) break; bout = Math.max(bout, o.s + o.l + BALAI.ecart); pousser(o, b.dir); b.n++; }
+  }
+  if(b.t <= 0){ if(b.n > 1){ gain(BALAI.gain*b.n, 'gold'); msg('balai', 'gold', { n:b.n }); S.st.balai = Math.max(S.st.balai || 0, b.n); } S.balai = null; }
+}
 const LOURD = { truck:1, caravan:1, tracteur:1 };
 function updateJets(dt, v){
   S.canT = Math.max(0, S.canT - dt); if(!S.jets.length) return; const p = S.player;
@@ -474,7 +485,8 @@ export function move(dir){
   if(S.bebe){ if(n === from) secousseBebe(); else { p.lane = n; sfx('lane', dir); } return; }
   if(n === from) return;
   if((n === 3 && separe()) || (n + from === 3 && borne()) || (S.fly <= 0 && S.star <= 0 && barre(n))){ sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
-  p.lane = n; sfx('lane', n === 3); S.elan = S.elan && S.elan.dir === dir && S.t - S.elan.t < ELAN.geste ? { ...S.elan, t:S.t } : { dir, de:from, t:S.t };
+  p.lane = n; sfx('lane', n === 3); if(S.perk === 'bande' && !S.bonus) S.balai = { dir, lane:n, t:BALAI.t, n:0 };
+  S.elan = S.elan && S.elan.dir === dir && S.t - S.elan.t < ELAN.geste ? { ...S.elan, t:S.t } : { dir, de:from, t:S.t };
   // « ric-rac » : on se déporte au tout dernier moment devant un obstacle
   const P = PPOS() + 3.2, v = vel();
   const q = S.objs.find(o => o.hit && !o.bonus && o.type !== 'ice' && Math.abs(o.x - LANE_X[from]) < 1.8 && o.s > P - .5 && o.s - P < (v - (o.spd || 0))*.36 + 1);
@@ -766,6 +778,7 @@ export function update(dt){
   p.inv = Math.max(0, p.inv - dt); p.hop = Math.max(0, p.hop - dt*2.4);
   if(S.fly > 0){ S.fly -= dt; if(S.fly <= 0){ S.fly = 0; p.inv = Math.max(p.inv, .9); sfx('land'); emit('burst', p.x, .2, ZP + 1.5, 'dust', 16); } }
   p.lift += ((S.fly > .25 ? 1 : 0) - p.lift)*Math.min(1, dt*6);
+  updateBalai(dt); if(S.mode !== 'play') return;
   S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt); S.recul = Math.max(0, S.recul - dt*5);
   if(!S.tut) S.dist += v*dt;
   if(fight) S.dist = Math.min(S.dist, S.bossDist);                     // la route n'avance pas tant que le boss est là
@@ -863,14 +876,15 @@ export function update(dt){
         break;
       case 'police':
         if(S.feu > 0 && !o.checked && !o.ebloui && o.s > P && o.s < P + PHARES.portee){ o.ebloui = true; S.bau = -PHARES.grace; gain(PHARES.gain, 'gold'); addMult(1); msg('phares.ok', 'gold'); sfx('good'); emit('ebloui', o); }
-        if(!o.checked && o.s <= P + 2){ o.checked = true; if(p.lane === 3 && !S.fly && !o.ebloui && S.perk !== 'bande'){ S.flash = .3; lose(300); S.st.flash++; pop('−300', 'bad'); msg('flash.bau', 'warn'); sfx('shutter'); emit('vib', 120); } } break;
+        if(!o.checked && o.s <= P + 2){ o.checked = true; if(p.lane === 3 && !S.fly && !o.ebloui && !exempt()){ S.flash = .3; lose(300); S.st.flash++; pop('−300', 'bad'); msg('flash.bau', 'warn'); sfx('shutter'); emit('vib', 120); } } break;
       case 'cam':
         if(!o.checked){
           const zc = o.s - P;
-          if(zc < RADAR){ if(!o.alerte && S.gear >= 2 && !S.fly){ o.alerte = true; emit('vib', [60, 60, 60]); } S.camBeep -= dt; if(!o.warned){ o.warned = true; S.camBeep = 0; } if(S.camBeep <= 0){ S.camBeep = Math.max(.18, zc/110); sfx('radar'); } }
+          if(zc < RADAR){ if(!o.alerte && S.gear >= 2 && !S.fly && S.perk !== 'police'){ o.alerte = true; emit('vib', [60, 60, 60]); } S.camBeep -= dt; if(!o.warned){ o.warned = true; S.camBeep = 0; } if(S.camBeep <= 0){ S.camBeep = Math.max(.18, zc/110); sfx('radar'); } }
           if(zc <= 2){
             o.checked = true;
-            if(S.gear >= 2 && !S.fly){ S.flash = .4; lose(400); S.st.flash++; pop('−400', 'bad'); msg('flash.cam', 'warn', { n:kmh() }); sfx('shutter'); emit('vib', 150); }
+            if(S.gear >= 2 && !S.fly && S.perk === 'police'){ gain(50, 'good'); msg('flash.flic', 'good'); }
+            else if(S.gear >= 2 && !S.fly){ S.flash = .4; lose(400); S.st.flash++; pop('−400', 'bad'); msg('flash.cam', 'warn', { n:kmh() }); sfx('shutter'); emit('vib', 150); }
             else { gain(50, 'good'); msg('flash.ok', 'good'); }
           }
         }
@@ -943,7 +957,7 @@ export function update(dt){
       if(a.s - S.pos > 220) S.amb = null;
     }
   }
-  if(p.lane === 3 && !S.fly && !S.tut && !bo && !S.ravito && S.perk !== 'bande'){
+  if(p.lane === 3 && !S.fly && !S.tut && !bo && !S.ravito && !exempt()){
     S.bau += dt; if(S.bau > 3.4){ S.bau = 0; lose(150); pop('−150', 'bad'); msg('bau', 'warn'); sfx('bad'); emit('vib', 100); }
   } else S.bau = 0;
   if(!bo && lv.country && !S.endless && S.dist > lv.len*.72){ S.vibT -= dt; if(S.vibT <= 0){ S.vibT = rand(1.2, 2.8); emit('vib', 35); } }   // stress à l'approche de la frontière

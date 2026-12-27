@@ -105,4 +105,7 @@ Une WebView plein écran, sans permission internet (WebViewAssetLoader), vibrati
 ## Règles de Michaël
 Il rassemble ses remarques, aucune modification avant son GO. Expliquer simplement. Fin de projet = « Ave Maria ». Avant un store : sa liste de conformité.
 
-Bus « Le Tantôt » (branche `v2.10`, pas sur `main` sans le GO) : `V.p_bus` dans `models.js`, avantage `bande` (ni amende ni flash sur la bande d'arrêt d'urgence). Nom et dessin inventés : ne jamais mettre le nom ni le logo d'une vraie société de transport.
+Véhicules ajoutés le 27/12 (branche `v2.10`, pas sur `main` sans le GO) :
+- Bus articulé « Le Tantôt » : `V.p_bus` (avant) et `V.p_busarr` (arrière, suit le soufflet, `arriereBus` dans `render.js`). Avantage `bande` : bande d'arrêt d'urgence permise, et coup de balai (`BALAI`, `updateBalai` dans `game.js`).
+- « Le combi » de police : `V.p_combi`, avantage `police` : jamais flashé, ni radar ni bande d'arrêt d'urgence.
+Noms et dessins inventés : ne jamais mettre le nom, l'insigne ou le logo d'une vraie société de transport ou d'un vrai corps de police.
