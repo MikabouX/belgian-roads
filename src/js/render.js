@@ -312,7 +312,7 @@ function boltTex(n){                                                    // un é
 }
 function makeEffects(){
   const quad = new THREE.PlaneGeometry(1, 1), soft = dotTex('soft'), hot = dotTex('hot');
-  glow = new Pool(quad, 160, new THREE.MeshBasicMaterial({ map:hot, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, fog:false }), { order:12 });
+  glow = new Pool(quad, 340, new THREE.MeshBasicMaterial({ map:hot, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, fog:false }), { order:12 });
   const fq = new THREE.PlaneGeometry(1, 1); fq.rotateX(-Math.PI/2);
   blob = new Pool(fq, 120, new THREE.MeshBasicMaterial({ map:soft, color:'#000', transparent:true, opacity:.5, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2 }), { order:2 });
   streaksOnRoad = new Pool(fq, 90, new THREE.MeshBasicMaterial({ map:hot, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, fog:false, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3 }), { order:3 });
@@ -548,6 +548,15 @@ function headBeam(x, s, warn, amb){
 }
 function bolt(x, y, z, h, w, rz = 0, life = .13){ if(bolts.length < 60) bolts.push({ x, y, z, h, w, rz, t:0, life:life*(.7 + Math.random()*.7), n:Math.floor(Math.random()*3), f:Math.random() < .5 ? -1 : 1 }); }
 // Mode ODIN : la foudre tombe tout autour, la voiture crépite.
+// Feux d'artifice (mode bébé) : trois fusées, chacune une boule d'étincelles qui retombe.
+const feux = [], TEINTES = [.0, .12, .3, .5, .6, .83, .92];
+function lanceFeux(){ for(let i = 0; i < 3; i++){ if(feux.length > 5) feux.shift(); feux.push({ t:-.12 - i*.34, x:rand(-15, 15), y:rand(15, 23), z:-rand(38, 60), c:pick(TEINTES), c2:pick(TEINTES), r:rand(7, 10), a:Math.random()*6 }); } }
+function drawFeux(dt){
+  for(const f of feux){ f.t += dt; const t = f.t; if(t < 0){ const u = 1 + t/.5; if(u > 0) glow.put(f.x, 2 + (f.y - 2)*u, f.z, 2.2, 0, _c.setRGB(1, .8, .4)); continue; }
+    const u = 1 - Math.exp(-t*3.2), k = Math.max(0, 1 - t/1.7); if(t < .16) glow.put(f.x, f.y, f.z, 26, 0, _c.setRGB(.9, .85, .7));
+    for(let i = 0; i < 34; i++){ const h = 1 - 2*(i + .5)/34, w = Math.sqrt(1 - h*h), b = i*2.39996 + f.a, R = f.r*u*(i % 3 ? 1 : .55), sc = k*(.75 + .25*Math.sin(t*30 + i*2)); glow.put(f.x + Math.cos(b)*w*R, f.y + h*R - 2.6*t*t, f.z + Math.sin(b)*w*R*.5, 1.1 + 1.7*k, 0, _c.setHSL(i % 3 ? f.c : f.c2, 1, .58).multiplyScalar(sc)); } }
+  for(let i = feux.length; i--;) if(feux[i].t > 1.7) feux.splice(i, 1);
+}
 function drawOdin(dt, x, lift){
   if(S.star > 0 && S.mode === 'play'){
     const r = view.calm ? .25 : lvlQ ? 1 : .7;
@@ -694,7 +703,7 @@ function drawObus(){ for(const b of S.obus || []){ const z = Z(b.s); put('babelu
 function drawPlayer(dt, garage){
   drawObus(); const p = S.player, id = 'p_' + view.vehicle; if(S.mode === 'dying') dying = Math.min(1, dying + dt*1.4); else dying = 0;
   const inv = p.inv > 0 && S.star <= 0 && Math.floor(time*14) % 2 === 0 && S.mode === 'play' && !(S.doudou && S.doudou.st === 'pris'), al = RD.allure(view.vehicle), fg = RD.figure(), rampe = (S.station && S.mode === 'station') || (S.arrivee && S.arrivee.r) ? terrain(p.x, (S.pos % 960) + ZP) : 0; const lift = p.lift*5.4 + Math.sin(time*4)*.16*p.lift + (S.haut || 0) + al[0] + rampe, hop = Math.sin(clamp(p.hop, 0, 1)*Math.PI)*.75, vib = S.mode === 'play' || S.mode === 'title' ? Math.sin(time*47)*.012 + Math.sin(time*13.3)*.012 : 0;
-  const yaw = -clamp((p.vx || 0)*.026, -.36, .36) + dying*1.9 + (S.lock > 0 ? Math.sin(time*16)*.4*S.lock : 0), roll = clamp((p.vx || 0)*.012, -.17, .17) + al[1], pitch = -p.lift*.1 - penteIci*.9 + hop*.18 + (S.drag > 0 ? -.05*S.drag : 0);
+  const yaw = -clamp((p.vx || 0)*.026, -.36, .36) + dying*1.9 + (S.lock > 0 ? Math.sin(time*16)*.4*S.lock : 0) + (S.bebe && S.bebe.angle || 0), roll = clamp((p.vx || 0)*.012, -.17, .17) + al[1], pitch = -p.lift*.1 - penteIci*.9 + hop*.18 + (S.drag > 0 ? -.05*S.drag : 0);
   if(!inv && fg) put(id, p.x + fg[0], lift + hop + fg[1]*1.06, -ZP + fg[2]*1.06, 1.06, yaw + fg[4], view.paint, pitch + fg[3], roll + fg[5]);
   else if(!inv) put(id, p.x, lift + hop + vib + (view.vehicle === 'cuistax' ? .04 : 0), -ZP, 1.06, yaw, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, pitch, roll);
   if(view.vehicle === 'titine' && !inv && !S.boss){ if(fg) put('pilote', p.x + fg[0], lift + hop + fg[1]*1.06, -ZP + fg[2]*1.06, 1.06, yaw + fg[4], null, pitch + fg[3], roll + fg[5]); else put('pilote', p.x, lift + hop + vib, -ZP, 1.06, yaw, null, pitch, roll); }   // le conducteur, par le toit ouvrant (absent pendant le boss : le canon prend la place, et la scène finale le fait descendre)
@@ -705,14 +714,14 @@ function drawPlayer(dt, garage){
   if(!inv && !RD.SANS_FEUX[view.vehicle]){ lights(bus ? bus[0] : p.x, bus ? bus[1] + .1 : -ZP + .1, view.vehicle === 'titine' ? .6 : .7, .74 + lift + hop, false, S.drag > .2 || (S.brakeT || 0) > 0); if(p.lift > .1) for(const s of [-1, 1]){ glow.put(p.x + s*.42, .5 + lift, -ZP + .5, 2.4 + Math.random()*.9, 0, _c.setRGB(1.3, .6, .2)); glow.put(p.x + s*.42, .3 + lift, -ZP + 1.3, 1.6 + Math.random(), 0, _c.setRGB(.9, .3, .1)); if(Math.random() < dt*30) burst(p.x + s*.42, .3 + lift, ZP - 1, 'spark', 1); } }
   const bs = S.boss; if(bs && !inv && view.vehicle !== 'char'){ const A = AP[view.vehicle].c, u = clamp((bs.t - .35)/.45, 0, 1), k = u < 1 ? u*(1 + .5*Math.sin(u*Math.PI)) : 1; if(k > 0) put('canon', p.x, lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06 + S.recul*.24, k, yaw, null, pitch + S.recul*.07, roll); if(S.recul > .45){ const q = S.recul; glow.put(p.x, lift + A[0]*1.06 + .8, -ZP + A[1]*1.06 - 1.5, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); } }
   if(S.feu > 0 && !inv) grandsPhares(p.x, lift);
-  if(view.vehicle === 'bebe' && !inv) RB.passager(p.x, lift + hop + vib, yaw, roll); drawOdin(dt, p.x, lift); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
+  if(view.vehicle === 'bebe' && !inv) RB.passager(p.x, lift + hop + vib, yaw, roll); drawOdin(dt, p.x, lift); if(feux.length) drawFeux(dt); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
   if(sol && S.mode === 'play' && !S.haut && !S.fly && Math.random() < dt*(sol === 3 ? 26 : view.vehicle === 'moto' ? 22 : 5)) burst(p.x + rand(-.6, .6), .15, ZP - .4, sol === 3 ? 'ecume' : S.theme === 'terril' ? 'suie' : sol === 1 || S.theme === 'dunes' ? 'sable' : 'dust', 1);
   if(S.gear >= 2 && !sol && S.mode === 'play' && !S.fly && Math.random() < dt*8) burst(p.x + rand(-.6, .6), .15, ZP - .5, T.wet ? 'spray' : 'dust', 1);
 }
 
 // ---------- événements ----------
 on('theme', theme);
-on('burst', burst);
+on('burst', burst); on('artifice', lanceFeux);
 on('hen', (x, s) => { hen.push({ x, z:-(s), t:0 }); burst(x, 1, s, 'feather', 22); });
 on('odin', () => { const x = S.player.x; for(let i = 0; i < 9; i++) bolt(x + rand(-11, 11), 0, -ZP - rand(0, 26), rand(24, 36), rand(5, 8), rand(-.15, .15), .24); burst(x, 1.5, ZP + 2, 'gold', 40); });
 on('strike', (x, s) => { bolt(x, 0, -s, 18, 5, rand(-.12, .12), .24); bolt(x, 0, -s, 15, 4, rand(-.3, .3), .16); });

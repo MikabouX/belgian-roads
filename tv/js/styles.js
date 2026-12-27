@@ -307,6 +307,7 @@ input{width:560;height:66;dessin:curseur;radius:20}
 /* mode bébé */
 #bb{display:block}
 #bb .f{couche:6;bottom:64;width:330;height:250;radius:64;display:flex;align:center;justify:center}
+#bb .a{display:none}
 #bb .g{left:90;background:#ffd02ee6;color:#1c1c21}
 #bb .d{right:90;background:#e23a2ee6;color:#ffffff}
 #bb .f svg{width:190;height:190}
