@@ -35,7 +35,10 @@ const STAT0 = () => ({ cub:0, crash:0, holes:0, amb:0, near:0, flash:0, fast:0, 
 export const fige = () => !!S.bebe || !!S.bonus && !!BONUS[S.bonus.kind].fige;        // routes bonus : une seule vitesse, 150 km/h
 const allure = g => fige() ? LIMITE : GEAR_SPEED[g];
 export const vitesses = () => S.bonus || S.tut ? 3 : 4;                 // combien de vitesses ici
-export const atout = k => S.perk === k || S.perk === 'char';                // le char a tous les avantages des autres véhicules
+const PASSE = { gantry:1, vms:1, bridge:1, toll:1 };                    // la Titine volante saute par-dessus les portiques et les ponts
+export const survol = () => S.perk === 'volante' && S.mode === 'play' && !S.tut && !(S.bonus && S.bonus.detour);   // la Titine volante : au-dessus de tout, rien ne la touche
+const auSol = () => S.fly <= 0 && !survol();
+export const atout = k => S.perk === k || S.perk === 'char' || (S.perk === 'volante' && (k === 'police' || k === 'holes'));                // le char a tous les avantages des autres véhicules
 const char = () => S.perk === 'char' && !S.bonus, large = () => char() ? 3 : 2;   // et il est plus large
 export const vel = () => S.fly > 0 && char() ? CHAR.bond/CHAR.vol*Math.PI/2*Math.sin(Math.PI*clamp(1 - S.fly/CHAR.vol, .06, .94)) + S.speed*.4 : S.speed * allure(S.gear) * (S.prop > 0 ? 1 + CHAR.pousse*Math.min(1, S.prop*2) : 1) * (S.fly > 0 ? 1.12 : 1) * (1 - .55*S.drag);
 export const kmh = () => S.bonus && BONUS[S.bonus.kind].kmh ? Math.round(BONUS[S.bonus.kind].kmh[S.gear]*(1 - .55*S.drag))
@@ -389,7 +392,7 @@ function knock(o, soft){                                              // l'obsta
 const KNOCKABLE = { car:1, pepe:1, panne:1, chou:1, bcone:1, baril:1, velo:0, speeder:1, insere:1 };
 export function crash(type, o){
   const p = S.player, det = S.bonus && S.bonus.detour;
-  if(S.bebe || p.inv > 0 || S.fly > 0 || S.star > 0) return;
+  if(S.bebe || p.inv > 0 || S.fly > 0 || S.star > 0 || survol()) return;
   if(S.tut){ tutChoc(); return; }
   if(S.lecon && S.lecon.lent){ if(o && (KNOCKABLE[type] || det)) knock(o); leconChoc(); return; }
   if(char()){ ecrase(type, o); return; }
@@ -448,7 +451,7 @@ const exempt = () => atout('bande') || atout('police');           // la bande d'
 export const BALAI = { arriere:5, avant:9, ecart:5, max:5, t:.5, gain:80 };
 function updateBalai(dt){
   const b = S.balai, p = S.player; if(!b) return; const P = PPOS(); b.t -= dt;
-  if(S.fly <= 0 && S.star <= 0 && Math.abs(LANE_X[b.lane] - p.x) < 2.7){
+  if(auSol() && S.star <= 0 && Math.abs(LANE_X[b.lane] - p.x) < 2.7){
     const file = S.objs.filter(o => o.hit && POUSSE[o.type] && !o.skid && !o.ko && Math.abs(o.x - LANE_X[b.lane]) < 1.3 && o.s + o.l > P - BALAI.arriere).sort((x, y) => x.s - y.s); let bout = P + BALAI.avant;
     for(const o of file){ if(b.n >= BALAI.max || o.s > bout) break; bout = Math.max(bout, o.s + o.l + BALAI.ecart); pousser(o, b.dir); b.n++; }
   }
@@ -506,13 +509,13 @@ export function move(dir, suite = false){                                 // sui
   const p = S.player, n = clamp(p.lane + dir, VOIE.min, VOIE.max), from = p.lane;
   if(S.bebe){ if(n === from) secousseBebe(); else { p.lane = n; sfx('lane', dir); } return; }
   if(n === from) return;
-  if((n === 3 && separe()) || (n + from === 3 && borne()) || (S.fly <= 0 && S.star <= 0 && barre(n))){ if(suite) return; sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
+  if(!survol() && ((n === 3 && separe()) || (n + from === 3 && borne()) || (S.fly <= 0 && S.star <= 0 && barre(n)))){ if(suite) return; sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
   p.lane = n; if(!suite) sfx('lane', n === 3); if(atout('bande') && !S.bonus) S.balai = { dir, lane:n, t:BALAI.t, n:0 };
   S.elan = S.elan && S.elan.dir === dir && S.t - S.elan.t < ELAN.geste ? { ...S.elan, t:S.t } : { dir, de:from, t:S.t };
   // « ric-rac » : on se déporte au tout dernier moment devant un obstacle
   const P = PPOS() + 3.2, v = vel();
   const q = S.objs.find(o => o.hit && !o.bonus && o.type !== 'ice' && Math.abs(o.x - LANE_X[from]) < 1.8 && o.s > P - .5 && o.s - P < (v - (o.spd || 0))*.36 + 1);
-  if(q && !S.fly && S.star <= 0) S.nearC = { o:q, t:.5 };
+  if(q && auSol() && S.star <= 0) S.nearC = { o:q, t:.5 };
   if(S.tut) tutFait(dir > 0 ? 'right' : 'left');
 }
 export function shift(dir){
@@ -600,7 +603,7 @@ export function action(n = 1){
   const P = PPOS(), p = S.player, b = S.boss;
   if(b && b.st !== 'dead') return { quoi:'canon', pret:S.tir <= 0 && b.off < 60 && Math.abs(b.x - p.x) < 3.4, charge:1 - S.tir/FINAL.tir };
   if(char()) return { quoi:'obus', pret:S.tir <= 0, charge:1 - S.tir/CHAR.tir };
-  const cam = radarDevant(), flic = p.lane === 3 && !S.fly && flicDevant();
+  const cam = radarDevant(), flic = p.lane === 3 && auSol() && flicDevant();
   if(cam && !(flic && flic.s < cam.s)) return { quoi:'frein', pret:true, charge:1, alerte:true };
   if(flic) return { quoi:'phares', pret:true, charge:1 };
   if(greaseOpen()){ const fou = S.objs.filter(o => o.type === 'speeder' && !o.skid && !o.ko && !o.dead && o.s < P - 6); if(fou.length) return { quoi:'graisse', pret:S.grease <= 0 && !S.fly && fou.some(o => Math.abs(o.lane - p.lane) < 2), charge:1 - S.grease }; }
@@ -753,7 +756,7 @@ function updateBoss(dt, v){
     if(o.d >= b.off - .5 && !o.fini){ if(Math.abs(o.x - b.x) < 3.5){ o.fini = true; bossHit(1, o.x); if(S.mode !== 'play') return; } else if(o.d > b.off + 40) o.fini = true; }
   }
   S.shots = S.shots.filter(o => !o.fini);
-  if(b.off < 3 && !b.rammed && Math.abs(p.x - b.x) < 3.9 && S.fly <= 0){
+  if(b.off < 3 && !b.rammed && Math.abs(p.x - b.x) < 3.9 && auSol()){
     b.rammed = true;
     if(S.star > 0){ bossHit(2); if(S.mode === 'play') msg('boss.star', 'gold'); } else crash('boss');
   }
@@ -828,7 +831,7 @@ export function update(dt){
   p.vx += ((p.x - px0)/Math.max(dt, .001) - p.vx)*Math.min(1, dt*18);
   p.inv = Math.max(0, p.inv - dt); p.hop = Math.max(0, p.hop - dt*2.4);
   if(S.fly > 0){ S.fly -= dt; if(S.fly <= 0){ S.fly = 0; p.inv = Math.max(p.inv, .9); sfx('land'); emit('burst', p.x, .2, ZP + 1.5, 'dust', 16); if(char()) atterrit(); } }
-  p.lift += ((S.fly > .25 ? 1 : 0) - p.lift)*Math.min(1, dt*6);
+  { const fin = S.endless ? 1e9 : (S.bonus ? S.bonus.len : S.lv.len) - S.dist, but = survol() && fin > 70 ? (S.tunnel || S.bridges.some(b => b.kind === 'tunnel' && b.s - P < v*1.3 && b.s + b.len > P) ? .72 : S.bridges.some(b => PASSE[b.kind] && b.s - P < v*1.25 && b.s - P > -9) ? 2.3 : 1.35) : S.fly > .25 ? 1 : 0; p.lift += (but - p.lift)*Math.min(1, dt*(survol() ? 2.2 : 6)); }
   updateBalai(dt); updateObus(dt, vel()); if(S.mode !== 'play') return;
   S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt); S.recul = Math.max(0, S.recul - dt*5);
   if(!S.tut) S.dist += v*dt;
@@ -953,12 +956,12 @@ export function update(dt){
     if(o.choc) o.choc = Math.max(0, o.choc - dt*1.2);
     if(o.tangue && (o.tangue.t += dt) > 2.4) o.tangue = null;
     if(o.glisse > 0){ o.glisse -= dt; const d = 1 + o.w/2 - .3; if(p.lane !== o.lane && o.s < P + 3.4 && o.s + o.l > P) o.x = o.cote > 0 ? Math.max(o.x, p.x + d) : Math.min(o.x, p.x - d); continue; }   // le camion bousculé s'écarte sans nous toucher
-    if(o.hit && !char() && LOURD[o.type] && S.fly <= 0 && S.star <= 0 && p.inv <= 0 && overlap(o) && Math.abs(px0 - o.x) >= (2 + o.w)/2 - .4 && lance(o, Math.sign(o.x - px0))){ bousculer(o, Math.sign(o.x - px0)); continue; }
-    if(o.hit && !char() && LOURD[o.type] && S.fly <= 0 && S.star <= 0 && p.inv <= 0 && overlap(o) && Math.abs(px0 - o.x) >= (2 + o.w)/2 - .4 && S.elan && S.elan.dir === Math.sign(o.x - px0) && S.t - S.elan.t < ELAN.garde){ p.lane = clamp(o.lane - S.elan.dir, 0, 3); o.pare = true; S.elan = null; }   // pas assez d'élan : le choc coûte, et la voiture rebondit dans sa bande
+    if(o.hit && !char() && LOURD[o.type] && auSol() && S.star <= 0 && p.inv <= 0 && overlap(o) && Math.abs(px0 - o.x) >= (2 + o.w)/2 - .4 && lance(o, Math.sign(o.x - px0))){ bousculer(o, Math.sign(o.x - px0)); continue; }
+    if(o.hit && !char() && LOURD[o.type] && auSol() && S.star <= 0 && p.inv <= 0 && overlap(o) && Math.abs(px0 - o.x) >= (2 + o.w)/2 - .4 && S.elan && S.elan.dir === Math.sign(o.x - px0) && S.t - S.elan.t < ELAN.garde){ p.lane = clamp(o.lane - S.elan.dir, 0, 3); o.pare = true; S.elan = null; }   // pas assez d'élan : le choc coûte, et la voiture rebondit dans sa bande
     if(S.haut > SAUT.passe && o.hit) continue;                          // en plein saut, on passe au-dessus
-    if(o.hit && POUSSE[o.type] && S.fly <= 0 && S.star <= 0 && p.inv <= 0 && overlap(o) && Math.abs(px0 - o.x) >= (large() + o.w)/2 - .4){ pousser(o, Math.sign(o.x - px0)); continue; }
+    if(o.hit && POUSSE[o.type] && auSol() && S.star <= 0 && p.inv <= 0 && overlap(o) && Math.abs(px0 - o.x) >= (large() + o.w)/2 - .4){ pousser(o, Math.sign(o.x - px0)); continue; }
     if(o.hit && overlap(o)){
-      if(S.fly > 0) continue;
+      if(!auSol()) continue;
       if(o.type === 'ballon' || o.type === 'canard'){ rebond(o); continue; }
       if(o.type === 'ice' || o.type === 'remous'){
         o.hit = false;
@@ -1002,7 +1005,7 @@ export function update(dt){
       if(a.serre) for(const o of S.objs) if((CEDE[o.type] || o.type === 'tracteur' || o.type === 'caravan') && !o.skid && !o.ko && (o.hit || o.solid) && Math.abs(o.x - a.x) < 1.9 && o.s > a.s && o.s < a.s + 6 + 7){ o.skid = { t:0, r:0, dir:o.x < a.x - .3 || (o.lane < 2 && o.x <= a.x + .3) ? -1 : 1, flanc:true, dv:-1.5 }; o.hit = o.solid = false; o.jam = false; o.free = true; sfx('skid'); }   // coincée : le dernier se jette dans la berme
       a.elan = clamp((a.elan === undefined ? elan : a.elan) + (a.serre && a.s > P + 9 ? -24 : 10)*dt, a.serre && a.s > P + 40 ? -.7*v : a.s > P + 18 ? Math.min(0, a.elan || 0) : 2, elan);           // bloquée, elle freine sans jamais revenir sur toi
       a.s += (v + a.elan)*dt;
-      if(overlap(a) && !a.passed && !a.blocked && !S.fly && S.star <= 0 && p.inv <= 0){ a.blocked = true; crash('amb'); if(S.mode !== 'play') return; }
+      if(overlap(a) && !a.passed && !a.blocked && auSol() && S.star <= 0 && p.inv <= 0){ a.blocked = true; crash('amb'); if(S.mode !== 'play') return; }
       if(!a.passed && !a.blocked && a.s > P + 3.2){
         a.passed = true; S.st.amb++; gain(150, 'good'); addMult(2); msg('amb.ok', 'good'); sfx('good');
         if(S.st.amb === 3) say('amb3', 'good'); if(S.st.amb === 5) say('amb5', 'good');

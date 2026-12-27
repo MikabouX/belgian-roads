@@ -333,6 +333,11 @@ input{width:560;height:66;dessin:curseur;radius:20}
 #vol .go{couche:6;right:90;bottom:64;background:#101827c0;border:4 #ffffff;radius:46;padding:22 36;size:36;weight:900;color:#ffffff;text-align:center}
 #vol .go.gros{background:#ffcf2e;color:#1c1c21;size:46}
 #vol .fin{couche:7;marge:0;left:0;right:0;top:0;bottom:0;display:flex;align:end;justify:center;padding:60 90}
+.trois{display:grid;cols:3;gap:18}
+.trois .btn{size:28;padding:10 14}
+.lieux{display:grid;cols:4;gap:24;margin:10 0 34 0}
+.lieux .btn{size:30;padding:20 16;text-align:center;min-height:120}
+.lieux small{display:block;size:25;weight:600}
 #boot,#pad,#c{display:none}
 #pops{display:block}
 `;

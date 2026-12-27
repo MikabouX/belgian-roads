@@ -42,8 +42,8 @@ const CLAVIER = { gauche:'ArrowLeft', droite:'ArrowRight', haut:'ArrowUp', bas:'
 const jeu = k => lance('keydown', { target:body, key:CLAVIER[k], repeat:false });
 let telecommande = null;
 function pastilles(t){ if(t === telecommande) return; telecommande = t; for(const [c, m, r] of [['tA', 'A', '●'], ['tB', 'B', ''], ['tX', 'X', '▶'], ['tY', 'Y', '▶'], ['tR', 'R2', '']]) for(const u of body.querySelectorAll('.' + c)){ u.textContent = t ? r : m; u.hidden = t && !r; } }
-// provisoire, tant que la carte « ??? » ne mène pas au niveau caché : cinq fois Y dans les réglages
-let coupsY = []; function essaiVol(){ const t = now(); coupsY = coupsY.filter(v => t - v < 3000); coupsY.push(t); if(coupsY.length >= 5){ coupsY = []; UI.dev.vol(); } }
+// raccourci : cinq fois Y dans les réglages ouvre la liste des monuments, même si la carte « ??? » est encore fermée
+let coupsY = []; function essaiVol(){ const t = now(); coupsY = coupsY.filter(v => t - v < 3000); coupsY.push(t); if(coupsY.length >= 5){ coupsY = []; audio.sfx('good'); UI.dev.lieux(); } }
 let actVol = false; function manche(x, y, lx, ly, act){                   // niveau caché : les deux sticks et le bouton d'action, à chaque image
   const e = UI.enVol(); if(!e){ actVol = !!act; return; } const z = v => Math.abs(v || 0) < .12 ? 0 : v; if(finVol()){ if(actVol) e.presse('m', false); e.axes(0, 0, 0, 0); actVol = !!act; return; }
   e.axes(z(x), z(y), z(lx), z(ly)); if(!!act !== actVol){ actVol = !!act; if(act) audio.unlock(); e.presse('m', actVol); }
