@@ -7,7 +7,7 @@ export function rangeeBebe(arr){                                         // une 
   const s0 = PPOS() + arr, n = Math.round(rand(6, 11)), zig = Math.random() < .4, objet = Math.random() < .35 ? pick(GOUTER) : null; let l = clamp((S.bebe.bande ?? 1) + pick([-1, 0, 1, 1]), 0, 3);
   for(let i = 0; i < n; i++){ if(zig && i && i % 4 === 0) l = clamp(l + (l === 0 ? 1 : l === 3 ? -1 : pick([-1, 1])), 0, 3); S.objs.push({ type:objet ? 'item' : 'cub', item:objet, lane:l, x:LANE_X[l], s:s0 + i*5.5, w:2.2, l:1.8, spd:0, bonus:true, seed:i }); }
   S.bebe.bande = l;
-  if(Math.random() < .7){ const q = pick([0, 1, 2].filter(x => x !== l)), t = pick(['car', 'car', 'car', 'van', 'truck']), spd = rand(7, 11); S.objs.push({ type:t, v:Math.floor(Math.random()*4), lane:q, x:LANE_X[q], s:s0 + n*5.5 + 12, w:t === 'truck' ? 2.5 : 2, l:t === 'truck' ? 11 : 4.2, spd, v0:spd, free:true, hit:true, solid:false, color:pick(CAR_COLORS) }); }
+  if(Math.random() < .7){ const q = pick([0, 1, 2].filter(x => x !== l)), t = pick(['car', 'car', 'car', 'van', 'truck']), spd = rand(7, 11); S.objs.push({ type:t, v:Math.floor(Math.random()*8), lane:q, x:LANE_X[q], s:s0 + n*5.5 + 12, w:t === 'truck' ? 2.5 : 2, l:t === 'truck' ? 11 : 4.2, spd, v0:spd, free:true, hit:true, solid:false, color:pick(CAR_COLORS) }); }
   return n*5.5 + rand(22, 34);
 }
 // Tout le monde s'écarte ; et si on lui rentre dedans par le côté, il glisse plus loin, comme un ballon.

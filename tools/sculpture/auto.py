@@ -104,13 +104,17 @@ class Auto(Figure):
         s.peau(rect(0,y,w,.125,.02),'z',1,PQ,MATTE,.016,1,f)
         for k,(x,l) in enumerate(((-.17,.035),(-.10,.045),(-.045,.03),(.02,.045),(.075,.045),(.13,.04),(.18,.03))): s.peau(rect(x*w/.5,y,l*w/.5,.062,.004,1),'z',1,'#a5342f',MATTE,.019,1,f)
     def tete(s,x,y,z,peau='#e9b98f',R=.13,cheveux='#4a2f1c',ry=np.pi,n=1.,**o): return visage(s,(x,y,z),R,rot(0,ry),peau,cheveux,q=.5*n,**o)
-def ombre_tete(a,x,y,k=1.,peau='#8a6a55',ch='#2a2220',col='#38475a',f=None,chapeau=None):
-    """quelqu'un vu de dos à travers la vitre arrière : appuie-tête, cheveux, épaules"""
-    a.peau(rond([(x-.17*k,y-.16*k),(x+.17*k,y-.16*k),(x+.15*k,y-.03*k),(x-.15*k,y-.03*k)],.05,2),'z',1,col,MATTE,.010,1,f); a.peau(cercle(x,y+.075*k,.088*k,12,.10*k),'z',1,peau,MATTE,.012,1,f); a.peau(cercle(x,y+.095*k,.092*k,12,.088*k),'z',1,ch,MATTE,.014,1,f)
-    if chapeau: a.peau(rect(x,y+.115*k,.34*k,.035*k,.015,2),'z',1,chapeau,MATTE,.017,1,f); a.peau(rond([(x-.10*k,y+.12*k),(x+.10*k,y+.12*k),(x+.085*k,y+.21*k),(x-.085*k,y+.21*k)],.03,2),'z',1,chapeau,MATTE,.018,1,f)
+def ombre_tete(a,x,y,k=1.,peau='#8a6a55',ch='#2a2220',col='#38475a',f=None,chapeau=None,habit='#4a3b46'):
+    """quelqu'un vu de dos à travers la vitre arrière : épaules, cou, oreilles, cheveux, appuie-tête ; en matière de vitre, pour que le ciel se reflète par-dessus"""
+    P=lambda c_,co,e: a.peau(c_,'z',1,co,GLASS,e,1,f)
+    P(rond([(x-.25*k,y-.17*k),(x+.25*k,y-.17*k),(x+.22*k,y-.085*k),(x+.08*k,y-.03*k),(x-.08*k,y-.03*k),(x-.22*k,y-.085*k)],.05,2),habit,.010); P(rect(x,y-.02*k,.085*k,.09*k,.02,1),peau,.0115)
+    for q in (-1,1): P(cercle(x+q*.100*k,y+.075*k,.022*k,7,.034*k),peau,.012)
+    P(cercle(x,y+.085*k,.100*k,16,.118*k),ch,.0135); P(cercle(x,y+.005*k,.062*k,10,.035*k),peau,.0145)
+    P(rond([(x-.15*k,y-.17*k),(x+.15*k,y-.17*k),(x+.13*k,y-.05*k),(x-.13*k,y-.05*k)],.05,2),col,.016)
+    if chapeau: P(rect(x,y+.120*k,.36*k,.040*k,.018,2),chapeau,.0165); P(rond([(x-.105*k,y+.125*k),(x+.105*k,y+.125*k),(x+.088*k,y+.225*k),(x-.088*k,y+.225*k)],.03,2),chapeau,.018)
 def greffe(f,g,dz=0.,S=1.,dx=0.,dy=0.):
     """ajoute à f toutes les pièces de g, déplacées"""
-    d=A((dx,dy,dz)); f.p+=[(v*F(S)+d,t,n,c,m,(None if te is None else (lambda V,N_,C,te=te: te((V-d)/F(S),N_,C)))) for v,t,n,c,m,te in g.p]; f.sdf+=[((lambda P,h=h: h((P-d)/F(S))*F(S)),lo*F(S)+d,hi*F(S)+d) for h,lo,hi in g.sdf]
+    f.mem+=[0]*(len(f.p)-len(f.mem)); f.mem+=(g.mem+[0]*len(g.p))[:len(g.p)]; d=A((dx,dy,dz)); f.p+=[(v*F(S)+d,t,n,c,m,(None if te is None else (lambda V,N_,C,te=te: te((V-d)/F(S),N_,C)))) for v,t,n,c,m,te in g.p]; f.sdf+=[((lambda P,h=h: h((P-d)/F(S))*F(S)),lo*F(S)+d,hi*F(S)+d) for h,lo,hi in g.sdf]
 TR={'B':[[(0,0),(0,1),(.65,1),(.88,.78),(.65,.53),(0,.53)],[(.65,.53),(.95,.27),(.68,0),(0,0)]],'U':[[(0,1),(0,.28),(.25,0),(.75,0),(1,.28),(1,1)]],'V':[[(0,1),(.5,0),(1,1)]],'P':[[(0,0),(0,1),(.7,1),(.95,.76),(.7,.48),(0,.48)]],'O':[[(.25,0),(.75,0),(1,.3),(1,.7),(.75,1),(.25,1),(0,.7),(0,.3),(.25,0)]],'L':[[(0,1),(0,0),(.9,0)]],'I':[[(.5,0),(.5,1)]],'C':[[(1,.85),(.75,1),(.25,1),(0,.7),(0,.3),(.25,0),(.75,0),(1,.15)]],'E':[[(.95,1),(0,1),(0,0),(.95,0)],[(0,.5),(.8,.5)]],'T':[[(0,1),(1,1)],[(.5,1),(.5,0)]],'A':[[(0,0),(.5,1),(1,0)],[(.22,.36),(.78,.36)]],'N':[[(0,0),(0,1),(1,0),(1,1)]],'^':[[(.2,1.2),(.5,1.42),(.8,1.2)]],'7':[[(0,1),(1,1),(.35,0)]],'1':[[(.15,.75),(.5,1),(.5,0)]],'2':[[(0,.8),(.25,1),(.75,1),(1,.75),(.9,.5),(0,0),(1,0)]],'F':[[(0,0),(0,1),(.95,1)],[(0,.52),(.75,.52)]],'R':[[(0,0),(0,1),(.7,1),(.95,.76),(.7,.48),(0,.48)],[(.5,.48),(.95,0)]],'S':[[(1,.85),(.75,1),(.25,1),(0,.76),(.2,.53),(.8,.45),(1,.24),(.75,0),(.25,0),(0,.15)]]}
 def mot(f,txt,x,y,h,axe,sens,col,mat=MATTE,g=None,e=.012,gras=.17):
     """texte peint ; x = milieu du mot (distance depuis l'arrière sur un flanc)"""

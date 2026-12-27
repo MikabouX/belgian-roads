@@ -10,7 +10,7 @@ export const RANGS_BALADE = [['ligne', 30], ['bouchon', 24], ['feu', 18], ['bada
 // a : { P, b, arr, meet, met, prend, item, fixe, libres, pr } ; renvoie la longueur prise en plus, ou null si le motif n'est pas d'ici
 export function rangeeBalade(motif, a){
   const { P, b, arr, meet, met, prend, item, fixe, libres, pr } = a, libre = l => S.laneEnd[l] < meet, trottoirs = [0, 3].filter(libre), routes = [1, 2].filter(libre);
-  const auto = (l, s, spd, o = {}) => met({ type:'car', v:Math.floor(Math.random()*4), lane:l, x:LANE_X[l], s:P + arr*(1 - spd/b) + s, w:2, l:3.4, spd, v0:spd, hit:true, solid:true, jam:true, brake:true, color:pick(CAR_COLORS), ...o });
+  const auto = (l, s, spd, o = {}) => met({ type:'car', v:Math.floor(Math.random()*8), lane:l, x:LANE_X[l], s:P + arr*(1 - spd/b) + s, w:2, l:3.4, spd, v0:spd, hit:true, solid:true, jam:true, brake:true, color:pick(CAR_COLORS), ...o });
   switch(motif){
     case 'bouchon': {                                                    // une file à l'arrêt ou presque ; quand les deux bandes sont prises, les trottoirs restent libres
       if(!routes.length) return 0; const deux = routes.length > 1 && trottoirs.length > 1 && Math.random() < .35 + .3*pr, n = Math.round(rand(3, 5)), spd = rand(.8, 2);
@@ -25,7 +25,7 @@ export function rangeeBalade(motif, a){
       for(const l of [0, 1, 2, 3]) prend(l, 13); return 20;
     }
     case 'badauds': {                                                    // ils flânent, ils font du lèche-vitrines
-      for(const l of trottoirs.slice(0, Math.random() < .25 + .3*pr ? 2 : 1).map((l, i, t) => t.length === 1 ? pick(trottoirs) : l)){ const n = Math.round(rand(1, 3)); for(let i = 0; i < n; i++){ const landau = i === 0 && Math.random() < .3, spd = pick([1, -.9]); fixe('pieton', l, landau ? 1.1 : 1.6, .7, { free:true, spd, duo:!landau, landau, qui:Math.floor(Math.random()*4), color:pick(VIF), s:P + arr*(1 - spd/b) + i*6.5 }); } prend(l, n*6.5); }
+      for(const l of trottoirs.slice(0, Math.random() < .25 + .3*pr ? 2 : 1).map((l, i, t) => t.length === 1 ? pick(trottoirs) : l)){ const n = Math.round(rand(1, 3)); for(let i = 0; i < n; i++){ const landau = i === 0 && Math.random() < .3, spd = pick([1, -.9]); fixe('pieton', l, landau ? 1.1 : 1.6, .7, { free:true, spd, duo:!landau, landau, qui:Math.floor(Math.random()*8), color:pick(VIF), s:P + arr*(1 - spd/b) + i*6.5 }); } prend(l, n*6.5); }
       return 8;
     }
     case 'mobilier': for(const l of trottoirs.slice(0, 1)){ const t = pick(['etal', 'poubelle', 'poubelle', 'terrasseV']), n = t === 'poubelle' && Math.random() < .5 ? 2 : 1; for(let i = 0; i < n; i++) fixe(t, pick(trottoirs), t === 'poubelle' ? 1 : 2.2, t === 'poubelle' ? .9 : t === 'etal' ? 1.4 : 3.6, { s:meet + i*9 }); } return 2;
@@ -35,7 +35,7 @@ export function rangeeBalade(motif, a){
   return null;
 }
 // un passant sur le passage : il sera dans la bande « l » quand la voiture arrive
-function traverse(l){ const dir = LANE_X[l] > 0 ? -1 : 1, vm = rand(1.1, 1.7), dist = 8.4 - Math.abs(LANE_X[l]); return { lane:-1, x:LANE_X[l] - dir*dist, vx:dir*vm, depart:dist/vm, free:true, color:pick(VIF), qui:Math.floor(Math.random()*4) }; }
+function traverse(l){ const dir = LANE_X[l] > 0 ? -1 : 1, vm = rand(1.1, 1.7), dist = 8.4 - Math.abs(LANE_X[l]); return { lane:-1, x:LANE_X[l] - dir*dist, vx:dir*vm, depart:dist/vm, free:true, color:pick(VIF), qui:Math.floor(Math.random()*8) }; }
 
 // ---------- pendant la balade ----------
 export function updateBalade(){

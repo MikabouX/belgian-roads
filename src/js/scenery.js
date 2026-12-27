@@ -8,40 +8,6 @@ const mix = (a, b, t) => { const A = parseInt(a.slice(1), 16), C = parseInt(b.sl
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 let seed = 1; const rnd = () => (seed = (seed*16807) % 2147483647)/2147483647;
 
-// ---------- ciel (panorama à 360°, l'horizon est à HZ) ----------
-export const SKY_W = 4096, SKY_H = 768, HZ = .84;
-export function paintSky(c, k){
-  c = c || canvas(SKY_W, SKY_H); const x = c.getContext('2d'), T = SKY[k], hz = SKY_H*HZ;
-  seed = 7;
-  const g = x.createLinearGradient(0, 0, 0, hz); T.g.forEach((col, i) => g.addColorStop([.12, .5, .82, 1][i], col)); x.fillStyle = g; x.fillRect(0, 0, SKY_W, hz + 1);
-  x.fillStyle = T.haze; x.fillRect(0, hz, SKY_W, SKY_H - hz);
-  if(T.stars) for(let i = 0; i < 900; i++){ x.fillStyle = `rgba(255,255,255,${.25 + rnd()*.75})`; const r = rnd() < .06 ? 1.6 : .8; x.fillRect(rnd()*SKY_W, Math.pow(rnd(), 1.3)*hz*.92, r, r); }
-  if(T.sun){                                                          // le centre de l'image est droit devant la voiture
-    const sx = SKY_W*(.5 + (T.sun.x - .5)*.13), sy = hz*(.36 + T.sun.y*.62), r = T.sun.r*.9;
-    const gl = x.createRadialGradient(sx, sy, r*.6, sx, sy, r*11); gl.addColorStop(0, rgba(T.sun.h, .85)); gl.addColorStop(.25, rgba(T.sun.h, .35)); gl.addColorStop(1, rgba(T.sun.h, 0)); x.fillStyle = gl; x.fillRect(sx - r*11, 0, r*22, hz);
-    x.fillStyle = T.sun.c; x.beginPath(); x.arc(sx, sy, r, 0, 7); x.fill();
-    if(T.sun.moon){ x.fillStyle = 'rgba(150,160,190,.35)'; for(const [a, b, q] of [[-.3, -.2, .22], [.25, .1, .16], [-.05, .4, .13]]){ x.beginPath(); x.arc(sx + a*r, sy + b*r, q*r, 0, 7); x.fill(); } }
-  }
-  const n = T.rain ? 70 : T.stars ? 16 : 34;                          // nuages
-  for(let i = 0; i < n; i++){
-    const cy = hz*(T.rain ? .06 + rnd()*.8 : .26 + rnd()*.64), w = (170 + rnd()*330)*(.34 + (1 - cy/hz)*.95)*(T.rain ? 1.7 : 1), cx = rnd()*SKY_W, sd = rnd()*1e6 | 0;
-    for(const off of [0, -SKY_W, SKY_W]) cloud(x, cx + off, cy, w, T.cloud, sd, T.rain || T.stars ? .55 : .95);
-  }
-  return c;
-}
-let tmpC;
-function cloud(x, cx, cy, w, col, sd, al){
-  if(cx < -w || cx > SKY_W + w) return;
-  let s = sd + 11; const r = () => (s = (s*16807 + 7) % 2147483647)/2147483647, h = w*.2, cw = Math.ceil(w*1.5), ch = Math.ceil(h*3.6);
-  tmpC = tmpC || canvas(8, 8); tmpC.width = cw; tmpC.height = ch; const t = tmpC.getContext('2d'), X = cw/2, Y = ch*.72;
-  const puff = (px, py, R, c, a) => { const g = t.createRadialGradient(px, py, R*.35, px, py, R); g.addColorStop(0, rgba(c, a)); g.addColorStop(.6, rgba(c, a*.8)); g.addColorStop(1, rgba(c, 0)); t.fillStyle = g; t.beginPath(); t.ellipse(px, py, R*1.25, R, 0, 0, 7); t.fill(); };
-  const P = []; for(let k = 0; k < 30; k++){ const u = r()*2 - 1, e = 1 - u*u; P.push([X + u*w*.5, Y - e*h*(.1 + r()*1.15), h*(.22 + e*.46)*(.7 + r()*.6)]); }
-  for(const p of P) puff(p[0], p[1], p[2], col[0], 1);
-  t.globalCompositeOperation = 'source-atop'; const b = t.createLinearGradient(0, Y - h*1.1, 0, Y + h*.35); b.addColorStop(0, rgba(col[1], 0)); b.addColorStop(1, rgba(col[1], 1)); t.fillStyle = b; t.fillRect(0, 0, cw, ch);
-  for(const p of P.slice(0, 14)) puff(p[0] - p[2]*.2, p[1] - p[2]*.45, p[2]*.75, col[0], .55);   // lumière sur le dessus des boules
-  t.globalCompositeOperation = 'source-over'; x.globalAlpha = al; x.drawImage(tmpC, cx - X, cy - Y); x.globalAlpha = 1;
-}
-
 // ---------- silhouettes de villes, une par région ----------
 export const SIL_W = 4096, SIL_H = 256;
 export function paintSkyline(c, theme, sky){

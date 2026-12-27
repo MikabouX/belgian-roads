@@ -185,7 +185,7 @@ function addDeco(){
   if(kind === 'poplar' && Math.random() < .6)                        // rangées de peupliers
     for(let i = 1; i < 5; i++) if(!surBretelle(x, s + i*5.5, 3)) S.deco.push({ kind, x, s:s + i*5.5, sc:o.sc*rand(.92, 1.06), seed:o.seed + i, v:o.v });
 }
-function addOpp(s){ const file = S.bridges.some(b => b.kind === 'bascule'); if(!THEMES[S.theme].sol) S.opp.push({ lane:file ? 2 : Math.floor(Math.random()*3), s, spd:-S.speed*(file ? .8 : rand(.75, 1)), color:pick(CAR_COLORS), v:Math.floor(Math.random()*4), van:Math.random() < .16, cam:Math.random() < .14 }); const o = S.opp[S.opp.length - 1]; if(o && o.cam && !file) o.lane = 2; }
+function addOpp(s){ const file = S.bridges.some(b => b.kind === 'bascule'); if(!THEMES[S.theme].sol) S.opp.push({ lane:file ? 2 : Math.floor(Math.random()*3), s, spd:-S.speed*(file ? .8 : rand(.75, 1)), color:pick(CAR_COLORS), v:Math.floor(Math.random()*8), van:Math.random() < .16, cam:Math.random() < .14 }); const o = S.opp[S.opp.length - 1]; if(o && o.cam && !file) o.lane = 2; }
 function inTunnel(s, m = 0){ return S.bridges.some(b => b.kind === 'tunnel' && s > b.s - m && s < b.s + b.len + m); }
 function addBridge(){
   const s = S.pos + ZFAR + 20; if(S.bonus && !S.bonus.detour && pres(S.dist + ZFAR + 10, 45)) return;      // pas de pont au-dessus d'une séparation
@@ -366,7 +366,7 @@ export function cubLine(l, s, n, ls){
 }
 // niveaux bonus : des rangées d'objets à ramasser et quelques obstacles
 export function addCar(lane, s, spd, jam){
-  S.objs.push({ type:'car', lane, x:LANE_X[lane], s, w:2, l:3.4, spd, v0:spd, color:pick(CAR_COLORS), v:Math.floor(Math.random()*4), hit:true, solid:true, jam });
+  S.objs.push({ type:'car', lane, x:LANE_X[lane], s, w:2, l:3.4, spd, v0:spd, color:pick(CAR_COLORS), v:Math.floor(Math.random()*8), hit:true, solid:true, jam });
 }
 
 // ---------- règles ----------

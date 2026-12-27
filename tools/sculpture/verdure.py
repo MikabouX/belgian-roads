@@ -13,7 +13,7 @@ class Verdure(Figure):
 def touffes(f,V,T,N,C): f.fe.append((np.array(V,F),np.array(T),nz(N).astype(F),rgb('#ffffff'),TEINTE,(lambda v,n,c,C=np.clip(np.array(C,F),0,1): C)))
 def feuillu(f,boules,n,taille,bas,haut,seed=1,coeur=.88,nc=150,monte=0.,etal=.8,fleurs=None,h=.13,B=3.):
     """boules : [(centre, rayon)…] ; n touffes de `taille` mètres ; monte : les feuilles pointent vers le haut (peuplier) ; fleurs : (couleur, proportion)"""
-    R=np.random.default_rng(seed); bo=[(np.array(c,float),float(r)) for c,r in boules]; y0=min(c[1]-r for c,r in bo); y1=max(c[1]+r for c,r in bo); b0,h0=rgb(bas).astype(float),rgb(haut).astype(float)
+    n=int(n*1.55); taille*=.80; R=np.random.default_rng(seed); bo=[(np.array(c,float),float(r)) for c,r in boules]; y0=min(c[1]-r for c,r in bo); y1=max(c[1]+r for c,r in bo); b0,h0=rgb(bas).astype(float),rgb(haut).astype(float)
     f.part(feuillage([(tuple(c),r*coeur) for c,r in bo],seed,.05),bas,TEINTE,nc,h=h,B=B,centre=(float(np.mean([c[0] for c,_ in bo])),(y0+y1)/2,float(np.mean([c[2] for c,_ in bo]))),teinte=lambda v,nn,c: cl(b0*.95+(h0-b0)*np.clip((v[:,1:2]-y0)/(y1-y0)*.45+.25*nn[:,1:2],0,1)))
     w=np.array([r*r for _,r in bo]); w/=w.sum(); V,T,N,C=[],[],[],[]; k=0; essais=0
     while k<n and essais<n*30:

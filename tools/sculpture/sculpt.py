@@ -4,7 +4,7 @@ import numpy as np, base64, json, time
 from skimage.measure import marching_cubes
 import fast_simplification
 F=np.float32
-PAINT,GLASS,GLOW,METAL,MATTE,TEINTE,BRIQUE=0,1,2,3,4,5,6      # TEINTE : mat, et prend la couleur de l'exemplaire (feuillages) ; BRIQUE : pareil, avec un motif de briques (render.js)
+PAINT,GLASS,GLOW,METAL,MATTE,TEINTE,BRIQUE,TISSU=0,1,2,3,4,5,6,7      # TEINTE : mat, et prend la couleur de l'exemplaire (feuillages) ; BRIQUE : pareil, avec un motif de briques ; TISSU : les vêtements, mats et teints (render.js)
 def rgb(h): h=h.lstrip('#'); return np.array([int(h[i:i+2],16)/255 for i in (0,2,4)],F)
 def rot(rx=0,ry=0,rz=0):
     c,s=np.cos,np.sin; X=np.array([[1,0,0],[0,c(rx),-s(rx)],[0,s(rx),c(rx)]]); Y=np.array([[c(ry),0,s(ry)],[0,1,0],[-s(ry),0,c(ry)]]); Z=np.array([[c(rz),-s(rz),0],[s(rz),c(rz),0],[0,0,1]]); return (X@Y@Z).astype(F)
@@ -154,15 +154,18 @@ def bouge(m,c=(0,0,0),M=None,s=1.):
     return (v+A(c)).astype(F),t,n.astype(F)
 # ---------- la figure ----------
 class Figure:
-    def __init__(s,nom): s.nom=nom; s.p=[]; s.sdf=[]; s.t0=time.time()
+    def __init__(s,nom): s.nom=nom; s.p=[]; s.sdf=[]; s.m=0; s.mem=[]; s.t0=time.time()
+    def membre(s):
+        """retient à quel membre appartient la pièce : 1-2 jambes, 3-4 bras, 5 tête, 8 et plus : une personne d'un groupe (voir vif dans render.js) ; un nombre ou une fonction des points"""
+        s.mem+=[0]*(len(s.p)-1-len(s.mem)); s.mem.append(s.m)
     def part(s,f,col,mat=MATTE,n=400,h=None,teinte=None,ombre=True,B=None,centre=None,agg=4):
         """pièce sculptée"""
-        v,t,nn=mailler(f,n,h,B or 8.,centre or (0,1.5,0),agg); s.p.append((v,t,nn,rgb(col),mat,teinte)); 
+        v,t,nn=mailler(f,n,h,B or 8.,centre or (0,1.5,0),agg); s.p.append((v,t,nn,rgb(col),mat,teinte)); s.membre()
         if ombre: s.sdf.append((f,v.min(0)-.6,v.max(0)+.6))
         return f
     def brut(s,m,col,mat=MATTE,teinte=None,sdf=None):
         """pièce tournée, tube, nappe"""
-        v,t,nn=m; s.p.append((v,t,nn,rgb(col),mat,teinte))
+        v,t,nn=m; s.p.append((v,t,nn,rgb(col),mat,teinte)); s.membre()
         if sdf: s.sdf.append((sdf,v.min(0)-.6,v.max(0)+.6))
     def U(s,P):
         d=np.full(len(P),9.,F)
@@ -191,7 +194,7 @@ class Figure:
         i,j=i0; c=A(c); s.p[i:]=[((v-c)*S+c,t,n,o,m,te) for v,t,n,o,m,te in s.p[i:]]; s.sdf[j:]=[((lambda P,g=g: g((P-c)/S+c)*S),(lo-c)*S+c,(hi-c)*S+c) for g,lo,hi in s.sdf[j:]]
     def ici(s): return len(s.p),len(s.sdf)
     def exporte(s):
-        V=np.concatenate([o[0] for o in s.out]); N=np.concatenate([o[2] for o in s.out]); C=np.concatenate([o[3] for o in s.out]); Mt=np.concatenate([np.full(len(o[0]),o[4],np.uint8) for o in s.out]); k=0; T=[]
+        V=np.concatenate([o[0] for o in s.out]); N=np.concatenate([o[2] for o in s.out]); C=np.concatenate([o[3] for o in s.out]); s.mem+=[0]*(len(s.out)-len(s.mem)); Mt=np.concatenate([(np.full(len(o[0]),o[4])+8*np.asarray(e(o[0]) if callable(e) else np.full(len(o[0]),e))).astype(np.uint8) for o,e in zip(s.out,s.mem)]); k=0; T=[]
         for o in s.out: T.append(o[1]+k); k+=len(o[0])
         T=np.concatenate(T); assert len(V)<65536,len(V); lo=V.min(0); K=float((V.max(0)-lo).max()/65535)
         b=np.round((V-lo)/K).astype('<u2').tobytes()+np.round(np.clip(N,-1,1)*127).astype(np.int8).tobytes()+np.concatenate([np.round(np.clip(C,0,1)*255).astype(np.uint8),Mt[:,None]],1).tobytes()+T.astype('<u2').tobytes()
@@ -203,31 +206,35 @@ def arc_bouche(R,larg=.40,haut=.15,y=-.34,n=9):
     L=[]
     for t in np.linspace(-1,1,n): x=larg*R*t; yy=y*R-haut*R*(1-t*t); L.append((x,yy,np.sqrt(max(0,1-(x/R)**2-(yy/(1.06*R))**2))*R*.985+.004))
     return L
-def perso(f,hanche,torse,tete,R,ry,jambes,bras,peau='#f0bd96',haut='#ffffff',bas='#ffffff',soulier='#2a2a30',cheveux='#5a3a22',coiffure='court',q=1.,manches='longues',bouche='sourire',rx=0.,rz=0.,g=1.,yeux='#22160f',ourlet=False,gb=1.):
+def lado(v): return np.full(len(v),3 if v[:,0].mean()<0 else 4)
+def perso(f,hanche,torse,tete,R,ry,jambes,bras,peau='#f0bd96',haut='#ffffff',bas='#ffffff',soulier='#2a2a30',cheveux='#5a3a22',coiffure='court',q=1.,manches='longues',bouche='sourire',rx=0.,rz=0.,g=1.,yeux='#22160f',ourlet=False,gb=1.,fixe=()):
     """un petit bonhomme articulé : hanche et torse (points), tête (centre, rayon, orientation), jambes [(hanche, genou, cheville, direction du pied)], bras [(épaule, coude, poignet)]"""
     M=rot(0,ry)@rot(rx)@rot(0,0,rz); H,T=A(hanche),A(torse); c=tuple((H+T)/2); N=lambda n: max(24,int(n*q))
     tr=un(cap(hanche,torse,.135*g,.155*g),ell(tuple(T+A((0,.02,0))),(.185*g,.10*g,.125*g),rot(0,ry)),k=.07)
     if ourlet: tr=inter(un(tr,cap(tuple(H-A((0,.10,0))),torse,.185*g,.165*g),k=.03),plan((0,-1,0),-(H[1]-.02)),k=.01)
     f.part(tr,haut,MATTE,N(260),B=.9,centre=c)
+    m0=f.m; f.m=m0 or (lambda v,H=H: np.where(v[:,1]<H[1]-.03,np.where(v[:,0]<H[0],1,2),0))
     f.part(un(ell(tuple(H-A((0,.03,0))),(.165*g,.115*g,.145*g),rot(0,ry)),*[cap(j[0],j[1],.092*g,.074*g) for j in jambes],*[cap(j[1],j[2],.074*g,.055*g) for j in jambes],k=.035),bas,MATTE,N(460),B=1.3,centre=tuple(H-A((0,.35,0))))
     for j in jambes:
         d=A(j[3]); d/=np.linalg.norm(d); a=A(j[2]); f.part(un(sph(tuple(a+d*.0-A((0,.02,0))),.062),ell(tuple(a+d*.075-A((0,.030,0))),(.056,.048,.105),rot(0,np.arctan2(d[0],d[2]))@rot(-np.arcsin(np.clip(d[1],-1,1)))),k=.04),soulier,PAINT if soulier=='#2a2a30' else MATTE,N(110),B=.5,centre=j[2])
-    for s,e,w in bras:
+    for ib,(s,e,w) in enumerate(bras):
+        f.m=m0 or (0 if ib in fixe else lado)
         d=A(w)-A(e); d/=np.linalg.norm(d); m=tuple(A(w)+d*.045); lg=manches=='longues'
         f.part(un(cap(s,e,.064*gb,.054*gb),cap(e,w,.054*gb,.046*gb),k=.03) if lg else cap(s,tuple(A(s)*.35+A(e)*.65),.066,.066),haut,MATTE,N(150),B=.8,centre=e)
-        f.part(un(ell(m,(.050*gb,.058*gb,.050*gb),vers(d)),*([] if lg else [cap(s,e,.050,.044),cap(e,w,.044,.038)]),k=.02),peau,MATTE,N(110 if lg else 210),B=.8,centre=e)
-    f.part(cap(torse,tete,.062,.062),peau,MATTE,N(60),B=.7,centre=tete); return visage(f,tete,R,M,peau,cheveux,coiffure,bouche,q,yeux)
+        f.part(un(ell(m,(.054*gb,.064*gb,.048*gb),vers(d)),cap(tuple(A(w)+d*.02),tuple(A(w)+d*.055+(vers(d)@A((0,0,1)))*.052*gb),.022*gb,.018*gb),*([] if lg else [cap(s,e,.050,.044),cap(e,w,.044,.038)]),k=.02),peau,MATTE,N(110 if lg else 210),B=.8,centre=e)
+    f.m=m0; f.part(cap(torse,tete,.062,.062),peau,MATTE,N(60),B=.7,centre=tete); f.m=m0 or 5; z=visage(f,tete,R,M,peau,cheveux,coiffure,bouche,q,yeux); f.m=m0; return z
 def visage(f,tete,R,M,peau='#f0bd96',cheveux='#5a3a22',coiffure='court',bouche='sourire',q=1.,yeux='#22160f',nez=1.,levres='#9c3b30'):
     C=A(tete); L=lambda g: vue(g,tete,M); N=lambda n: max(24,int(n*q))
     cr=un(ell((0,0,0),(R,R*1.06,R*.98)),ell((0,-.45*R,.22*R),(.62*R,.48*R,.62*R)),k=.12*R); cr=un(cr,ell((0,-.10*R,1.02*R),(.17*R*nez,.15*R*nez,.17*R*nez)),ell((1.0*R,-.05*R,0),(.13*R,.23*R,.17*R)),ell((-1.0*R,-.05*R,0),(.13*R,.23*R,.17*R)),k=.06*R)
     f.part(L(cr),peau,MATTE,N(560),h=R*.055,B=R*2,centre=tete,teinte=lambda v,n,c,C=C,M=M: joue(v,c,(v-C)@M,R))
     for s in (-1,1):
-        f.part(L(ell((s*.36*R,.13*R,.905*R),(.105*R,.165*R,.075*R))),yeux,PAINT,N(46),h=R*.03,B=R*2,centre=tete); f.part(L(sph((s*.36*R+.035*R,.20*R,.975*R),.036*R)),'#ffffff',GLOW,24,h=R*.014,B=R*2,centre=tete,ombre=False)
-        f.brut(bouge(tube([(s*.52*R,.37*R,.82*R),(s*.37*R,.47*R,.86*R),(s*.21*R,.455*R,.905*R)],.035*R,4),tete,M),cheveux,MATTE)
-    if bouche=='rire' and q<.5:
-        for c_,y,z,ry_ in (('#7a1f1c',-.40,.80,.13),('#fefefe',-.335,.835,.05)): f.part(L(ell((0,y*R,z*R),(.27*R,ry_*R,.19*R))),c_,MATTE,60,h=R*.05,B=R*2,centre=tete,ombre=False)
-    elif bouche=='rire':
-        rg=reg(lambda x,y,z: np.maximum(np.maximum(np.hypot(x,(y+.30*R)*1.0)-.33*R,y+.34*R),-z)); f.part(L(peint(cr,rg,.02*R)),'#7a1f1c',MATTE,N(80),h=R*.035,B=R*2,centre=tete); de=reg(lambda x,y,z: np.maximum(np.maximum(np.abs(x)-.24*R,np.abs(y+.385*R)-.045*R),-z)); f.part(L(peint(cr,de,.035*R)),'#ffffff',MATTE,N(50),h=R*.03,B=R*2,centre=tete)
+        if q>=.2:
+            f.part(L(ell((s*.345*R,.145*R,.845*R),(.185*R,.225*R,.135*R))),'#ffffff',MATTE,N(90),h=R*.035,B=R*2,centre=tete); f.part(L(ell((s*.315*R,.125*R,.955*R),(.098*R,.135*R,.048*R))),yeux,PAINT,N(56),h=R*.025,B=R*2,centre=tete,ombre=False)
+            f.part(L(sph((s*.315*R+.040*R,.185*R,.995*R),.034*R)),'#ffffff',GLOW,24,h=R*.014,B=R*2,centre=tete,ombre=False)
+        else: f.part(L(ell((s*.36*R,.13*R,.905*R),(.115*R,.175*R,.075*R))),yeux,PAINT,N(46),h=R*.03,B=R*2,centre=tete)
+        f.brut(bouge(tube([(s*.57*R,.475*R,.765*R),(s*.37*R,.555*R,.835*R),(s*.17*R,.475*R,.915*R)],[.030*R,.055*R,.040*R],5,lisse=1 if q>=.4 else 0),tete,M),cheveux,MATTE)
+    if bouche=='rire':
+        for c_,y,z,rx_,ry_,rz_ in (('#6e1a18',-.41,.79,.33,.185,.20),('#fefefe',-.325,.835,.27,.055,.18))+((('#dd6660',-.53,.86,.16,.05,.10),) if q>=.4 else ()): f.part(L(ell((0,y*R,z*R),(rx_*R,ry_*R,rz_*R))),c_,MATTE,N(110) if q>=.4 else 50,h=R*.045,B=R*2,centre=tete,ombre=False)
     else: f.brut(bouge(tube(arc_bouche(R*1.0),.030*R,4),tete,M),levres,MATTE)
     if coiffure:
         k=1.10 if coiffure!='long' else 1.13; ch=ell((0,.05*R,-.05*R),(k*R,k*1.05*R,k*R)); vis=reg(lambda x,y,z: np.maximum(np.maximum(y-(.52*R+.10*R*np.cos(x/R*7)),-(z+.10*R)),-(y+3*R)))

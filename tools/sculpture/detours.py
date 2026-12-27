@@ -9,7 +9,7 @@ def bon(f,x,z,hanche,torse,tete,R,jambes,bras,y=0.,**o):
     P=lambda p: (x+p[0],y+p[1],z+p[2]); return perso(f,P(hanche),P(torse),P(tete),R,PI+o.pop('tourne',0.),[(P(a),P(b),P(c),d) for a,b,c,d in jambes],[(P(a),P(b),P(c)) for a,b,c in bras],**o)
 MARCHE=[((-.10,.78,0),(-.12,.44,.06),(-.12,.10,.20),(0,-.25,-1)),((.10,.78,0),(.12,.44,-.14),(.12,.10,-.17),(0,.1,-1))]
 BALANCE=[((-.21,1.30,0),(-.28,1.08,-.06),(-.27,.88,-.22)),((.21,1.30,0),(.28,1.08,.08),(.27,.88,.10))]
-def coiffe(f,C,R,g,c,mat=MATTE,n=300,h=None): f.part(vue(g,C,rot(0,PI)),c,mat,n,h=h or R*.07,B=R*3.2,centre=C)
+def coiffe(f,C,R,g,c,mat=MATTE,n=300,h=None): f.m,m=f.m or 5,f.m; f.part(vue(g,C,rot(0,PI)),c,mat,n,h=h or R*.07,B=R*3.2,centre=C); f.m=m
 casq=lambda R,k=1.12,y=.30,v=True: un(*([inter(ell((0,.05*R,-.02*R),(k*R,k*1.03*R,k*R)),plan((0,-1,0),-y*R),k=.03*R)]+([inter(ell((0,(y+.06)*R,.75*R),(.80*R,.11*R,.85*R)),plan((0,0,-1),0),k=.03*R)] if v else [])),k=.05*R)
 from equipage import corps, trogne, foulard, PEB                        # le baraki
 # ---------- à ramasser ----------
