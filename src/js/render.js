@@ -62,7 +62,7 @@ THREE.ShaderChunk.color_vertex = `
 	#ifdef USE_INSTANCING_COLOR
 	 if( mk < .1 ) vColor.rgb *= instanceColor.rgb;
 	#endif
-	vMat = vec2( mk < .1 ? .55 : mk < .3 ? 1. : mk > .7 && mk < .8 ? .7 : 0., mk > .4 && mk < .6 ? 1. : 0. );
+	vMat = vec2( mk < .04 ? .55 : mk < .1 ? 0. : mk < .3 ? 1. : mk > .7 && mk < .8 ? .7 : 0., mk > .4 && mk < .6 ? 1. : 0. );
  #else
 	vMat = vec2( 0. );
  #endif
@@ -122,7 +122,7 @@ class Pool {
   }
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; } this.n = 0; }
 }
-const CAP = { v_ilot:170, v_pignon:110, v_nuage:18, v_ballon:12, gp_lampe:10, cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
+const CAP = { v_nuage:18, v_ballon:12, gp_lampe:10, cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
 Object.assign(CAP, { facadeV:80, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
@@ -456,17 +456,17 @@ export function draw(dt){
 // le niveau caché : même moteur, mais la route, les champs et l'horizon des étapes sont rangés
 let solVol = null, ranges = null;
 function dessineVol(dt){
-  if(!solVol){ solVol = RV.creeSol(fx); scene.add(solVol); }
+  if(!solVol){ solVol = RV.creeSol(fx); scene.add(solVol); RV.attache(scene, matFx); }
   if(!view.vol){ view.vol = true; ranges = [ground, silMesh, valMesh, rain, streaks, ...rails].filter(m => m).map(m => [m, m.visible]); for(const [m] of ranges) m.visible = false; solVol.visible = true; uBC.w = 1; const c = sun.shadow.camera; view.ombre = [c.left, c.right, c.top, c.bottom, c.far]; RV.oublie(); }
   if(S.mode !== 'vol' && !S.vol){ sortVol(); return; }
   const v = S.vol, place = v.cy !== undefined, t = place ? Math.min(v.cy, 130) : 0; uFx.value.y = 0; uFx.value.z = 0; uDec.x = uPen.x = uFou.x = 1e6; uDec.w = uPen.z = uFou.w = 0; view.lights = 0; signN = 0; view.leger = lvlQ === 0;
   hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*(place ? 1.25 : 1.05); if(place){ hemi.color.lerp(col('#ffe2bd'), .55); hemi.groundColor.lerp(col('#e0a45c'), .5); hemi.intensity *= 1.3; } R3.setClearColor(place && v.cy < 45 ? T.g[0] : T.haze, 1); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI;
-  const c = sun.shadow.camera, d = place ? 46 : 34, cx = v.x, cz = place ? -14 : -34; if(c.right !== d){ c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.far = 260; c.updateProjectionMatrix(); } sun.target.position.set(cx, 0, cz); sun.position.set(cx + (place ? -46 : 50), place ? 62 : 96, cz + (place ? 40 : 34)); uSunV.value.set(place ? -.5 : .4, .6, .4).normalize();
+  const c = sun.shadow.camera, carte = v.ph === 'carte', d = carte ? 54 : place ? 46 : v.ph === 'visite' ? 62 : 40, cx = carte ? 0 : v.ph === 'visite' ? v.tour.x : v.x, cz = carte ? -40 : v.ph === 'visite' ? -(v.tour.s - S.pos) : place ? -14 : -34; if(c.right !== d){ c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.far = 260; c.updateProjectionMatrix(); } sun.target.position.set(cx, 0, cz); sun.position.set(cx + (place ? -46 : 50), place ? 62 : 96, cz + (place ? 40 : 34)); uSunV.value.set(place ? -.5 : .4, .6, .4).normalize();
   scene.fog.near = place ? 160 : 210; scene.fog.far = place ? 620 : 700; skyMesh.rotation.y = place ? .4 : 0; RV.dessine(dt);
   drawParts(dt, v.v*.6); flashQ.visible = false; RV.camera(cam, dt, W/H < .8, W, H); skyMesh.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
   for(const k in pools) pools[k].flush(); glow.flush(); blob.flush(); streaksOnRoad.flush(); smoke.flush(); sparks.flush(); bits.flush(); beam.flush(); for(const q of boltP) q.flush(); for(const g of signs) g.visible = false; R3.render(scene, cam);
 }
-export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m, o] of ranges) m.visible = o; solVol.visible = false; uBC.w = 0; R3.setClearColor(T.haze, 1); const c = sun.shadow.camera; [c.left, c.right, c.top, c.bottom, c.far] = view.ombre; c.updateProjectionMatrix(); }
+export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m, o] of ranges) m.visible = o; solVol.visible = false; RV.range(); uBC.w = 0; R3.setClearColor(T.haze, 1); const c = sun.shadow.camera; [c.left, c.right, c.top, c.bottom, c.far] = view.ombre; c.updateProjectionMatrix(); }
 function camera(dt, garage, v){
   const p = S.player, port = W/H < .8, k = Math.min(1, dt*7), sh = (S.shake || 0), fl = p.lift || 0;
   if(garage){

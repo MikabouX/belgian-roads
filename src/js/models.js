@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Nature de la matière, rangée dans le 4e canal de la couleur (lue par le shader de render.js).
-export const PAINT = 0, GLASS = .25, GLOW = .5, METAL = .75, MATTE = 1;
+export const PAINT = 0, GLASS = .25, GLOW = .5, METAL = .75, MATTE = 1, CREPI = .07;        // crépi : prend la couleur de l'exemplaire, comme la peinture, mais sans reflet
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 export class Builder {

@@ -61,7 +61,7 @@ function touche(k){
 }
 
 // Les modèles 3D sont fabriqués par le code la première fois qu'on les voit : on le fait pendant le chargement, puis pendant les menus, sinon l'image saute.
-const DETOUR = /^(p_(?!titine)|foule|facade|appart|quai|maisonquai|falaise|cabines|parasol|baigneur|oyat|bouleau|coron|drapeau|pieton|ecouteurs|aile|v_|gp_|mouette|candelabre|barque|ganivelle|remous|georgelance|jalon)/;
+const DETOUR = /^(p_(?!titine)|foule|facade|appart|quai|maisonquai|falaise|cabines|parasol|baigneur|oyat|bouleau|coron|drapeau|pieton|ecouteurs|aile|v_|m_|gp_|mouette|candelabre|barque|ganivelle|remous|georgelance|jalon)/;
 let reste = null, tard = null, t0 = 0; function chauffe(l, ms){ const t = now(); while(l.length && now() - t < ms){ const n = l.pop(); for(const z of [-20, -70, -120]) try{ R.put(n, 0, -300, z); }catch(e){} } return l.length; }
 
 globalThis.BR = {
