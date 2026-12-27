@@ -1,4 +1,5 @@
 from sculpt import *
+BARAKI=False                                                            # vrai pour le cuistax du joueur : la famille baraki, sans le père (il est dans equipage.py)
 def figure():
     f=Figure('p_cuistax'); W='#ffffff'; CR='#f6f1e6'; NOIR='#1c1c21'; CH='#dfe4ea'
     T=lambda pts,r=.034,c=W,m=PAINT,seg=7,l=1,sdf=True: f.brut(tube(pts,r,seg,lisse=l),c,m,sdf=chain(pts,[r*1.1]*len(pts),k=0) if sdf else None)
@@ -41,13 +42,15 @@ def figure():
     # ---- la famille ----
     PI=np.pi
     def jambes(x,ph,l=.105): return [((x+s*.085,.82,-.76),(x+s*l,.93+.05*s*ph,-1.24),(x+s*l,.555+.10*s*ph,-1.64+.03*s),(0,-.25-.1*s*ph,-1)) for s in (-1,1)]
-    x=-.31; perso(f,(x,.84,-.72),(x,1.21,-.58),(x,1.565,-.63),.170,PI+.12,jambes(x,1),[((x+s*.185,1.23,-.60),(x+s*.255,1.00,-.90),(x+s*.165,1.06,-1.27)) for s in (-1,1)],peau='#efbb94',haut='#2f74c4',bas='#e9dcc0',soulier='#f4f1ea',cheveux='#4a2f1c',manches='courtes',bouche='rire',q=1.0)
-    Mt=rot(0,PI+.12); C=(x,1.565,-.63); f.part(vue(un(inter(ell((0,.055,-.01),(.187,.190,.187)),plan((0,-1,.10),-.062),k=.01),inter(ell((0,.072,.16),(.125,.022,.135)),plan((0,0,-1),-.05)),k=.02),C,Mt),'#d9333f',MATTE,320,h=.013,B=.6,centre=C)      # casquette
-    x=.31; perso(f,(x,.84,-.72),(x,1.20,-.58),(x,1.545,-.63),.165,PI-.30,jambes(x,-1),[((x+.175,1.22,-.60),(x+.40,1.26,-.76),(x+.52,1.56,-.86)),((x-.175,1.22,-.60),(x-.20,.98,-.84),(x-.09,.95,-1.10))],peau='#f3c5a0',haut='#e8505b',bas='#7d5ba6',soulier='#d9333f',cheveux='#c98a3a',coiffure='long',manches='courtes',bouche='rire',q=1.0)
-    Mt=rot(0,PI-.30)@rot(-.16); C=(x,1.545,-.63); paille=lambda v,n,c: c*(.93+.07*np.sin(n_((v-A(C))@Mt*A((1,0,1)))*150)[:,None])
-    f.brut(tour([(.0,.060),(.300,.072),(.308,.082),(.300,.092),(.178,.098),(.172,.150),(.150,.205),(.095,.232),(.0,.238)],26,c=C,M=Mt),'#ecd08a',MATTE,paille,sdf=vue(cyl((0,.08,0),.012,.30,.01),C,Mt)); f.brut(tour([(.182,.098),(.186,.104),(.180,.140),(.174,.142)],26,c=C,M=Mt),'#d9333f',MATTE)
-    # l'enfant, assis devant, un moulinet à la main
-    perso(f,(0,.80,-2.12),(0,1.065,-2.05),(0,1.375,-2.08),.158,PI,[((s*.07,.79,-2.12),(s*.085,.84,-2.44),(s*.085,.60,-2.72),(0,-.05,-1)) for s in (-1,1)],[((-.145,1.10,-2.00),(-.30,1.16,-2.10),(-.36,1.40,-2.18)),((.145,1.10,-2.00),(.27,1.00,-2.18),(.33,1.13,-2.38))],peau='#f6cba8',haut='#ffd23f',bas='#2a9d8f',soulier='#f4f1ea',cheveux='#8a5a2b',coiffure='epis',manches='courtes',bouche='rire',q=.9,g=.80)
+    if BARAKI: famille(f,jambes)
+    else:
+        x=-.31; perso(f,(x,.84,-.72),(x,1.21,-.58),(x,1.565,-.63),.170,PI+.12,jambes(x,1),[((x+s*.185,1.23,-.60),(x+s*.255,1.00,-.90),(x+s*.165,1.06,-1.27)) for s in (-1,1)],peau='#efbb94',haut='#2f74c4',bas='#e9dcc0',soulier='#f4f1ea',cheveux='#4a2f1c',manches='courtes',bouche='rire',q=1.0)
+        Mt=rot(0,PI+.12); C=(x,1.565,-.63); f.part(vue(un(inter(ell((0,.055,-.01),(.187,.190,.187)),plan((0,-1,.10),-.062),k=.01),inter(ell((0,.072,.16),(.125,.022,.135)),plan((0,0,-1),-.05)),k=.02),C,Mt),'#d9333f',MATTE,320,h=.013,B=.6,centre=C)      # casquette
+        x=.31; perso(f,(x,.84,-.72),(x,1.20,-.58),(x,1.545,-.63),.165,PI-.30,jambes(x,-1),[((x+.175,1.22,-.60),(x+.40,1.26,-.76),(x+.52,1.56,-.86)),((x-.175,1.22,-.60),(x-.20,.98,-.84),(x-.09,.95,-1.10))],peau='#f3c5a0',haut='#e8505b',bas='#7d5ba6',soulier='#d9333f',cheveux='#c98a3a',coiffure='long',manches='courtes',bouche='rire',q=1.0)
+        Mt=rot(0,PI-.30)@rot(-.16); C=(x,1.545,-.63); paille=lambda v,n,c: c*(.93+.07*np.sin(n_((v-A(C))@Mt*A((1,0,1)))*150)[:,None])
+        f.brut(tour([(.0,.060),(.300,.072),(.308,.082),(.300,.092),(.178,.098),(.172,.150),(.150,.205),(.095,.232),(.0,.238)],26,c=C,M=Mt),'#ecd08a',MATTE,paille,sdf=vue(cyl((0,.08,0),.012,.30,.01),C,Mt)); f.brut(tour([(.182,.098),(.186,.104),(.180,.140),(.174,.142)],26,c=C,M=Mt),'#d9333f',MATTE)
+        # l'enfant, assis devant, un moulinet à la main
+        perso(f,(0,.80,-2.12),(0,1.065,-2.05),(0,1.375,-2.08),.158,PI,[((s*.07,.79,-2.12),(s*.085,.84,-2.44),(s*.085,.60,-2.72),(0,-.05,-1)) for s in (-1,1)],[((-.145,1.10,-2.00),(-.30,1.16,-2.10),(-.36,1.40,-2.18)),((.145,1.10,-2.00),(.27,1.00,-2.18),(.33,1.13,-2.38))],peau='#f6cba8',haut='#ffd23f',bas='#2a9d8f',soulier='#f4f1ea',cheveux='#8a5a2b',coiffure='epis',manches='courtes',bouche='rire',q=.9,g=.80)
     p=A((.335,1.175,-2.42)); h=p+A((.02,.40,-.02)); f.brut(tube([tuple(p-A((.01,.14,0))),tuple(h)],.011,5),CR,MATTE)
     for i,c in enumerate(('#e8505b','#ffd23f','#2f9be0','#3fae57')):
         a=i*PI/2+.3; u=A((np.cos(a),np.sin(a),0)); q=A((-np.sin(a),np.cos(a),0)); V=np.array([h+A((0,0,-.03)),h+u*.17+A((0,0,-.030)),h+u*.12+q*.095+A((0,0,-.075)),h+q*.035+A((0,0,-.055))],F); g=np.cross(V[1]-V[0],V[2]-V[0]); g/=np.linalg.norm(g); I=np.array([[0,1,2],[0,2,3]])
@@ -64,3 +67,19 @@ def figure():
         f.brut(tour([(.0,-.03),(.074,-.03),(.080,.016),(.064,.022)],12,c=(s*.52,.56,-.075),M=vers((0,0,1))),CH,METAL); f.part(ell((s*.52,.56,-.055),(.063,.063,.028)),'#ff2a2a',GLOW,60,h=.011,B=.4,centre=(s*.52,.56,-.05),ombre=False)
         f.brut(tour([(.0,-.10),(.050,-.09),(.082,-.02),(.086,.016),(.070,.020)],14,c=(s*.55,.64,-2.95),M=vers((0,0,-1))),CH,METAL); f.part(ell((s*.55,.64,-2.965),(.070,.070,.026)),'#fff3c4',GLOW,70,h=.012,B=.4,centre=(s*.55,.64,-2.96),ombre=False)
     f.bilan(); return f.cuire(force=.95)
+def famille(f,jambes):
+    """madame, chignon blond et training rose, et le petit, bonnet et écharpe comme papa"""
+    from gens import tricot, bout
+    PI=np.pi; x=.31; ROSE='#ee5fa7'; C=(x,1.55,-.63); R=.168; M=rot(0,PI-.30); L=lambda g: vue(g,C,M); J=jambes(x,-1)
+    perso(f,(x,.84,-.72),(x,1.20,-.58),C,R,PI-.30,J,[((x+.18,1.22,-.60),(x+.40,1.24,-.76),(x+.50,1.56,-.86)),((x-.175,1.22,-.60),(x-.20,.98,-.84),(x-.09,.95,-1.10))],peau='#e9a981',haut=ROSE,bas=ROSE,soulier='#f7f7f4',cheveux='#6b4326',coiffure=None,bouche='rire',q=1.,g=1.18,gb=1.2)
+    f.part(L(moins(un(ell((0,.05*R,-.05*R),(1.12*R,1.14*R,1.10*R)),k=0),reg(lambda X,y,z: np.maximum(np.maximum(y-.60*R,-(z+.05*R)),-(y+3*R))),k=.05*R)),'#8a5a34',MATTE,300,h=R*.06,B=R*2.5,centre=C)
+    f.part(L(onde(un(ell((0,1.20*R,-.10*R),(.62*R,.42*R,.62*R)),ell((0,1.72*R,-.16*R),(.56*R,.50*R,.56*R)),ell((.30*R,2.0*R,-.05*R),(.20*R,.26*R,.18*R)),ell((-.34*R,1.95*R,-.30*R),(.18*R,.26*R,.18*R)),k=.10*R),lambda X,y,z: .035*R*np.sin(np.arctan2(X,z)*9+y/R*7))),'#f3d468',MATTE,520,h=R*.06,B=R*3.4,centre=C); f.brut(bouge(anneau((0,1.40*R,-.14*R),.50*R,.10*R,None,seg=16,s2=6),C,M),'#e02b8a',MATTE)
+    for s in (-1,1): f.brut(bouge(anneau((s*1.10*R,-.55*R,.05*R),.27*R,.045*R,rot(0,0,PI/2),seg=14,s2=5),C,M),'#f2c14e',METAL); f.part(L(ell((s*.37*R,.27*R,.90*R),(.17*R,.075*R,.08*R))),'#3fa7e0',MATTE,40,h=R*.03,B=R*2,centre=C)
+    for a,b,c,_ in J: s=1 if b[0]>x else -1; f.brut(tube([(b[0]+s*.078,b[1]+.03,b[2]+.16),(b[0]+s*.082,b[1],b[2]),(c[0]+s*.064,c[1]+.06,c[2]+.02)],.013,4,lisse=1),'#ffffff',MATTE)
+    f.part(un(ell((x+.02,1.10,-.745),(.055,.09,.035)),k=0),'#ffffff',MATTE,60,B=.4,centre=(x,1.1,-.74)); f.brut(tube([(x-.07,1.31,-.70),(x,1.24,-.755),(x+.08,1.31,-.71)],.010,5,lisse=1),'#f2c14e',METAL)
+    C=(0,1.375,-2.08); R=.160; E=[((s*.07,.79,-2.12),(s*.085,.84,-2.44),(s*.085,.60,-2.72),(0,-.05,-1)) for s in (-1,1)]
+    perso(f,(0,.80,-2.12),(0,1.065,-2.05),C,R,PI,E,[((-.145,1.10,-2.00),(-.30,1.16,-2.10),(-.36,1.40,-2.18)),((.145,1.10,-2.00),(.27,1.00,-2.18),(.33,1.13,-2.38))],peau='#efb48c',haut='#2e4f9a',bas='#2e4f9a',soulier='#e8413a',cheveux='#4a3020',coiffure='epis',bouche='rire',q=.95,g=.90,gb=.95)
+    M=rot(0,PI); cot=lambda X,y,z: .014*R*np.cos(np.arctan2(X,z)*24); B=rot(-.22); G=lambda g: vue(vue(g,(0,.24*R,.0),B),C,M)
+    f.part(G(onde(inter(ell((0,.36*R,-.02*R),(1.12*R,.98*R,1.12*R)),plan((0,-1,0),-.44*R),k=.04*R),cot)),'#54565e',MATTE,420,h=R*.06,B=R*2.6,centre=C); f.brut(bouge(anneau((0,(.24+.52)*R,-.10*R),1.10*R,.15*R,B,seg=24,s2=7),C,M),'#6a6d77',MATTE); f.part(sph((0,C[1]+1.62*R,C[2]+.42*R),.055),'#d9282e',MATTE,90,B=.3,centre=(0,1.65,-2.0))
+    tricot(f,(0,1.165,-2.055),.095,.040,rot(-.08)); bout(f,lambda t: (.05+.05*t,1.17+.03*np.sin(t*6),-1.95+.32*t),.09,5,0,.02)
+    for a,b,c,_ in E: s=1 if b[0]>0 else -1; f.brut(tube([(b[0]+s*.060,b[1]+.02,b[2]+.16),(b[0]+s*.064,b[1],b[2]),(c[0]+s*.050,c[1]+.06,c[2]+.02)],.011,4,lisse=1),'#ffffff',MATTE)

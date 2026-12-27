@@ -97,11 +97,11 @@ export function startLevel(o){
   resetRun(); coffre(o);
   setTheme(lv.theme, S.tour ? SKY2[S.level] : null);
   fillWorld();
-  S.marks = [{ at:165, kind:'gantry', city:'to', km:lv.km }, { at:lv.len/3, kind:'gantry', city:'mid0', km:Math.round(lv.km*2/3), cp:1 },
-    { at:lv.len*2/3, kind:'gantry', city:'mid1', km:Math.max(1, Math.round(lv.km/3)), cp:2 }, { at:lv.len, kind:'gantry', city:'to', final:true, country:lv.country }];
+  S.marks = [{ at:165, kind:'gantry', city:'to', km:lv.km }, { at:lv.len*(lv.cp ? lv.cp[0] : 1/3), kind:'gantry', city:'mid0', km:Math.round(lv.km*2/3), cp:1 },
+    { at:lv.len*(lv.cp ? lv.cp[1] : 2/3), kind:'gantry', city:'mid1', km:Math.max(1, Math.round(lv.km/3)), cp:2 }, { at:lv.len, kind:'gantry', city:'to', final:true, country:lv.country }];
   if(!lv.country) S.marks.push({ at:lv.len - 4, kind:'sortie', len:ENTREE.len });      // pas de frontière au bout : on quitte l'autoroute par la sortie
   S.roueAt = lv.len*rand(.25, .6);
-  if(lv.id === 'bxl') S.marks.push({ at:lv.len*.47, kind:'tunnel', len:170 });
+  if(lv.tunnel) S.marks.push({ at:lv.len*lv.tunnel, kind:'tunnel', len:170, vers:lv.vers }, { at:lv.len*lv.tunnel + 390, kind:'bridge', folk:lv.folk[0] });      // le tunnel mène des polders à Bruxelles, où Manneken-Pis attend sur le premier pont
   S.marks.sort((a, b) => a.at - b.at);
   S.sched = lv.sched.map(x => ({ at:x[0]*lv.len, kind:x[1] }));
   S.bridgeNext = S.pos + 260; S.entreeNext = S.pos + rand(150, 450); S.radioNext = rand(.12, .38); S.fogNext = rand(10, 25);
@@ -122,12 +122,12 @@ export function startEndless(o){
   if(S.bebe){ S.roueAt = 0; S.marks = []; S.entreeNext = S.radioNext = S.fogNext = 1e12; preSpawn(60); setMode('play'); emit('start', 'bebe'); return; }
   prevoitBascule(ARR + 110, S.leg - 130); preSpawn(110); setMode('play'); emit('start', 'endless');
 }
-const LEG_THEMES = ['bxl','mons','val','liege','ard','anv'];
+const LEG_THEMES = ['bxl','mons','val','ard','liege','anv'];
 function nextLeg(){                                                 // au milieu du tunnel : on change de région
   S.legN++; S.roueAt = S.dist + S.leg*rand(.3, .6); S.d = Math.min(11, 1 + S.legN); S.radioNext = rand(9, 16);
   S.base = Math.min(40, 26.5 + S.d*2);
   const i = S.legN % 6, lv = LEVELS[i];
-  S.lv = { ...S.lv, folk:lv.folk, theme:lv.theme, jam:lv.jam, works:lv.works, id:lv.id };
+  S.lv = { ...S.lv, folk:lv.folk, theme:LEG_THEMES[i], jam:lv.jam, works:lv.works, id:lv.id };
   setTheme(LEG_THEMES[i], S.legN >= 6 ? pick(Object.keys(SKY)) : null);
   S.deco = S.deco.filter(o => o.s < PPOS() - 5); S.decoNext = PPOS() + 20;
   S.marks.push({ at:S.leg*(S.legN + 1) - 130, kind:'tunnel', len:180, leg:true }); prevoitBascule(S.dist + ARR + 110, S.leg*(S.legN + 1) - 130);
@@ -184,7 +184,7 @@ function addBridge(){
   const s = S.pos + ZFAR + 20; if(S.bonus && !S.bonus.detour && pres(S.dist + ZFAR + 10, 45)) return;      // pas de pont au-dessus d'une séparation
   if(S.bridges.some(b => b.kind === 'entree' ? s > b.s - 75 && s < b.s + b.len + 25 : Math.abs(b.s + (b.len || 0)/2 - s) < 45 + (b.len || 0)/2)) return;      // pas deux ouvrages collés
   if(!S.bonus && Math.random() < .27){ S.bridges.push({ kind:'vms', s, n:Math.random() }); return; }
-  const folk = !S.bonus && Math.random() < .72 ? pick(S.lv.folk) : null;
+  const folk = !S.bonus && !S.lv.vers && Math.random() < .72 ? pick(S.lv.folk) : null;
   S.bridges.push({ kind:'bridge', s, folk, fx:rand(-3, 3) - (folk === 'dragon' ? 3.2 : 1.6)*ZFAR/(S.speed*1.05), tag:Math.random() < .3 });
 }
 
@@ -810,6 +810,7 @@ function pushMark(m){
   if(m.kind === 'tunnel'){ S.bridges = S.bridges.filter(x => x.s + 10 < s - 20 || x.s > s + m.len + 25); S.deco = S.deco.filter(o => o.s < s - 6 || o.s > s + m.len + 6); }
   else if(m.kind !== 'sortie') S.bridges = S.bridges.filter(x => x.kind === 'tunnel' || x.kind === 'sortie' || Math.abs(x.s - s) > 30);
   if(m.final && (m.country || m.bonusEnd)) S.smoothFrom = Math.min(S.smoothFrom, s - 40);
+  if(m.kind === 'bridge') b.fx = rand(-1, 1) - 1.6*ZFAR/(S.speed*1.05);
   S.bridges.push(b);
 }
 
@@ -866,6 +867,7 @@ export function update(dt){
     if(br.kind === 'tunnel'){
       if(P > br.s - 6 && P < br.s + br.len) S.tunnel = 1;
       if(br.leg && !br.done && P > br.s + 45){ br.done = true; nextLeg(); emit('leg', S.legN); }
+      if(br.vers && !br.done && P > br.s + 45){ br.done = true; setTheme(br.vers, S.sky); S.deco = S.deco.filter(o => o.s < PPOS() - 5); S.decoNext = PPOS() + 20; }
       if(!br.warned && br.s - P < 90){ br.warned = true; msg('tunnel', 'info'); }
     }
     if(br.kind === 'toll' && !br.done){
