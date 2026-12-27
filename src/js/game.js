@@ -1,6 +1,6 @@
 // Belgian Roads – règles du jeu. Aucun affichage ni son ici : le jeu envoie des événements (emit)
 // que l'image (render.js), le son (audio.js) et l'interface (ui.js) écoutent.
-import { VOIE, regleVoies, LIMITE, SERIE, ROUES, ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, HOG, FINAL, ENTREE, CANETTE, GARDE, FRITES20, REPARE, CHOU, PHARES, SAUT, ARR_DETOUR, RADAR, rampeX } from './data.js';
+import { VOIE, regleVoies, LIMITE, SERIE, ROUES, ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, FRITERIE, HOG, FINAL, ENTREE, CANETTE, GARDE, FRITES20, REPARE, CHOU, PHARES, SAUT, ARR_DETOUR, RADAR, rampeX } from './data.js';
 import { projette, murs, quand, moment, gene, PAS } from './issue.js';
 import { trajet, DUR } from './ambulance.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startDoudou, startSortie, updateStation, passeStation } from './detours.js';
@@ -65,7 +65,7 @@ function fillWorld(){
 }
 function resetRun(){
   S.bebe = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
-  S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
+  S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
   S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
@@ -77,7 +77,7 @@ function preSpawn(a){ const A = portee(); while(a < A) a += spawnRow(a); S.nextS
 export const reste = () => ({ cornets:S.cornets, roadstars:S.roadstars, mayo:Math.round(S.mayo), slowT:Math.round(S.slowT), lives:S.lives, roues:S.roues });
 function coffre(o){                                                   // de quoi partir : la réserve, le petit plus du véhicule, et l'option « 20 cornets »
   const k = o.stock || {}; S.cans = o.cans || 0; S.roues = Math.min(ROUES, k.roues || 0); S.serie = -1; S.serieT = S.series = 0; S.elan = S.balai = null; const plein = atout('life') ? 4 : 3; S.maxLives = plein + S.roues; S.lives = clamp(k.lives || 0, plein, S.maxLives + 1);
-  S.frites = S.cornets = Math.max(o.frites20 ? FRITES20 : 0, (k.cornets || 0) + (atout('cornet') ? 1 : 0)); S.roadstars = (k.roadstars || 0) + (atout('rocket') ? 1 : 0);
+  S.frites = S.cornets = Math.max(o.frites20 ? FRITES20 : 0, k.cornets || 0); S.roadstars = (k.roadstars || 0) + (atout('rocket') ? 1 : 0);
   S.mayo = k.mayo || 0; S.slowT = k.slowT || 0; S.slowOn = S.slowT > 0;
 }
 
@@ -276,7 +276,7 @@ function rangee(arr){
   const U = unlocked, ard = lv.id === 'ard' || S.tour > 0;
   let kind = weighted([
     ['traffic',28], ['hole',16], ['works',lv.works], ['acc',6], ['truck',9], ['panne',5],
-    ['jam', d > 0 ? lv.jam : 3], ['frite', (atout('cornet') ? 17 : 12) + Math.min(8, d*1.6)], ['gaufre',5], ['roadstar',3.5], ['cam', U('cam') ? 5 : 0], ['police', U('cam') ? 4 : 0],
+    ['jam', d > 0 ? lv.jam : 3], ['frite', 12 + Math.min(8, d*1.6)], ['gaufre',5], ['roadstar',3.5], ['cam', U('cam') ? 5 : 0], ['police', U('cam') ? 4 : 0],
     ['amb', S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane) ? 0 : (d > 0 ? 6 : 3)],
     ['pepe', U('pepe') ? 5 : 0], ['tracteur', U('tracteur') ? 4 : 0],
     ['speeder', U('speeder') && S.mode === 'play' && !S.amb && !hog() ? 13 : 0],
@@ -397,8 +397,7 @@ export function crash(type, o){
   }
   S.mult = 1; S.multP = 0; emit('mult', 1);
   if(S.slowOn || S.mayo > 0){ S.slow = 0; S.slowOn = false; S.slowT = 0; S.mayo = 0; emit('lost'); }   // les bonus ne survivent pas au choc
-  S.st.crash++; S.st.cpCrash++;                                                // protégé par un cornet ou pas, c'est un accrochage : il compte pour les étoiles
-  if(S.cornets > 0){ S.cornets--; p.inv = 1.4; S.shake = .3; emit('skills'); if(type === 'insere' || type === 'caravan') msg('crash.' + type, 'bad'); else msg('shield', 'gold'); sfx('shield'); emit('burst', p.x, 1, ZP + 2, 'fries', 26); emit('vib', 80); return; }
+  S.st.crash++; S.st.cpCrash++;                                                // les cornets ne protègent plus : seules les vies comptent
   S.lives--; p.inv = 2; S.shake = .55; S.stop = .09; S.drag = 1;
   msg('crash.' + type, 'bad');
   sfx(type === 'hole' ? 'thump' : det ? 'poc' : 'crash', 1); emit('burst', p.x, 1, ZP + 3.4, det ? (S.bonus.kind === 'dinant' ? 'ecume' : 'dust') : 'spark', 26); emit('vib', [220, 70, 260]);
@@ -511,9 +510,11 @@ export function shift(dir){
   if(dir > 0 && char()) canonArriere();
   if(S.tut) tutFait(dir > 0 ? 'up' : 'down');
 }
+export const friterie = () => atout('cornet') && !S.bonus && !S.tut;       // frites à volonté : la tempête ne coûte rien, mais elle recharge (S.tempT, en secondes)
+export const tempetePrete = () => friterie() && S.tempT <= 0 || S.cornets >= 3 && !(friterie() && S.perk === 'cornet');   // le char, lui, peut aussi payer trois cornets
 export function useCornets(){
-  if(S.mode !== 'play' || S.cornets < 3) return false;
-  S.cornets -= 3; let n = 0;
+  if(S.mode !== 'play' || !tempetePrete()) return false;
+  if(friterie() && S.tempT <= 0){ S.tempT = FRITERIE.pause; S.mayo = Math.max(S.mayo, FRITERIE.mayo); } else S.cornets -= 3; let n = 0;
   for(const o of S.objs){
     const z = o.s - S.pos;
     if(z + o.l > 2 && z < 150 && o.hit && o.type !== 'separ'){ emit('burst', o.x, 1.2, z + o.l/2, 'fries', 14); knock(o); if(o.ko){ o.ko.vy += 4; if(!KNOCKABLE[o.type] && !S.bonus) o.gone = true; } else o.hit = false; n++; }
@@ -542,7 +543,7 @@ export function useFeux(){
 
 // Graisse de friture : une flaque derrière la voiture, sur sa bande et les deux voisines. Un chauffard qui passe dessus part dans le décor.
 export const greaseOpen = () => !S.bonus && !S.tut && unlocked('speeder');
-export const attenteHuile = () => Math.max(GREASE.mini, GREASE.wait/(1 + GREASE.frite*S.frites));   // plus on a ramassé de frites, plus vite la friteuse est prête ; S.grease va de 1 (vide) à 0 (prête)
+export const attenteHuile = () => friterie() ? GREASE.mini : Math.max(GREASE.mini, GREASE.wait/(1 + GREASE.frite*S.frites));   // plus on a ramassé de frites, plus vite la friteuse est prête ; S.grease va de 1 (vide) à 0 (prête)
 export function useGrease(){
   if(S.mode !== 'play' || !greaseOpen() || S.grease > 0 || S.fly > 0) return false;
   const p = S.player, P = PPOS(); S.grease = 1;
@@ -1007,7 +1008,7 @@ function take(o){
   switch(o.type){
     case 'cub': S.st.cub++; S.score += 10*S.mult; serie(); emit('cub'); return;
     case 'item': { const bo = S.bonus; bo.n++; S.score += 40; sfx('coin'); if(bo.n % (bo.detour ? 10 : 25) === 0) msg('bonus.count', 'gold', { n:bo.n, item:BONUS[bo.kind].item }); return; }
-    case 'frite': S.cornets++; S.frites++; msg(S.cornets === 3 ? 'got.frite3' : 'got.frite', 'gold', { n:S.cornets }); break;
+    case 'frite': S.cornets++; S.frites++; msg(S.cornets === 3 && !friterie() ? 'got.frite3' : 'got.frite', 'gold', { n:S.cornets }); break;
     case 'gaufre': gain(300, 'gold'); msg('got.gaufre', 'gold'); break;
     case 'roadstar': S.roadstars++; msg('got.roadstar', 'gold'); break;
     case 'praline': S.star = ODIN; msg('got.praline', 'odin'); emit('odin'); sfx('thunder'); break;
@@ -1025,6 +1026,7 @@ export function frame(dt){
     S.serieT = Math.max(0, S.serieT - dt);
     const star = S.star > 0;
     S.star = Math.max(0, S.star - dt); S.slow = Math.max(0, S.slow - dt); S.grease = Math.max(0, S.grease - dt/attenteHuile()); S.tir = Math.max(0, S.tir - dt); S.feu = Math.max(0, S.feu - dt); if(S.bonus && S.bonus.detour){ const B = BONUS[S.bonus.kind]; S.actT = Math.max(0, S.actT - dt/B.recharge); S.actT2 = Math.max(0, S.actT2 - dt/(B.recharge2 || 1)); }
+    S.tempT = Math.max(0, S.tempT - dt);
     if(S.mayo > 0 && (S.mayo -= dt) <= 0){ S.mayo = 0; emit('fini', 'mayo'); } if(S.slowOn && (S.slowT -= dt) <= 0){ S.slowT = 0; S.slowOn = false; emit('fini', 'speculoos'); }
     if(star && S.star <= 0) S.player.inv = Math.max(S.player.inv, .8);
     leconTick(dt); if(S.mode !== 'play') return; S.ts += ((S.slow > 0 ? SLOW.fort : S.slowOn ? SLOW.doux : 1)*leconRalenti() - S.ts)*Math.min(1, dt*7);

@@ -29,7 +29,7 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `store.js` | Sauvegarde sur l'appareil, clé `br2` |
 | `lang/` | Textes fr, nl, en : mêmes clés dans les trois fichiers |
 
-Bonus (v2.5) : speculoos (`S.slowOn`, ralenti `SLOW`) et mayonnaise (`S.mayo`) durent 60 s au plus (`GARDE`), moins si un choc coûte un cornet ou une vie (`crash()` les retire, événement `lost`). `reste()` et `coffre()` font passer cornets, fusées, vies et bonus d'un niveau à l'autre (`D.stock`). Praline = mode ODIN (`S.star`, 5 s, événements `odin` et `strike`, éclairs dans `drawOdin`). La fusée reste temporaire : en vol, rien ne touche la voiture.
+Bonus (v2.5) : speculoos (`S.slowOn`, ralenti `SLOW`) et mayonnaise (`S.mayo`) durent 60 s au plus (`GARDE`), moins si un choc coûte une vie (`crash()` les retire, événement `lost`). `reste()` et `coffre()` font passer cornets, fusées, vies et bonus d'un niveau à l'autre (`D.stock`). Praline = mode ODIN (`S.star`, 5 s, événements `odin` et `strike`, éclairs dans `drawOdin`). La fusée reste temporaire : en vol, rien ne touche la voiture.
 
 Chauffard (v2.1) : il choisit sa bande dès son arrivée (`warn` 2,1 s) ; `headBeam()` éclaire cette bande sur la route, `mirror()` la dessine dans le rétroviseur (droite = droite). Huile de friture : `useGrease()`, touche G, flaque sur sa bande et les deux voisines, à partir de Valenciennes (`greaseOpen`) ; recharge 9 s, plus rapide avec les cornets ramassés (`GREASE.frite`). L'ambulance passe toujours.
 
@@ -62,6 +62,7 @@ Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend
 Didacticiel (v2.9) : `src/js/didacticiel.js` (ordre dans `ETAPES`, décor dans `DECOR`, reprise après un raté dans `RETOUR`), textes `L.tut`, contrôle par `node tools/didacticiel.mjs`. Frein devant un radar : `radarDevant()` et `RADAR`.
 
 Mode bébé (27 décembre 2026) : dans le jeu, **caché** : Réglages, cinq touches rapides sur le titre (`toquer` dans `ui.js` ; Apple TV : cinq fois Lecture/Pause ou X). `src/js/bebe.js` (règles), `src/js/bebe-ecran.js` (deux flèches, compteur, sortie : 2 s sur « Parents », ou Menu/Retour/Échap trois fois). Textes `bebe…` dans `src/js/lang`. Contrôle : `node tools/bebe.mjs`. Avant une sortie publique sur l'App Store, le signaler dans les notes pour la vérification (Apple refuse les fonctions cachées non déclarées).
+Frites (27 décembre 2026, demande de Michaël) : les cornets ne protègent plus, ils ne servent qu'à la tempête (trois cornets) et à chauffer la friteuse. Friterie ambulante (`FRITERIE`, `friterie()`, `tempetePrete()`) : tempête gratuite avec 10 s de mayonnaise, une fois par minute (`S.tempT`), friteuse toujours chaude ; le char en profite aussi. Mode ODIN : 10 s (`ODIN`), la voix de Victor ne dit plus la durée. Avec `tools/humain.mjs`, le jeu est nettement plus dur sans ce bouclier.
 
 Vitesses (v2.10) : quatre sur les étapes et la route sans fin (`GEAR_SPEED`, `vitesses()`), trois ailleurs ; bonus bloqués à 150 km/h (`fige`, `LIMITE`), sauf l'Allemagne.
 
