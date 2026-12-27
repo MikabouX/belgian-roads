@@ -129,6 +129,7 @@ h1{size:122;weight:900;line-height:.86}
 .gift img{height:92}
 .gift small{display:block;color:#ffcf2e;weight:800}
 .gift b{size:34;display:block}
+.gift.cache{margin:0 0 24 0}
 .gift.det{image:var(--sky);voile:#0d1320f0 #0d132070}
 .bubble{position:absolute;left:300;top:110;background:#ffffff;color:#12161f;weight:800;size:36;radius:30;padding:22 34;max-width:760;text-align:center}
 .aide{display:flex;gap:12}
