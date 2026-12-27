@@ -108,4 +108,5 @@ Il rassemble ses remarques, aucune modification avant son GO. Expliquer simpleme
 Véhicules ajoutés le 27/12 (branche `v2.10`, pas sur `main` sans le GO) :
 - Bus articulé « Le Tantôt » : `V.p_bus` (avant) et `V.p_busarr` (arrière, suit le soufflet, `arriereBus` dans `render.js`). Avantage `bande` : bande d'arrêt d'urgence permise, et coup de balai (`BALAI`, `updateBalai` dans `game.js`).
 - « Le combi » de police : `V.p_combi`, avantage `police` : jamais flashé, ni radar ni bande d'arrêt d'urgence.
+- « Le Char-Lemagne » : `V.p_char` (caisse) et `V.p_chart` (tourelle, sert aussi de canon face au boss). Avantage `char` : `atout(k)` lui donne tous les autres, `ecrase` le rend indestructible, `large()` l'élargit, réglages dans `CHAR` (tir avant, canon arrière à chaque montée de vitesse, bond de 280 m avec une fusée). Pas dans les routes bonus.
 Noms et dessins inventés : ne jamais mettre le nom, l'insigne ou le logo d'une vraie société de transport ou d'un vrai corps de police.

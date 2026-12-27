@@ -278,6 +278,32 @@ V.p_combi = B => {      // le combi de police : une camionnette blanche à damie
   for(let i = 0; i < 10; i++) B.box(.148, .26, .02, -.666 + i*.148, .54, .012, i % 2 ? '#ff5a1a' : JF, MATTE); B.box(.02, 1.5, .02, 0, .42, .016, DK, MATTE);                          // bandes fluo à l'arrière
   B.rbox(1.72, .18, .14, 0, .3, -.01, DK, MATTE, .05); B.box(.46, .13, .02, 0, .3, .075, '#f4f4f0', MATTE); mot(B, 'POLICE', .2, 'g', -1.7, .52, -.862, BL, MATTE); mot(B, 'POLICE', .2, 'd', -1.7, .52, .862, BL, MATTE); B.rbox(1.14, .2, .05, 0, 1.73, .0, '#14171c', MATTE, .03); mot(B, 'POLICE', .13, 'a', 0, 1.77, .035, '#7fb0ff', GLOW);
 };
+// le char : une grosse machine un peu jouet, teinte armée posée sur la couleur choisie ; aucun insigne militaire
+V.p_char = B => {
+  const K1 = '#b7ae86', K2 = '#a39a74', CA = '#7d7657', CX = '#23262b';
+  B.side([[.1,.62],[.0,.95],[.12,1.2],[3.1,1.2],[4.05,.92],[4.2,.72],[3.95,.5],[.3,.5]], 1.9, K1, PAINT, { r:.07 });
+  for(const s of [-1, 1]){
+    B.side([[.05,.55],[.0,.72],[.22,.98],[3.95,.98],[4.3,.74],[4.28,.55],[3.75,.08],[.5,.08]], .62, CX, MATTE, { r:.05, x:s*1.18 });
+    B.box(.7, .08, 4.15, s*1.18, 1.0, -2.12, K2, PAINT); B.box(.04, .3, 3.7, s*1.52, .74, -2.1, K1, PAINT);
+  }
+  for(const s of [-1, 1]){
+    for(let i = 0; i < 5; i++){ const z = -.62 - i*.76; B.cyl(.3, .3, .1, s*1.47, .4, z, '#5c614f', METAL, { rz:Math.PI/2, mid:1, seg:14 }); B.cyl(.12, .12, .14, s*1.48, .4, z, '#c9ced6', METAL, { rz:Math.PI/2, mid:1, seg:10 }); }
+    for(let i = 0; i < 11; i++) B.box(.66, .05, .16, s*1.18, .02, -.62 - i*.32, '#3b3f47', MATTE); for(let i = 0; i < 3; i++) B.box(.66, .16, .05, s*1.18, .24 + i*.2, .0, '#3b3f47', MATTE);     // patins
+    B.rbox(.3, .2, .1, s*.7, .84, -4.1, HL, GLOW, .04); B.rbox(.2, .16, .06, s*1.12, .84, .03, TL, GLOW, .03); B.cyl(.1, .1, .5, s*.62, 1.22, -.3, '#3b3f47', METAL, { rx:.5, seg:10 });
+  }
+  B.rbox(1.5, .3, .06, 0, .56, .0, CA, PAINT, .04); B.box(.46, .13, .02, 0, .62, .04, '#f4f4f0', MATTE);
+  B.geo(new THREE.CylinderGeometry(.2, .26, .62, 14, 1, true), '#c98a2b', METAL, 0, 1.02, .18, { rx:Math.PI/2 }); B.geo(new THREE.CylinderGeometry(.17, .17, .04, 14), '#14161a', MATTE, 0, 1.02, .44, { rx:Math.PI/2 }); B.geo(new THREE.TorusGeometry(.21, .04, 6, 18), '#f1c55a', METAL, 0, 1.02, .48);   // canon arrière
+  B.rbox(.6, .3, .4, -.55, 1.2, -.72, '#f4e6c4', PAINT, .05); for(let i = 0; i < 4; i++) B.rbox(.15, .13, .22, -.74 + (i % 3)*.18, 1.48, -.78 + (i % 2)*.14, i % 2 ? '#b8722a' : '#f7f0dc', MATTE, .04, { ry:i });                            // la caisse de babeluttes
+  pillar(B, .74, 1.2, -.45, .74, 2.75, -.38, .03, DK, METAL); for(const [i, c] of [[0, '#17191e'], [1, '#ffd02e'], [2, '#d8262e']]) B.box(.02, .3, .17, .74, 2.42, -.28 + i*.17, c, MATTE);
+};
+V.p_chart = B => {      // sa tourelle : l'origine est son axe, posé sur la caisse ; la couronne de Charlemagne autour de la trappe
+  const K1 = '#b7ae86', K2 = '#a39a74', OR = '#f1c55a', r = -Math.PI/2 + .045;
+  B.cyl(.95, .92, .12, 0, 0, 0, '#3b3f47', METAL, { seg:20 }); B.geo(new THREE.CylinderGeometry(.72, .98, .56, 10), K1, PAINT, 0, .38, .05, { sx:1.08, sz:1.12 }); B.rbox(1.0, .36, .5, 0, .2, .95, K2, PAINT, .08); B.rbox(.66, .42, .4, 0, .2, -.98, K2, PAINT, .1);
+  B.geo(new THREE.CylinderGeometry(.13, .17, 2.0, 16), '#c98a2b', METAL, 0, .47, -2.05, { rx:r }); B.geo(new THREE.CylinderGeometry(.22, .22, .4, 16, 1, true), '#c98a2b', METAL, 0, .52, -3.05, { rx:r }); B.geo(new THREE.CylinderGeometry(.17, .17, .05, 14), '#14161a', MATTE, 0, .525, -3.22, { rx:r });
+  for(const z of [-1.3, -2.86, -3.25]) B.geo(new THREE.TorusGeometry(z === -1.3 ? .19 : .225, .04, 6, 18), OR, METAL, 0, .44 - z*.026, z);
+  B.cyl(.4, .4, .16, 0, .66, .1, OR, METAL, { seg:16 }); for(let i = 0; i < 8; i++){ const a = i*Math.PI/4; B.geo(new THREE.ConeGeometry(.12, .24, 4), OR, METAL, Math.cos(a)*.36, .93, .1 + Math.sin(a)*.36); B.ball(.045, Math.cos(a)*.36, 1.07, .1 + Math.sin(a)*.36, i % 2 ? '#d8262e' : '#2f74c4', PAINT); } B.cyl(.31, .31, .05, 0, .8, .1, '#7a1f2b', MATTE, { seg:14 });
+  for(const s of [-1, 1]) for(let i = 0; i < 3; i++) B.geo(new THREE.CylinderGeometry(.06, .06, .2, 8), '#3b3f47', METAL, s*(.78 + i*.02), .5, -.5 + i*.18, { rx:-.9, rz:-s*.4 });
+};
 V.p_roadstar = B => {   // cabriolet rouge à fusées
   B.side([[.04,.28],[0,.5],[.08,.78],[.6,.86],[2.1,.8],[3.0,.64],[3.44,.46],[3.48,.34],[3.4,.28]], 1.74, W, PAINT, { r:.13 });
   B.side([[.75,.78],[.75,.84],[1.95,.84],[1.95,.78]], 1.3, '#2a1a16', MATTE, { r:.03 });
