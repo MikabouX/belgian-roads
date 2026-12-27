@@ -22,7 +22,8 @@ function retouche(){                                                    // régl
   if(nom === 'about'){ const l = s.querySelector('.list'); if(l){ const q = document.createElement('p'); q.className = 'sub'; q.textContent = 'Apple TV · ' + bilan(); l.append(q); } for(const a of s.querySelectorAll('a')) a.textContent = UI.SITE; }
   return change;
 }
-const ouvert = () => { const f = $('sheet'); return f && !f.hidden ? f : $('screen') && !$('screen').hidden ? $('screen') : null; };
+const finVol = () => { const q = UI.enVol() ? body.querySelector('#vol .fin') : null; return q && !q.hidden ? q : null; };                 // niveau caché : pause ou résultat
+const ouvert = () => { if(UI.enVol()) return finVol(); const f = $('sheet'); return f && !f.hidden ? f : $('screen') && !$('screen').hidden ? $('screen') : null; };
 let cle = '', dernierL = null;
 function choisit(){                                                     // quel bouton est choisi quand l'écran change
   const L = ouvert(); if(!L){ viseSur(null); dernierL = null; return; } if(vise && vise.isConnected && racine(vise) === L && vise.w) return; const c = cibles(L); if(!c.length) return;
@@ -41,11 +42,18 @@ const CLAVIER = { gauche:'ArrowLeft', droite:'ArrowRight', haut:'ArrowUp', bas:'
 const jeu = k => lance('keydown', { target:body, key:CLAVIER[k], repeat:false });
 let telecommande = null;
 function pastilles(t){ if(t === telecommande) return; telecommande = t; for(const [c, m, r] of [['tA', 'A', '●'], ['tB', 'B', ''], ['tX', 'X', '▶'], ['tY', 'Y', '▶'], ['tR', 'R2', '']]) for(const u of body.querySelectorAll('.' + c)){ u.textContent = t ? r : m; u.hidden = t && !r; } }
+// provisoire, tant que la carte « ??? » ne mène pas au niveau caché : cinq fois Y dans les réglages
+let coupsY = []; function essaiVol(){ const t = now(); coupsY = coupsY.filter(v => t - v < 3000); coupsY.push(t); if(coupsY.length >= 5){ coupsY = []; UI.dev.vol(); } }
+let actVol = false; function manche(x, y, lx, ly, act){                   // niveau caché : les deux sticks et le bouton d'action, à chaque image
+  const e = UI.enVol(); if(!e){ actVol = !!act; return; } const z = v => Math.abs(v || 0) < .12 ? 0 : v; if(finVol()){ if(actVol) e.presse('m', false); e.axes(0, 0, 0, 0); actVol = !!act; return; }
+  e.axes(z(x), z(y), z(lx), z(ly)); if(!!act !== actVol){ actVol = !!act; if(act) audio.unlock(); e.presse('m', actVol); }
+}
 function touche(k){
+  if(UI.enVol() && !finVol()){ if(k === 'menu' || k === 't_menu') UI.enVol().pause(); return; }
   if(UI.enBebe()){ if(k.startsWith('r_')) return; audio.unlock(); jeu(k.startsWith('t_') ? k.slice(2) : k); return; }       // mode bébé : gauche, droite, n'importe quel autre bouton fait sauter la voiture, Menu trois fois pour sortir
   if(k.startsWith('r_')){ if(!ouvert()) return; k = k.slice(2); }                 // direction tenue : seulement dans les menus
   audio.unlock(); const tel = k.startsWith('t_'); if(tel) k = k.slice(2); if(tel !== telecommande && k !== 'menu') pastilles(tel);
-  if(ouvert()){ switch(k){ case 'gauche': return va(-1, 0); case 'droite': return va(1, 0); case 'haut': return va(0, -1); case 'bas': return va(0, 1); case 'a': return valide(); case 'x': if(nomEcran === 'settings') UI.toquer(); return; case 'b': case 'menu': if(window.brBack()) audio.sfx('tap'); } return; }
+  if(ouvert()){ switch(k){ case 'gauche': return va(-1, 0); case 'droite': return va(1, 0); case 'haut': return va(0, -1); case 'bas': return va(0, 1); case 'a': return valide(); case 'x': if(nomEcran === 'settings') UI.toquer(); return; case 'y': if(nomEcran === 'settings') essaiVol(); return; case 'b': case 'menu': if(finVol() && S.vol.ph === 'fini') return; if(window.brBack()) audio.sfx('tap'); } return; }
   if(k === 'menu' && S.tut){ const b = $('tutX'); if(b){ lance('click', { target:b }); return; } }
   if(tel && k === 'a'){ const a = G.action(); if(!(a && a.pret)){ const z = G.action(2); if(z && z.pret) return jeu('r2'); if(S.cans > 0 && !S.bonus && store.cansOpen()) return jeu('b'); } }
   if(tel && k === 'x') return jeu(G.tempetePrete() ? 'x' : S.roadstars > 0 ? 'y' : 'x');
@@ -53,14 +61,14 @@ function touche(k){
 }
 
 // Les modèles 3D sont fabriqués par le code la première fois qu'on les voit : on le fait pendant le chargement, puis pendant les menus, sinon l'image saute.
-const DETOUR = /^(p_(?!titine)|foule|facade|appart|quai|maisonquai|falaise|cabines|parasol|baigneur|oyat|bouleau|coron|drapeau|pieton|ecouteurs|aile|mouette|candelabre|barque|ganivelle|remous|georgelance|jalon)/;
+const DETOUR = /^(p_(?!titine)|foule|facade|appart|quai|maisonquai|falaise|cabines|parasol|baigneur|oyat|bouleau|coron|drapeau|pieton|ecouteurs|aile|v_|gp_|mouette|candelabre|barque|ganivelle|remous|georgelance|jalon)/;
 let reste = null, tard = null, t0 = 0; function chauffe(l, ms){ const t = now(); while(l.length && now() - t < ms){ const n = l.pop(); for(const z of [-20, -70, -120]) try{ R.put(n, 0, -300, z); }catch(e){} } return l.length; }
 
 globalThis.BR = {
   async demarre(){ t0 = now(); G.initState(); await chargeFigures(); R.init(ecran); const n = Object.keys(DEFS); reste = n.filter(k => !DETOUR.test(k)); tard = n.filter(k => DETOUR.test(k)); BR.charge = true; },
-  image(ms, touches){                                                   // appelé à chaque image de la télé
+  image(ms, touches, x = 0, y = 0, lx = 0, ly = 0, act = 0){                                                   // appelé à chaque image de la télé
     if(!BR.pret){ if(!BR.charge || chauffe(reste, 60)) return 0; audio.unlock(); sonFige(); UI.start(); pastilles(false); console.log(`BR pret en ${Math.round(now() - t0)} ms, ${globalThis.__gl.getParameter(0x1F01)}`); BR.pret = true; }
-    const t = now(); if(touches) for(const k of touches.split(' ')) touche(k); minuteries(); sonTick(); uneImage(t); const L = ouvert(); if(!L){ if($('tut')._c.includes('on') && $('intro')._c.includes('on')) $('intro').className = ''; const c = !$('boss').hidden, h = $('hud'); if(h._c.includes('chef') !== c) h.classList.toggle('chef', c); } if(L && $('screen')._d) retouche(); choisit(); affiche(t, Math.min(.1, ms/1000), globalThis.__larg || 1920, globalThis.__haut || 1080); if(L) choisit(); else if(tard.length === 0) tard = [];
+    const t = now(); if(touches) for(const k of touches.split(' ')) touche(k); manche(x, y, lx, ly, act); minuteries(); sonTick(); uneImage(t); const L = ouvert(); if(!L){ if($('tut')._c.includes('on') && $('intro')._c.includes('on')) $('intro').className = ''; const c = !$('boss').hidden, h = $('hud'); if(h._c.includes('chef') !== c) h.classList.toggle('chef', c); } if(L && $('screen')._d) retouche(); choisit(); affiche(t, Math.min(.1, ms/1000), globalThis.__larg || 1920, globalThis.__haut || 1080); if(L) choisit(); else if(tard.length === 0) tard = [];
     if(L && tard.length && nomEcran !== 'pause' && nomEcran !== 'over') chauffe(tard, 3);
     const d = now() - t; M.n++; M.total += ms; M.js += d; if(ms > 25) M.lentes++; M.recent.push(ms); if(M.recent.length > 60) M.recent.shift(); return BR.racine() ? 2 : 1;
   },

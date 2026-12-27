@@ -317,6 +317,22 @@ input{width:560;height:66;dessin:curseur;radius:20}
 #bb .n.pop{anim:saute .4}
 #bb .x{couche:6;right:90;top:60;max-width:420;background:#0d132090;radius:24;padding:16 26;size:27;weight:700;text-align:center}
 #bb .x i{display:none}
+#vol{display:block}
+#vol .p{display:none}
+#vol .n{couche:6;right:90;top:60;display:flex;dir:row;align:center;gap:16;background:#0d1320b0;radius:44;padding:14 32 12 20;size:44;weight:900;line-height:1.1}
+#vol .n i{display:block;width:44;height:44;radius:22;border:10 #ffcf2e}
+#vol .n.pop{anim:saute .4}
+#vol .c{couche:6;left:90;bottom:64;width:620;background:#101827e0;radius:28;padding:26 32;display:flex;gap:8;border:3 #ffffff30}
+#vol .c b{size:38;weight:900;line-height:1.1;color:#ffcf2e}
+#vol .c small{display:block;size:27;weight:700;color:#c9d6ea}
+#vol .c p{size:30;weight:600;line-height:1.3}
+#vol .m{couche:6;top:250;size:64;weight:900;color:#ffcf2e;max-width:1300;text-align:center;opacity:0;anim:none}
+#vol .m.in{opacity:1;anim:message 2.4}
+#vol .h{couche:6;top:84;max-width:1200;size:40;weight:800;text-align:center;ombre:#000000d0;transition:.4}
+#vol .h.non{opacity:0}
+#vol .go{couche:6;right:90;bottom:64;background:#101827c0;border:4 #ffffff;radius:46;padding:22 36;size:36;weight:900;color:#ffffff;text-align:center}
+#vol .go.gros{background:#ffcf2e;color:#1c1c21;size:46}
+#vol .fin{couche:7;marge:0;left:0;right:0;top:0;bottom:0;display:flex;align:end;justify:center;padding:60 90}
 #boot,#pad,#c{display:none}
 #pops{display:block}
 `;

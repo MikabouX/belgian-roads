@@ -50,7 +50,7 @@ static void pose(JSContextRef c, const char *k, JSValueRef v) { JSStringRef s = 
 static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallback f) { JSStringRef s = JSStringCreateWithUTF8CString(k); pose(c, k, JSObjectMakeFunctionWithCallback(c, s, f)); JSStringRelease(s); }
 
 @implementation Jeu {
-    GLKView *vue; EAGLContext *gl; JSGlobalContextRef js; JSObjectRef image; CADisplayLink *horloge; CFTimeInterval avant; double ms; BOOL essai, racine; int nImages;
+    GLKView *vue; EAGLContext *gl; JSGlobalContextRef js; JSObjectRef image; CADisplayLink *horloge; CFTimeInterval avant; double ms; BOOL essai, racine; int nImages; float manche[5];
     AVAudioEngine *moteur; NSMutableDictionary *tenus, *derniers; NSMutableArray *touches; UILabel *attente;
 }
 - (void)viewDidLoad {
@@ -79,8 +79,8 @@ static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallba
         static double t0; static int pas; static NSArray *E; if (!t0) { t0 = CACurrentMediaTime() + 20; E = @[@"D.map()", @"D.tour(2)", @"D.album()", @"D.settings()", @"D.garage()", @"D.detour('digue')", @"BR.UI.dev.goStage(3, 0)"]; }
         if (pas < (int)E.count && CACurrentMediaTime() > t0) { pont_lance(js, [NSString stringWithFormat:@"{ const D = BR.UI.dev.A; Object.assign(BR.store.D, { tut:true, stars:{ '0-0':[1, 1, 0], '0-1':[1, 0, 1], '0-2':[1, 0, 0], '0-3':[1, 1, 1] }, folk:['gilles', 'dragon', 'giants'] }); %@; } 0", E[pas]].UTF8String, "ecran"); pont_journal([NSString stringWithFormat:@"ecran %d", pas].UTF8String); pas++; t0 = CACurrentMediaTime() + (pas > 4 ? 50 : 14); }
     }
-    JSValueRef a[2] = { JSValueMakeNumber(js, ms), touches.count ? chaine(js, [touches componentsJoinedByString:@" "]) : JSValueMakeUndefined(js) }, e = NULL; [touches removeAllObjects];
-    JSValueRef q = JSObjectCallAsFunction(js, image, NULL, 2, a, &e); static int erreurs; if (e && erreurs++ < 20) { char *t = pont_texte(js, e); pont_journal(t); free(t); }
+    JSValueRef a[7] = { JSValueMakeNumber(js, ms), touches.count ? chaine(js, [touches componentsJoinedByString:@" "]) : JSValueMakeUndefined(js), JSValueMakeNumber(js, manche[0]), JSValueMakeNumber(js, manche[1]), JSValueMakeNumber(js, manche[2]), JSValueMakeNumber(js, manche[3]), JSValueMakeNumber(js, manche[4]) }, e = NULL; [touches removeAllObjects];
+    JSValueRef q = JSObjectCallAsFunction(js, image, NULL, 7, a, &e); static int erreurs; if (e && erreurs++ < 20) { char *t = pont_texte(js, e); pont_journal(t); free(t); }
     double etat = q && !e ? JSValueToNumber(js, q, NULL) : 0;                      // 0 : chargement, 1 : en jeu, 2 : à l'accueil (là, la touche Menu quitte, comme partout sur Apple TV)
     if (etat > 0) { if (vue.hidden) { vue.hidden = NO; [attente removeFromSuperview]; attente = nil; } nImages++; BOOL rac = etat == 2; if (rac != racine) { racine = rac; self.controllerUserInteractionEnabled = rac; } }
     if (nImages == 2) { GLenum g; int k = 0; while ((g = glGetError()) && k++ < 5) pont_journal([NSString stringWithFormat:@"OpenGL %x", g].UTF8String); }
@@ -94,13 +94,17 @@ static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallba
     if (!d) { tenus[k] = @(t + .45); if (t - [derniers[k] doubleValue] > .06) { derniers[k] = @(t); [touches addObject:k]; } } else if (t > d.doubleValue) { tenus[k] = @(t + .13); if ([@[@"gauche", @"droite", @"haut", @"bas"] containsObject:k]) [touches addObject:[@"r_" stringByAppendingString:k]]; }
 }
 - (void)axe:(float)v moins:(NSString *)a plus:(NSString *)b { [self touche:a appui:v < (tenus[a] ? -.3 : -.55)]; [self touche:b appui:v > (tenus[b] ? .3 : .55)]; }
+// manche : les valeurs exactes des deux sticks (ou de la surface tactile de la télécommande) et le bouton d'action, pour le niveau caché
 - (void)manette {
+    for (int i = 0; i < 5; i++) manche[i] = 0;
     GCExtendedGamepad *g = nil; GCMicroGamepad *t = nil; for (GCController *c in GCController.controllers) { if (c.extendedGamepad) { if (!g) g = c.extendedGamepad; } else if (c.microGamepad) t = c.microGamepad; }
     if (g) {
+        manche[0] = fmaxf(-1, fminf(1, g.leftThumbstick.xAxis.value + g.dpad.xAxis.value)); manche[1] = fmaxf(-1, fminf(1, g.leftThumbstick.yAxis.value + g.dpad.yAxis.value)); manche[2] = g.rightThumbstick.xAxis.value; manche[3] = g.rightThumbstick.yAxis.value; manche[4] = g.buttonA.pressed || g.rightTrigger.pressed;
         float x = fabsf(g.dpad.xAxis.value) > .3 ? g.dpad.xAxis.value : g.leftThumbstick.xAxis.value, y = fabsf(g.dpad.yAxis.value) > .3 ? g.dpad.yAxis.value : g.leftThumbstick.yAxis.value; if (fabsf(x) > fabsf(y)*1.3f) y = 0; else if (fabsf(y) > fabsf(x)*1.3f) x = 0;
         [self axe:x moins:@"gauche" plus:@"droite"]; [self axe:y moins:@"bas" plus:@"haut"]; [self touche:@"a" appui:g.buttonA.pressed]; [self touche:@"b" appui:g.buttonB.pressed]; [self touche:@"x" appui:g.buttonX.pressed]; [self touche:@"y" appui:g.buttonY.pressed]; [self touche:@"l1" appui:g.leftShoulder.pressed]; [self touche:@"r1" appui:g.rightShoulder.pressed]; [self touche:@"r2" appui:g.rightTrigger.pressed]; [self touche:@"menu" appui:g.buttonMenu.pressed];
     }
     if (t) {
+        t.reportsAbsoluteDpadValues = NO; if (!g) { manche[0] = t.dpad.xAxis.value; manche[1] = t.dpad.yAxis.value; } if (t.buttonA.pressed) manche[4] = 1;
         t.reportsAbsoluteDpadValues = NO; float x = t.dpad.xAxis.value, y = t.dpad.yAxis.value; if (fabsf(x) > fabsf(y)*1.2f) y = 0; else if (fabsf(y) > fabsf(x)*1.2f) x = 0;
         [self axe:x moins:@"t_gauche" plus:@"t_droite"]; [self axe:y moins:@"t_bas" plus:@"t_haut"]; [self touche:@"t_a" appui:t.buttonA.pressed]; [self touche:@"t_x" appui:t.buttonX.pressed]; [self touche:@"t_menu" appui:t.buttonMenu.pressed];
     }
