@@ -151,14 +151,14 @@ function engine(){
   E.road = nz(500, .5, 'lowpass'); E.rain = nz(3200, .4, 'bandpass'); E.jet = nz(700, .5, 'lowpass');
   E.sg = gain(0, eng); E.slp = bq('lowpass', 1800, .7, E.sg); E.so = osc('triangle', 440, gain(.8, E.slp)); E.so2 = osc('square', 440, gain(.14, E.slp));
 }
-const CH = { titine:[46, 1, 420], bebe:[58, .8, 460], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], bus:[29, 1.35, 340], combi:[40, 1.05, 440], char:[21, 1.7, 260], roadstar:[0, 0, 0] };
+const CH = { avion:[62, 1.2, 520],  titine:[46, 1, 420], bebe:[58, .8, 460], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], bus:[29, 1.35, 340], combi:[40, 1.05, 440], char:[21, 1.7, 260], roadstar:[0, 0, 0] };
 let bellT = 3, zapT = 0;
 export function tick(S, dt, car, rainy){
-  if(!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, play = S.mode === 'play', v = play ? vel()/30 : 0, set = (p, x, k = .06) => p.setTargetAtTime(x, t, k); const [f0, g0, lp0] = CH[car] || CH.titine, fly = S.fly > 0;
+  if(!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, play = S.mode === 'play', v = play ? vel()/30 : S.mode === 'vol' ? (S.speed || 0)/38 : 0, set = (p, x, k = .06) => p.setTargetAtTime(x, t, k); const vole = S.mode === 'vol' && S.vol && S.vol.cy === undefined, air = S.mode === 'vol' && S.vol && S.vol.cy > 0; const [f0, g0, lp0] = vole ? CH.avion : CH[car] || CH.titine, fly = S.fly > 0;
   const rpm = f0*(1 + v*.95 + [0, .18, .45, .72][S.gear || 0]) * (1 + Math.min(.12, Math.abs(S.player.vx || 0)*.01));
-  set(E.g.gain, play && g0 && !fly ? .085*g0 : 0, .1); if(f0){ set(E.o1.frequency, rpm); set(E.o2.frequency, rpm/2); set(E.lfo.frequency, rpm/2); set(E.lp.frequency, lp0 + v*420 + (S.gear >= 2 ? 260 : 0)); }
+  set(E.g.gain, (play && g0 && !fly) || vole ? .085*g0 : 0, .1); if(f0){ set(E.o1.frequency, rpm); set(E.o2.frequency, rpm/2); set(E.lfo.frequency, rpm/2); set(E.lp.frequency, lp0 + v*420 + (S.gear >= 2 ? 260 : 0)); }
   set(E.wg.gain, play && car === 'roadstar' && !fly ? .022 : 0, .1); set(E.wo.frequency, 380 + v*620);
-  set(E.road.g.gain, play && !fly ? .03 + .045*v : 0, .1); set(E.road.b.frequency, 260 + v*420 + (S.player.lane === 3 ? 700 : 0)); set(E.rain.g.gain, rainy && (play || S.mode === 'title') && !S.tunnel ? .035 : 0, .3); set(E.jet.g.gain, fly && play ? .3 : 0, .1); set(E.jet.b.frequency, fly ? 900 : 300);
+  set(E.road.g.gain, play && !fly ? .03 + .045*v : 0, .1); set(E.road.b.frequency, 260 + v*420 + (S.player.lane === 3 ? 700 : 0)); set(E.rain.g.gain, rainy && (play || S.mode === 'title') && !S.tunnel ? .035 : 0, .3); set(E.jet.g.gain, fly && play ? .3 : air ? (S.vol.ph === 'chute' ? .34 : .07) : 0, .1); set(E.jet.b.frequency, fly || air ? 900 : 300);
   const a = play && S.amb; if(a){ const d = a.warn > 0 ? 14 + a.warn*22 : Math.abs(a.s - S.pos - 10); set(E.sg.gain, .16/(1 + d*d*.0022), .08); const hi = Math.floor(S.t/.55) % 2, dop = a.passed ? .93 : 1.05; set(E.so.frequency, (hi ? 587 : 440)*dop, .012); set(E.so2.frequency, (hi ? 587 : 440)*dop, .012); } else set(E.sg.gain, 0, .15);
   if(play && S.star > 0){ zapT -= dt; if(zapT <= 0){ zapT = .12 + Math.random()*.3; sfx('zap', .6 + Math.random()*.6); } }
   if(play && car === 'cuistax'){ bellT -= dt; if(bellT <= 0){ bellT = 5 + Math.random()*7; sfx('bell'); } }
