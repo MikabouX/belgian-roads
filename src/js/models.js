@@ -538,7 +538,9 @@ F.barakihead = B => {    // bonnet noir, gros nez, barbe de trois jours et grand
   B.geo(new THREE.CircleGeometry(.085, 14, Math.PI, Math.PI), '#5b1f1a', MATTE, 0, .105, .213, { rx:.25 }); B.box(.145, .026, .012, 0, .092, .216, '#ffffff', MATTE, { rx:.25 });
   B.geo(new THREE.SphereGeometry(.205, 14, 8, 0, Math.PI*2, 0, Math.PI*.5), '#262a32', MATTE, 0, .235, 0, { sy:1.02 }); B.torus(.195, .036, 0, .25, 0, '#343a45', MATTE, { rx:Math.PI/2, seg2:18 });
 };
-F.limb = B => B.geo(new THREE.CylinderGeometry(.052, .064, 1, 9), '#e9b98f', MATTE, 0, .5, 0);
+F.limb = B => { B.geo(new THREE.CylinderGeometry(.062, .076, 1, 12), '#23252c', MATTE, 0, .5, 0); };                // la manche de la veste
+F.coude = B => B.blob(.071, 0, 0, 0, '#23252c', MATTE);
+F.poing = B => B.blob(.075, 0, .06, 0, '#e3a47c', MATTE);
 F.can = B => { B.cyl(.062, .062, .2, 0, 0, 0, '#c8102e', PAINT, { seg:14 }); B.geo(new THREE.CylinderGeometry(.063, .063, .07, 14, 1, true), '#ffffff', PAINT, 0, .1, 0); for(const y of [.0, .195]) B.cyl(.058, .058, .012, 0, y, 0, '#d4a531', METAL, { seg:14 }); };
 
 F.vide = B => B.box(.001, .001, .001, 0, 0, 0, W, MATTE);

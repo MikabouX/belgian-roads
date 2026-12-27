@@ -480,12 +480,14 @@ let aireT = 0; const _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), 
 export const guy = { t:0, drink:0 };
 function local(x, y, z, ry){ const c = Math.cos(ry), s = Math.sin(ry); return [AX + x*c + z*s, y, AZ - x*s + z*c]; }
 export function limb(a, b, n = 'limb'){ put(n, a[0], a[1], a[2], 1); const p = pools[a[2] < OMBRE ? n + '~' : n], i = p.n - 1; _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = _d.length(); _q.setFromUnitVectors(UP, _d.normalize()); _m.compose(_p.set(...a), _q, _s.set(1, L, 1)); _m.toArray(p.mesh.instanceMatrix.array, i*16); }
+// l'avant-bras et la main au bout ; l'épaule et le coude sont arrondis par une boule de veste
+export function avantBras(a, b, tour = 0){ limb(a, b); put('coude', a[0], a[1], a[2], 1); put('poing', b[0], b[1], b[2], 1); const n = nomFigure('poing', b[2]), p = pools[b[2] < OMBRE ? n + '~' : n], i = p.n - 1; _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); _q.setFromUnitVectors(UP, _d); if(tour) _q.multiply(_q2.setFromAxisAngle(UP, tour)); _m.compose(_p.set(...b), _q, _s.set(1, 1, 1)); _m.toArray(p.mesh.instanceMatrix.array, i*16); }
 function drawAire(dt){
   aireT += dt; const y = .03, ry = 1.05, cyc = aireT % 4.6/4.6, k = cyc < .5 ? 0 : cyc < .6 ? (cyc - .5)*10 : cyc < .82 ? 1 : cyc < .92 ? 1 - (cyc - .82)*10 : 0, e = k*k*(3 - 2*k); guy.t = aireT; guy.drink = e;
   put('guyset', AX, y, AZ, 1, ry); put('tree', AX - 1.5, y - .1, AZ - 6.5, 1.35, 2); put('tree', AX + 6, y - .1, AZ - 9, 1.6, 1); put('bush', AX - 5, y - .1, AZ - 3.4, 1.1, 1);
   const g = local(0, y, -.62, ry), br = Math.sin(aireT*1.6)*.006; put('guybody', g[0], g[1] + br, g[2], 1, ry); const hd = local(0, y + 1.24 + br, -.62, ry); put('barakihead', hd[0], hd[1], hd[2], 1, ry + (1 - e)*Math.sin(aireT*.7)*.45, null, -.42*e + (1 - e)*Math.sin(aireT*.9)*.05);
   const L = (a, b, c) => local(a, y + b, c - .62, ry), sh = L(.29, 1.13, 0), mouth = [.05, 1.3, .3], tab = [.36, .9, .52], h = tab.map((v, i) => v + (mouth[i] - v)*e), el = L((.29 + h[0])/2 + .16, (1.13 + h[1])/2 - .12 - .06*e, h[2]/2 + .02), hand = L(...h);
-  limb(sh, el); limb(el, hand); limb(L(-.29, 1.13, 0), L(-.42, .86, .2)); limb(L(-.42, .86, .2), L(-.24, .84, .56)); const cn = L(h[0], h[1] - .07, h[2] + .05); put('can', cn[0], cn[1], cn[2], 1, ry, null, -1.35*e);
+  limb(sh, el); avantBras(el, hand); limb(L(-.29, 1.13, 0), L(-.42, .86, .2)); avantBras(L(-.42, .86, .2), L(-.24, .84, .56)); const cn = L(h[0], h[1] - .07, h[2] + .05); put('can', cn[0], cn[1], cn[2], 1, ry, null, -1.35*e);
   blob.put(AX, y + .04, AZ, 4, 0, null, 0, 0, 1, 3);
   for(let i = 0; i < 7; i++){ const sp = 21 + (i*7 % 5)*2.4, zz = 26 - ((aireT*sp + i*47) % 260), ln = i % 3; put(i === 4 ? 'truck' : CARV[i % 4], LANE_X[ln], 0, zz - 30, 1, 0, ['#d9423f', '#3f7fc4', '#f0f0ec', '#e6b045', '#3f9a5d', '#2c3038', '#dd6a34'][i]); shadowBlob(LANE_X[ln], zz - 32, 2, 4); lights(LANE_X[ln], zz - 30, .62, .74, false); const zo = -170 + ((aireT*(sp + 6) + i*39) % 230); put(i === 2 ? 'van' : CARV[(i + 1) % 4], OPP_X[ln], 0, zo, 1, Math.PI, ['#f2f2ee', '#7d3f86', '#d9423f', '#9aa3b0', '#2f74c4', '#eeb43a', '#1f8f95'][i]); }
 }
@@ -692,9 +694,9 @@ function drawFinale(dt){
   const T = (x, y, z) => { x *= s; y = (y + br)*s*h; z *= s; const X = x*cr - y*sr, Y = x*sr + y*cr; return [G[0] + X*cy + z*sy, Y, G[2] - X*sy + z*cy]; };
   put('baraki', G[0], br, G[2], s, ry, null, 0, rz, s*h); blob.put(G[0], .036, G[2], 1.5, 0, null, 0, 0, 1, 1.3);
   const hd = T(0, 1.42, 0); put('barakihead', hd[0], hd[1], hd[2], s, ry + (1 - e)*Math.sin(t*.8)*.3*lean, null, -.42*e + (1 - e)*Math.sin(t*1.1)*.05, rz*.4);
-  const el = mix(T(-.38, 1.06, .02), C(A.e[0], A.e[1], A.e[2]), lean), ha = mix(T(-.34, .8, .12), C(A.e[0] + .3, A.e[1] + .05, A.e[2] - .12), lean); limb(T(-.29, 1.33, 0), el); limb(el, ha);
+  const el = mix(T(-.38, 1.06, .02), C(A.e[0], A.e[1], A.e[2]), lean), ha = mix(T(-.34, .8, .12), C(A.e[0] + .3, A.e[1] + .05, A.e[2] - .12), lean); limb(T(-.29, 1.33, 0), el); avantBras(el, ha);
   const gl = [.36, .82, .16], ch = [.2, 1.1, .36], mo = [.04, 1.48, .31], hh = mix(mix(gl, ch, up), mo, e), sec = t > 4.05 && t < 4.3 ? Math.sin(t*90)*.012 : 0, hl = T(hh[0] + sec, hh[1], hh[2]), eb = T((.29 + hh[0])/2 + .15, (1.33 + hh[1])/2 - .1 - .05*e, hh[2]/2 + .02);
-  limb(T(.29, 1.33, 0), eb); limb(eb, hl); canP = T(hh[0] + sec, hh[1] - .06, hh[2] + .05); put('can', canP[0], canP[1], canP[2], 1.15, ry, null, -1.35*e);
+  limb(T(.29, 1.33, 0), eb); avantBras(eb, hl); canP = T(hh[0] + sec, hh[1] - .06, hh[2] + .05); put('can', canP[0], canP[1], canP[2], 1.15, ry, null, -1.35*e);
 }
 function grandsPhares(x, lift){                                         // pleins feux : un long faisceau blanc et deux halos devant la voiture
   const w = view.calm ? 1 : .82 + .18*Math.sin(time*27), k = Math.min(1, S.feu/.25)*w, q = k*(1.25 - .3*view.lights), z = -ZP - 3.5;

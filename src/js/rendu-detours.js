@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { S, PPOS, clamp, rand } from './game.js';
 import { VOIE, ZP, LANE_X, OPP_X, SAUT } from './data.js';
-import { view, put, burst, shadowBlob, putSign, signe, Z, time, glow, blob, beam, streaksOnRoad, limb, lisse, terrain, lights } from './render.js';
+import { view, put, burst, shadowBlob, putSign, signe, Z, time, glow, blob, beam, streaksOnRoad, limb, avantBras, lisse, terrain, lights } from './render.js';
 
 import { decorVille, objetVille } from './rendu-balade.js';
 
@@ -155,7 +155,7 @@ export function station(dt){
   const D0 = 1.15, fini = a.ok, cible = N ? place(Math.max(0, k)) : [0, 0, 1.2], bx = N ? cible[0] + .34 : .4, g0 = haut ? 1.1 : 2.6; station.x = station.x === undefined || t < .1 ? g0 : station.x + ((fini ? (haut ? .1 : 1.6) : t < D0 ? g0 - .4 : bx) - station.x)*Math.min(1, dt*7); const gx = station.x, gz = .92, s = 1.12, bob = Math.sin(ts*2)*.01 + (fini ? Math.abs(Math.sin(ts*9))*.1 : 0), G = (x, y, z) => [SX + gx + x*s, .06 + bob + y*s, SZ + gz + z*s];
   if(t > .45){
     const B = G(0, 0, 0); put('baraki', B[0], B[1], B[2], s, .1); put('barakihead', B[0], B[1] + 1.42*s, B[2], s, .1 + Math.sin(ts*1.3)*.15, null, fini ? -.1 : .28); blob.put(B[0], .1, B[2], 1.5, 0, null, 0, 0, 1, 1.2);
-    const main = fini ? G(-.42, 1.98, .1) : G(-.34, .86, .42), coude = fini ? G(-.52, 1.6, .05) : G(-.42, 1.02, .16); limb(G(-.29, 1.33, 0), coude); limb(coude, main); const m2 = fini ? G(.42, 1.98, .1) : G(.3, .9, .3), c2 = fini ? G(.52, 1.6, .05) : G(.46, 1.06, .1); limb(G(.29, 1.33, 0), c2); limb(c2, m2);
+    const main = fini ? G(-.42, 1.98, .1) : G(-.34, .86, .42), coude = fini ? G(-.52, 1.6, .05) : G(-.42, 1.02, .16); limb(G(-.29, 1.33, 0), coude); avantBras(coude, main); const m2 = fini ? G(.42, 1.98, .1) : G(.3, .9, .3), c2 = fini ? G(.52, 1.6, .05) : G(.46, 1.06, .1); limb(G(.29, 1.33, 0), c2); avantBras(c2, m2);
     if(!fini){ put('pistolet2', main[0], main[1] - .1, main[2] + .05, 1.25, PI, null, -.9); const h0 = [p1[0] - .5, 1.5, p1[2] + .35]; for(let i = 0; i < 9; i++){ const u = i/9, w = (i + 1)/9, q = v => [h0[0] + (main[0] - h0[0])*v, h0[1] + (main[1] - h0[1])*v - Math.sin(v*PI)*.75, h0[2] + (main[2] - h0[2])*v + Math.sin(v*PI)*.25]; limb(q(u), q(w), 'tuyau'); } if(t > 1.5 && a.pleins < n && Math.random() < dt*26) burst(main[0], main[1] - .35, -(main[2] + .35), 'ecume', 1); }
   }
   const L = a.pleins*20; putSign({ kind:'pompe', lines:[L + ' L', (Math.round(L*1.5)).toLocaleString('fr-BE') + ' €'] }, p1[0] - .13, 2.28, p1[2] + .43, 1.02, .54, -.35);
@@ -173,7 +173,7 @@ export function quai(dt){
   put('quaigare', SX, y0, SZ, 1);
   // le gars sur son banc
   put('guybody', SX, y0 + br, SZ, 1, ry); put('barakihead', SX, y0 + 1.24 + br, SZ, 1, ry + (1 - e)*Math.sin(t*.7)*.4, null, -.42*e + (1 - e)*Math.sin(t*.9)*.05); blob.put(SX, y0 + .05, SZ + .2, 2.4, 0, null, 0, 0, 1, 1.4);
-  const m = [.05, 1.3, .3], g = [.34, .82, .42], h = g.map((v, i) => v + (m[i] - v)*e), el = G((.29 + h[0])/2 + .16, (1.13 + h[1])/2 - .12 - .06*e, h[2]/2 + .02); limb(G(.29, 1.13, 0), el); limb(el, G(...h)); limb(G(-.29, 1.13, 0), G(-.42, .84, .14)); limb(G(-.42, .84, .14), G(-.2, .62, .4)); const q = G(h[0], h[1] - .07, h[2] + .05); put('can', q[0], q[1], q[2], 1, ry, null, -1.35*e);
+  const m = [.05, 1.3, .3], g = [.34, .82, .42], h = g.map((v, i) => v + (m[i] - v)*e), el = G((.29 + h[0])/2 + .16, (1.13 + h[1])/2 - .12 - .06*e, h[2]/2 + .02); limb(G(.29, 1.13, 0), el); avantBras(el, G(...h)); limb(G(-.29, 1.13, 0), G(-.42, .84, .14)); avantBras(G(-.42, .84, .14), G(-.2, .62, .4)); const q = G(h[0], h[1] - .07, h[2] + .05); put('can', q[0], q[1], q[2], 1, ry, null, -1.35*e);
   // la petite douzaine : les pleines à sa gauche, les vides à sa droite
   const vides = Math.min(12, nb), reste = Math.max(0, 11 - nb); for(let i = 0; i < reste; i++) put('can', SX + .62 + (i % 4)*.15, y0, SZ + .42 + Math.floor(i/4)*.15, 1.1, i);
   for(let i = 0; i < vides; i++){ const deb = i % 3 !== 1; put('can', SX - .62 - (i % 4)*.17, y0 + (deb ? 0 : .07), SZ + .4 + Math.floor(i/4)*.2 + (i % 2)*.05, 1.1, i*1.3, null, deb ? 0 : PI/2); }
