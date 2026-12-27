@@ -143,7 +143,7 @@ export function startBonus(kind, o = {}){
     S.marks = kind === 'doudou' || kind === 'balade' ? [] : [...(kind === 'digue' ? [{ at:bo.len*.46, kind:'horloge' }] : []), ...(kind === 'dinant' ? [{ at:bo.len*.5, kind:'pontsax' }] : []), { at:bo.len, kind:'arche', final:true, bonusEnd:true }];
     if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); if(kind === 'balade' && o.scene) debutBalade(); return;
   }
-  S.marks = [{ at:44, kind:'gantry', final:true, country:kind }, { at:90, kind:'vms', bonus:kind }];   // le niveau démarre sur la frontière
+  S.marks = [{ at:44, kind:'gantry', final:true, country:kind }, { at:90, kind:'vms', bonus:kind, n:0 }]; if(kind === 'fr') for(const [i, at] of [585, 945, 1665, 2385].entries()) S.marks.push({ at, kind:'vms', bonus:kind, n:i + 1 });      // les panneaux du Nord, entre les péages   // le niveau démarre sur la frontière
   if(bo.scene) S.marks.push({ at:bo.len - 4, kind:'sortie', len:ENTREE.len });
   const plan = planBonus(kind); S.marks.push(...plan.marks); Object.assign(S.bonus, { mult:bo.chrono ? 7 : 1, verts:0, bande:2, fourches:plan.fourches, peages:plan.marks.filter(m => m.kind === 'toll').map(m => m.at) }); if(fige()) S.gear = 2;
   S.marks.push({ at:bo.scene ? bo.len - 26 : bo.len, kind:'gantry', final:true, bonusEnd:true }); S.marks.sort((a, b) => a.at - b.at);
@@ -174,7 +174,7 @@ function addDeco(){
   if(kind === 'aire') x = 14 + rand(0, 4);
   else if(kind === 'house' || kind === 'tower' || kind === 'frit' || kind === 'coron' || kind === 'gare') x = left ? (T.sol ? -17 : -32) - rand(0, 26) : 17 + rand(0, 26);
   else if(kind === 'banc') x = left ? -9.6 : 9.6; else if(kind === 'oyat') x = left ? -9 - rand(0, 1)**2*44 : 9 + rand(0, 1)**2*44; else if(kind === 'ganivelle') x = left ? -11 - rand(0, 14) : 11 + rand(0, 14);
-  if(kind === 'turbine' || kind === 'pylon' || kind === 'windmill' || kind === 'chevalement' || kind === 'blockhaus') x += left ? -16 : 16;
+  if(kind === 'turbine' || kind === 'pylon' || kind === 'windmill' || kind === 'chevalement' || kind === 'blockhaus') x += left ? -16 : 16; if(kind === 'tas') x += Math.sign(x)*(T.sol ? 0 : 34);
   if(kind === 'frit' && left) return;
   if(T.bord) x -= Math.sign(x)*(7 - T.bord);                          // chemin étroit : le décor se rapproche
   if(BONUS.terril.theme === S.theme && kind !== 'bouleau' && kind !== 'bush') x = 58 + rand(0, 46);   // le coron et les autres terrils sont en bas, dans la vallée

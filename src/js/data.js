@@ -32,7 +32,7 @@ export const THEMES = {
   liege:{ sky:'pluie', hill:1.1, grass:'#6b9a56', fields:['#6b9a56','#5c8a4f','#78a25c'], deco:{haie:.7,lisiere:1,mur:.6,tree:6,fir:3,pylon:1.5,house:2.5,bush:3,frit:.5} },
   ard:  { sky:'nuit',  hill:1.7, grass:'#55915a', fields:['#477f4e','#528c56'], deco:{haie:.3,lisiere:1.1,fir:12,tree:2,bush:2,house:.7,frit:.2} },
   anv:  { sky:'lever', hill:.2,  grass:'#8cc165', fields:['#8cc165','#a5d06c','#7ab45a','#d0cb62'], deco:{haie:.8,lisiere:.4,mur:.6,poplar:5,cow:4,windmill:1.2,turbine:1.4,tree:2,house:1.5,bush:2,frit:.6} },
-  bfr:  { sky:'jour',  sk:'val',  hill:.8, grass:'#9ac658', fields:['#ecc956','#9ac658','#ddb547','#b9ca59'], deco:{haie:.6,lisiere:.6,poplar:4,hay:5,tree:3,house:1,bush:2} },
+  bfr:  { sky:'pluie', sk:'val',  hill:.8, grass:'#7fa856', fields:['#b9a556','#7fa856','#a99550','#93a457'], deco:{haie:.6,lisiere:.6,poplar:3.5,hay:2.5,tree:3,house:1,bush:2,coron:3.4,tas:1.8,chevalement:.7,frit:.9} },      // le Nord : corons, terrils, baraques à frites et la même pluie que chez nous
   bde:  { sky:'jour',  sk:'mons', hill:1,  grass:'#68b04e', fields:['#68b04e','#86c658','#589c45'], deco:{haie:.5,lisiere:1,mur:.4,fir:5,tree:4,turbine:2,bush:2,house:.6} },
   blux: { sky:'dore',  sk:'liege',hill:1.3,grass:'#84aa53', fields:['#84aa53','#abb855','#6c9c55'], deco:{haie:.5,lisiere:1.1,fir:6,tree:4,house:1,bush:2} },
   // « sol » : 1 digue, 2 pavés de la Grand-Place, 3 eau, 4 chemin (« piste » = sa couleur, « ornieres » = traces de roues) ; 5 la rue en ville ; sinon : l'autoroute

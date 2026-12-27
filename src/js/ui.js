@@ -11,7 +11,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.19.1';
+export const VERSION = '2.19.2';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -252,7 +252,7 @@ function mirror(dt){
 // ---------- messages ----------
 let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'insere':2, 'canette':2, 'pousse':2, 'grease':2, 'ravito':3, 'canon':3, 'fin':3, 'phares':2, 'fini':1, 'mur':3, 'doudou':3, 'mouette':2, 'station':3, 'horloge':2, 'feu':1, 'bouchon':2, 'trottoir':1, 'figure':2, 'seau':2, 'sonnette':2, 'lance':2 };
 on('msg', (key, tone, p) => {
-  const base = key.split('.')[0], pr = PRIO[base] || 1; let t; if(base === 'folk') t = L.folk[key.slice(5)].m; else { const a = L.msg[key]; if(!a) return; const q = { ...p }; if(q.item) q.item = L.items[q.item] ? L.items[q.item][0] : (L.bonus[S.bonus.kind] || L.detours[S.bonus.kind]).item; if(q.city) q.city = cityName(q.city); if(q.n) q.n = num(q.n); t = fill(pick(a), q); }
+  const base = key.split('.')[0], pr = PRIO[base] || 1; let t; if(base === 'folk') t = L.folk[key.slice(5)].m; else { const a = S.bonus && !S.bonus.detour && L.bonus[S.bonus.kind].msg && L.bonus[S.bonus.kind].msg[key] || L.msg[key]; if(!a) return; const q = { ...p }; if(q.item) q.item = L.items[q.item] ? L.items[q.item][0] : (L.bonus[S.bonus.kind] || L.detours[S.bonus.kind]).item; if(q.city) q.city = cityName(q.city); if(q.n) q.n = num(q.n); t = fill(pick(a), q); }
   if(performance.now() < msgT && pr < msgPrio) return; msgT = performance.now() + 900; msgPrio = pr; const m = $('msgs'); while(m.children.length > 1) m.firstChild.remove(); if(m.firstChild) m.firstChild.classList.add('out'); const e = document.createElement('div'); e.className = 'm ' + tone; e.textContent = t; m.append(e); setTimeout(() => e.remove(), 1900);
 });
 const cityName = c => { const T = L.levels[S.lv.id]; return c === 'to' ? T.to : c === 'mid0' ? T.mid[0] : T.mid[1]; };
@@ -333,7 +333,7 @@ $('screen').addEventListener('click', e => { if(e.target.closest(".bar h2")) toq
 // ---------- panneaux de la route (dessinés dans la 3D) ----------
 const SIGN = { bxl:{ to:['BRUSSEL', 'BRUXELLES'], mid0:['BRUGGE'], mid1:['GENT'] }, mons:{ to:['MONS', 'BERGEN'], mid0:['NIVELLES'], mid1:['BINCHE'] }, val:{ to:['VALENCIENNES'], mid0:['SAINT-GHISLAIN'], mid1:['QUIÉVRAIN'] }, liege:{ to:['AACHEN', 'AIX-LA-CHAPELLE'], mid0:['HERSTAL'], mid1:['WELKENRAEDT'] }, ard:{ to:['ARLON'], mid0:['ROCHEFORT'], mid1:['NEUFCHÂTEAU'] }, anv:{ to:['BREDA'], mid0:['BRECHT'], mid1:['MEER'] } }, LAND = { fr:'FRANCE', de:'DEUTSCHLAND', lux:'LUXEMBOURG', nl:'NEDERLAND' };
 const COTES = { fr:[['CROISSANTS','← À GAUCHE'],['CROISSANTS','À DROITE →']], de:[['BIER & BREZELN','← LINKS'],['BIER & BREZELN','RECHTS →']], lux:[['JERRYCANS','← À GAUCHE'],['JERRYCANS','À DROITE →']], nl:[['STROOPWAFELS','← LINKS'],['STROOPWAFELS','RECHTS →']] };       // avant une séparation : de quel côté sont les objets
-function signText(b){ const lv = S.lv; if(b.kind === 'arche') return { kind:'blue', green:1, lines:[L.ui.arrivee] }; if(b.bascule) return { kind:'vms', lines:L.vms.bascule }; if(b.bonusItem) return { kind:'vms', lines:COTES[b.bonusItem][b.cote] }; if(b.kind === 'vms'){ const p = b.bonus ? L.vms[b.bonus] : [...L.vms.all, ...(L.vms[lv.id] || []), ...(L.vms[lv.id] || [])]; return { kind:'vms', lines:pick(p) }; } if(b.bonusEnd) return { kind:'blue', green:1, route:BONUS[S.bonus.kind].route, lines:[({ fr:'ARRIVÉE', de:'ZIEL', lux:'ARRIVÉE', nl:'FINISH' })[S.bonus.kind]] }; if(b.final && b.country) return { kind:'border', lines:[LAND[b.country]] }; const s = SIGN[lv.id] || SIGN.bxl; return { kind:'blue', route:lv.route, ring:lv.ring ? 1 : 0, lines:s[b.city] || s.to, km:b.final ? 0 : b.km }; }
+function signText(b){ const lv = S.lv; if(b.kind === 'arche') return { kind:'blue', green:1, lines:[L.ui.arrivee] }; if(b.bascule) return { kind:'vms', lines:L.vms.bascule }; if(b.bonusItem) return { kind:'vms', lines:COTES[b.bonusItem][b.cote] }; if(b.kind === 'vms'){ const p = b.bonus ? L.vms[b.bonus] : [...L.vms.all, ...(L.vms[lv.id] || []), ...(L.vms[lv.id] || [])]; return { kind:'vms', lines:b.bonus ? p[(b.n || 0) % p.length] : pick(p) }; } if(b.bonusEnd) return { kind:'blue', green:1, route:BONUS[S.bonus.kind].route, lines:[({ fr:'ARRIVÉE', de:'ZIEL', lux:'ARRIVÉE', nl:'FINISH' })[S.bonus.kind]] }; if(b.final && b.country) return { kind:'border', lines:[LAND[b.country]] }; const s = SIGN[lv.id] || SIGN.bxl; return { kind:'blue', route:lv.route, ring:lv.ring ? 1 : 0, lines:s[b.city] || s.to, km:b.final ? 0 : b.km }; }
 
 // ---------- boucle ----------
 let prev = 0, bub = 0;

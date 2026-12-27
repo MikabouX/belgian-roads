@@ -565,10 +565,11 @@ const inTun = s => (S.bridges || []).some(b => b.kind === 'tunnel' && s > b.s - 
 const MAISONS = { x:['house', 'house3', 'house', 'house', 'house3', 'house2'], ard:['house2', 'house2', 'house3', 'house2', 'house2', 'house'], blux:['house2', 'house2', 'house3', 'house2', 'house2', 'house'] };   // trois maisons selon la région
 // nuances de feuillage : du vert tendre au vert sombre, un peu de jaune
 const VERTS = ['#ffffff', '#f3ffd6', '#dff2cf', '#fff3c4', '#d3e8d6', '#ffffff', '#eaf7c6'];
+const NORD = { coron:1, tas:1, chevalement:1 };
 function drawDeco(){
   const ba = bascule();
   for(let o of S.deco){
-    const z = Z(o.s); if(z < -ZFAR) continue; if(o.x > 0 && ((view.mode === 'aire' && z > -34) || ((view.mode === 'station' || view.mode === 'quai') && z > -58 && o.x < 62))) continue; if(lvlQ === 0 && z < -200) continue; const y = terrain(o.x, (S.pos % 960) - z), a = o.seed || 0, left = o.x < -8; if(ba){ const k = ecart(o.s, ba); if(k) o = { ...o, x:o.x + k }; } if(sol && RD.decor(o, z, y)) continue;
+    const z = Z(o.s); if(z < -ZFAR) continue; if(o.x > 0 && ((view.mode === 'aire' && z > -34) || ((view.mode === 'station' || view.mode === 'quai') && z > -58 && o.x < 62))) continue; if(lvlQ === 0 && z < -200) continue; const y = terrain(o.x, (S.pos % 960) - z), a = o.seed || 0, left = o.x < -8; if(ba){ const k = ecart(o.s, ba); if(k) o = { ...o, x:o.x + k }; } if((sol || NORD[o.kind]) && RD.decor(o, z, y)) continue;
     switch(o.kind){
       case 'house': put((MAISONS[S.theme] || MAISONS.x)[Math.floor(a*7.3 % 6)], o.x, y - .2, z, .95 + o.sc*.12, (left ? Math.PI : 0) + (a % 1 - .5)*.3, ['#d0705a', '#c46248', '#f0e6d2', '#d88a68', '#f4ecdc'][Math.floor(a % 5)]); break;
       case 'tower': put('tower', o.x, y, z, 9 + a % 5, 0, null, 0, 0, o.h || 20, 9 + a % 4); break;
