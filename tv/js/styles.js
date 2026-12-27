@@ -317,6 +317,8 @@ input{width:560;height:66;dessin:curseur;radius:20}
 #bb .n.pop{anim:saute .4}
 #bb .x{couche:6;right:90;top:60;max-width:420;background:#0d132090;radius:24;padding:16 26;size:27;weight:700;text-align:center}
 #bb .x i{display:none}
+#bb .t{couche:7;top:200;width:1500;display:flex;align:center;gap:14;background:#0d1320c8;radius:48;padding:34 50;size:98;weight:900;line-height:1.08;color:#ffd02e;text-align:center;ombre:#000000d0;anim:saute .6}
+#bb .t img{height:150}
 #vol{display:block}
 #vol .p{display:none}
 #vol .n{couche:6;right:90;top:60;display:flex;dir:row;align:center;gap:16;background:#0d1320b0;radius:44;padding:14 32 12 20;size:44;weight:900;line-height:1.1}
