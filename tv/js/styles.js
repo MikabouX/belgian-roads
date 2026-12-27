@@ -57,7 +57,16 @@ h1{size:122;weight:900;line-height:.86}
 .langs button.on{background:#ffffff;color:#12161f}
 
 /* étapes */
-.route{display:grid;cols:3;gap:36;margin:0 0 34 0}
+.voyage{display:flex;dir:row;gap:44;align:start}
+.carte{position:relative;width:800;height:678}
+.carte canvas{width:800;height:678}
+.etapes{flex:1}
+.pt{position:absolute;width:64;height:64;margin:-32 0 0 -32;radius:32;background:#0b53b0;color:#fff;border:5 #ffffff;size:34;weight:900;text-align:center;display:flex;align:center;justify:center}
+.pt.fait{background:#e2342b}
+.pt.off{background:#5b6578}
+.pt.ici{background:#ffcf2e;color:#1d2027}
+.pt img{width:44;height:44}
+.route{display:grid;cols:2;gap:30;margin:0 0 34 0}
 .stage{position:relative}
 .scr-map .sub{margin:0 0 22 0}
 .stage .dot{display:none}
@@ -70,7 +79,7 @@ h1{size:122;weight:900;line-height:.86}
 .stage .stars .ic{width:46;height:46}
 .stage .lk{position:absolute;right:24;bottom:22}
 .stage.off .pan{ton:1;opacity:.6}
-.stage.end{width:1740}
+.stage.end{width:896}
 .stage.end .pan{min-height:120}
 .rec{position:absolute;right:28;top:28;size:30;weight:800;color:#ffcf2e}
 
@@ -303,7 +312,7 @@ input{width:560;height:66;dessin:curseur;radius:20}
 .parfait{display:flex;dir:row;align:center;justify:center;gap:12;color:#fff4bf;size:30}
 .parfait b{color:#ffcf2e;size:34}
 .stage.secret .pan{background:#1c1640;image:none}
-.stage.secret .stars{display:flex;dir:row;align:center;gap:10}
+.stage.secret .stars{position:relative;right:0;bottom:0;margin:14 0 0 0;display:flex;dir:row;align:center;gap:10}
 /* mode bébé */
 #bb{display:block}
 #bb .f{couche:6;bottom:64;width:330;height:250;radius:64;display:flex;align:center;justify:center}
