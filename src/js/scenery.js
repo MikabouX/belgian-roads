@@ -111,6 +111,8 @@ export function drawSign(d){
     x.fillStyle = '#0c0e13'; rr(x, 0, 0, Wd, H, 18); x.fill(); x.strokeStyle = '#4b515d'; x.lineWidth = 10; x.stroke(); x.textAlign = 'center'; x.fillStyle = '#ffb52e'; x.shadowColor = '#ff9a1f'; x.shadowBlur = 14;
     d.lines.forEach((t, i) => { const y = H*(d.lines.length === 1 ? .5 : .3 + i*.4); fit(x, t, Wd - 110, 92, 800); x.fillText(t, Wd/2, y + 6); }); x.shadowBlur = 0;
     x.fillStyle = 'rgba(12,14,19,.34)'; for(let i = 0; i < Wd; i += 7) x.fillRect(i, 0, 2, H); for(let i = 0; i < H; i += 7) x.fillRect(0, i, Wd, 2);
+  } else if(d.kind === 'ville'){                                      // l'entrée d'une localité
+    x.fillStyle = '#fff'; rr(x, 6, 6, Wd - 12, H - 12, 44); x.fill(); x.strokeStyle = '#12161f'; x.lineWidth = 16; rr(x, 22, 22, Wd - 44, H - 44, 32); x.stroke(); x.fillStyle = '#12161f'; x.textAlign = 'center'; fit(x, d.lines[0], Wd - 130, 170, 900); x.fillText(d.lines[0], Wd/2, H/2 + 12);
   } else if(d.kind === 'border'){                                     // panneau de frontière
     x.fillStyle = '#0a3fa0'; rr(x, 0, 0, Wd, H, 26); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 10; rr(x, 14, 14, Wd - 28, H - 28, 18); x.stroke(); x.fillStyle = '#ffd42a';
     for(let i = 0; i < 12; i++){ const a = i/12*Math.PI*2, px = Wd/2 + Math.sin(a)*380, py = H/2 - Math.cos(a)*158; x.beginPath(); for(let k = 0; k < 10; k++){ const b = k/10*Math.PI*2 - Math.PI/2, r = k % 2 ? 11 : 26; x.lineTo(px + Math.cos(b)*r, py + Math.sin(b)*r); } x.fill(); }

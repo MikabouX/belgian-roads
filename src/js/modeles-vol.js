@@ -33,14 +33,15 @@ const M = {};
 
 // ---------- la Titine volante ----------
 // repère de la voiture : arrière à z = 0, avant vers -z
-M.v_ailes = B => {
+const ailes = fin => B => {
   const cote = i => ['#23252c', JA, RO][i], prof = (w, z, y, ep, l, c, x) => B.geo(new THREE.CylinderGeometry(l/2, l/2, w, 14), c, PAINT, x, y, z, { rz:PI/2, sx:ep/l });
-  for(const [y, L] of [[1.02, 3.15], [2.62, 3.4]]) for(const s of [-1, 1]) for(let i = 0; i < 3; i++) prof(L/3 + .01, -2.05, y + (i*.045 + .02)*1, .15, 1.25, cote(s < 0 ? i : 2 - i), s*((y > 2 ? .0 : .86) + L/3*(i + .5)));     // deux paires d'ailes de toile
-  for(const s of [-1, 1]){ for(const x of [1.5, 3.0]) for(const z of [-1.7, -2.4]) B.cyl(.035, .035, 1.62, s*x, 1.06, z, '#8a5a30', MATTE, { seg:6 }); for(const [a, b] of [[1.5, 3.0], [3.0, 1.5]]){ const g = new THREE.CylinderGeometry(.012, .012, Math.hypot(1.5, 1.55), 4); B.geo(g, '#c9ced6', METAL, s*2.25, 1.86, -2.05, { rz:Math.atan2(b - a, 1.55)*-s }); } B.cyl(.035, .035, .95, s*.55, 1.62, -1.8, '#8a5a30', MATTE, { seg:6, rz:s*.12 }); B.ball(.1, s*3.42, 2.75, -2.05, s < 0 ? '#ff3a2a' : '#3aff6a', GLOW, { seg:8, seg2:6 }); }
+  for(const [y, L] of [[1.02, 3.15], [2.62, 3.4]]) for(const s of [-1, 1]) if(!(fin && s < 0 && y < 2)) for(let i = 0; i < 3; i++) prof(L/3 + .01, -2.05, y + (i*.045 + .02)*1, .15, 1.25, cote(s < 0 ? i : 2 - i), s*((y > 2 ? .0 : .86) + L/3*(i + .5)));     // deux paires d'ailes de toile
+  for(const s of fin ? [1] : [-1, 1]){ for(const x of [1.5, 3.0]) for(const z of [-1.7, -2.4]) B.cyl(.035, .035, 1.62, s*x, 1.06, z, '#8a5a30', MATTE, { seg:6 }); for(const [a, b] of [[1.5, 3.0], [3.0, 1.5]]){ const g = new THREE.CylinderGeometry(.012, .012, Math.hypot(1.5, 1.55), 4); B.geo(g, '#c9ced6', METAL, s*2.25, 1.86, -2.05, { rz:Math.atan2(b - a, 1.55)*-s }); } B.cyl(.035, .035, .95, s*.55, 1.62, -1.8, '#8a5a30', MATTE, { seg:6, rz:s*.12 }); B.ball(.1, s*3.42, 2.75, -2.05, s < 0 ? '#ff3a2a' : '#3aff6a', GLOW, { seg:8, seg2:6 }); }
   B.side([[-.1, .8], [-.95, 1.02], [-1.0, 1.16], [-.1, 1.2]], .5, '#5fa6d8', PAINT, { r:.05 });                                                                 // la queue
   for(const s of [-1, 1]) prof(1.05, .8, 1.14, .1, .62, s < 0 ? '#23252c' : RO, s*.56); B.side([[-.45, 1.1], [-1.08, 1.12], [-1.12, 2.0], [-.82, 2.06]], .09, JA, PAINT, { r:.02 });
   B.cyl(.09, .09, .5, 0, .74, -3.72, '#3a3f4a', METAL, { seg:10, rx:PI/2, mid:1 }); for(const s of [-1, 1]) B.cyl(.1, .13, .7, s*.62, .52, -3.5, '#8a8f98', METAL, { seg:8, rx:-.9 });
 };
+M.v_ailes = ailes(0); M.v_ailesfin = ailes(1);      // à la fin de l'étape, on dégage la portière
 M.v_helice = B => { for(const s of [-1, 1]) B.geo(new THREE.CylinderGeometry(.5, .5, .04, 14), '#a5703a', PAINT, 0, s*.62, 0, { rx:PI/2, sx:.3, sz:1.2, ry:0 }); B.cyl(.17, .03, .3, 0, 0, -.14, RO, PAINT, { seg:12, rx:-PI/2, mid:1 }); };
 M.v_disque = B => B.geo(new THREE.RingGeometry(.1, 1.18, 28), '#ffffff', GLASS, 0, 0, 0);
 M.v_anneau = B => { B.torus(5.2, .42, 0, 0, 0, OR, PAINT, { seg:10, seg2:40 }); for(let i = 0; i < 12; i++) B.geo(new THREE.TorusGeometry(5.2, .47, 8, 4, PI/12), i % 2 ? RO : NO, PAINT, 0, 0, 0, { rz:i*PI/6 }); };

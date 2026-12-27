@@ -15,6 +15,8 @@ export function wipe(){ const k = { lang:D.lang, music:D.music, sound:D.sound, v
 export const ETOILES = (LEVELS.length*2 + DETOURS.length)*3;
 export const grosBill = () => totalStars() >= ETOILES;
 export function offreChar(){ if(!grosBill() || D.cars.includes('char')) return false; D.cars.push('char'); return true; }
+export function offreVolante(){ const neuf = !D.cars.includes('volante'); if(neuf) D.cars.push('volante'); save(); return neuf; }      // à la fin du niveau caché
+export const secretOuvert = () => nParfaits() >= PARFAITS || D.cars.includes('volante');
 export const cansOpen = () => D.cars.includes(CANETTE.avec);
 export const starKey = (level, tour) => tour + '-' + level;
 export const starsOf = (level, tour) => D.stars[starKey(level, tour)] || [0, 0, 0];
@@ -25,7 +27,7 @@ export const open = (level, tour) => tour === 0 ? level === 0 || starsOf(level -
 export const PARFAITS = LEVELS.length*2 + DETOURS.length;
 export const parfait = k => !!D.parfaits[k];
 export const nParfaits = () => Object.keys(D.parfaits).length;
-export function noteParfait(k, got, perk){ if(perk === 'char' || !got.every(Boolean) || D.parfaits[k]) return false; D.parfaits[k] = 1; return true; }
+export function noteParfait(k, got, perk){ if(perk === 'char' || perk === 'volante' || !got.every(Boolean) || D.parfaits[k]) return false; D.parfaits[k] = 1; return true; }
 export const starsDetour = k => D.stars['d-' + k] || [0, 0, 0];
 export const detourOpen = k => starsOf(BONUS[k].apres, 0)[0] > 0;
 export const endlessOpen = () => starsOf(2, 0)[0] > 0;
