@@ -75,13 +75,13 @@ static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallba
 - (void)sortie { GLint f = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &f); pont_ecran = (GLuint)f; }
 - (void)bat:(CADisplayLink *)h { ms = avant ? (h.timestamp - avant)*1000 : 16.7; avant = h.timestamp; [self manette]; [vue display]; }
 - (void)glkView:(GLKView *)v drawInRect:(CGRect)r {
-    if (!image) return; [self sortie]; if (essai && nImages > 5 && nImages % 25 == 0) [touches addObject:@"a"];
+    if (!image) return; [self sortie]; if (essai && nImages > 3 && nImages % 7 == 0) [touches addObject:@"a"];
     JSValueRef a[2] = { JSValueMakeNumber(js, ms), touches.count ? chaine(js, [touches componentsJoinedByString:@" "]) : JSValueMakeUndefined(js) }, e = NULL; [touches removeAllObjects];
     JSValueRef q = JSObjectCallAsFunction(js, image, NULL, 2, a, &e); static int erreurs; if (e && erreurs++ < 20) { char *t = pont_texte(js, e); pont_journal(t); free(t); }
     double etat = q && !e ? JSValueToNumber(js, q, NULL) : 0;                      // 0 : chargement, 1 : en jeu, 2 : à l'accueil (là, la touche Menu quitte, comme partout sur Apple TV)
     if (etat > 0) { if (vue.hidden) { vue.hidden = NO; [attente removeFromSuperview]; attente = nil; } nImages++; BOOL rac = etat == 2; if (rac != racine) { racine = rac; self.controllerUserInteractionEnabled = rac; } }
     if (nImages == 2) { GLenum g; int k = 0; while ((g = glGetError()) && k++ < 5) pont_journal([NSString stringWithFormat:@"OpenGL %x", g].UTF8String); }
-    if (essai && nImages % 20 == 1 && etat > 0) { JSValueRef b = pont_lance(js, "BR.bilan() + ' | ' + document.getElementById('screen').className + ' | ' + BR.S.mode", "bilan"); if (b) { char *t = pont_texte(js, b); pont_journal([NSString stringWithFormat:@"image %d : %s", nImages, t].UTF8String); free(t); } }
+    if (essai && nImages % 7 == 1 && etat > 0) { JSValueRef b = pont_lance(js, "BR.bilan() + ' | ' + document.getElementById('screen').className + ' | ' + BR.S.mode", "bilan"); if (b) { char *t = pont_texte(js, b); pont_journal([NSString stringWithFormat:@"image %d : %s", nImages, t].UTF8String); free(t); } }
     glBindFramebuffer(GL_FRAMEBUFFER, pont_ecran);
 }
 
