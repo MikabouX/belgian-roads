@@ -54,7 +54,7 @@ const moulin = (x, z, k, t) => { put('windmill', x, 0, z, k); put('sails', x, 8.
 let scene3 = null, mat3 = null; export function attache(sc, mat){ scene3 = sc; mat3 = mat; }
 const LIEU = { 1:['bruges', BRUGES.s - 1], 2:['cinq', ARCHE.s], 3:['gplace', PLACE.s] }; let ville = null;
 function rangeVille(){ if(!ville) return; scene3.remove(ville.g); for(const m of ville.g.children) m.dispose(); if(ville.tex) ville.tex.dispose(); uPlan.value = null; uTr.value.w = 0; ville = null; }
-// en petites étapes, une par image, pendant la carte
+// en petites étapes : maisons, bâtiments, plan peint
 function preparVille(seg){
   if(!ville || ville.seg !== seg){ rangeVille(); if(!LIEU[seg]) return true; const [n, s] = LIEU[seg]; ville = { seg, V:VILLES[n], s, etape:0, g:new THREE.Group() }; ville.g.visible = false; scene3.add(ville.g); return false; }
   const v = ville, V = v.V; if(v.etape === 0){ v.b = batit(V, view.leger ? .8 : 1); v.lots = lots(V, v.b); v.etape = 1; return false; }
@@ -105,7 +105,7 @@ function avion(dt){
 const traine = [];
 export function dessine(dt, ctx){
   const v = S.vol; uV.value.set(S.pos, time, 0, 0); sol.position.set(Math.round(v.x/50)*50, 0, -250); prepare();
-  if(v.ph === 'carte'){ sol.visible = false; preparVille(v.seg + 1); if(ville) ville.g.visible = false; maquette(v, dt); return; } sol.visible = true; if(v.seg) while(!preparVille(v.seg));
+  if(v.ph === 'carte'){ sol.visible = false; while(!preparVille(v.seg + 1));             /* d'un coup, pendant que l'image est noire */ if(ville) ville.g.visible = false; maquette(v, dt); return; } sol.visible = true; if(v.seg) while(!preparVille(v.seg));
   uM.value.set(v.seg === 0 ? 1 : 0, v.seg > 1 ? 1 : 0, v.seg === 0 ? 1 : 0, v.seg === 1 && v.s > BRUGES.s ? 1 : 0); if(v.seg === 1) uM.value.w = 1;
   const haut = v.ph === 'chute' || v.ph === 'para' || v.ph === 'pretsaut' || v.ph === 'monte', pose_ = v.ph === 'pose' || v.ph === 'fini'; uV.value.z = pose_ ? 0 : haut ? (v.cy === undefined ? v.y : v.cy) : v.y;
   if(v.seg < 2) campagne(); dansVille(); if(v.seg === 3) grandPlace(dt); if(v.ph === 'atelier' || (v.ph === 'piste' && v.s < 60)) atelier(v, dt);
