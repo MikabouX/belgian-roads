@@ -397,8 +397,8 @@ export function crash(type, o){
   }
   S.mult = 1; S.multP = 0; emit('mult', 1);
   if(S.slowOn || S.mayo > 0){ S.slow = 0; S.slowOn = false; S.slowT = 0; S.mayo = 0; emit('lost'); }   // les bonus ne survivent pas au choc
+  S.st.crash++; S.st.cpCrash++;                                                // protégé par un cornet ou pas, c'est un accrochage : il compte pour les étoiles
   if(S.cornets > 0){ S.cornets--; p.inv = 1.4; S.shake = .3; emit('skills'); if(type === 'insere' || type === 'caravan') msg('crash.' + type, 'bad'); else msg('shield', 'gold'); sfx('shield'); emit('burst', p.x, 1, ZP + 2, 'fries', 26); emit('vib', 80); return; }
-  S.st.crash++; S.st.cpCrash++;
   S.lives--; p.inv = 2; S.shake = .55; S.stop = .09; S.drag = 1;
   msg('crash.' + type, 'bad');
   sfx(type === 'hole' ? 'thump' : det ? 'poc' : 'crash', 1); emit('burst', p.x, 1, ZP + 3.4, det ? (S.bonus.kind === 'dinant' ? 'ecume' : 'dust') : 'spark', 26); emit('vib', [220, 70, 260]);
