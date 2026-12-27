@@ -1,5 +1,6 @@
 // WebGL 2 vers OpenGL ES 3, appelé par three.js. Un appel JavaScript = un appel OpenGL.
 #include "pont.h"
+#include "son.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -199,6 +200,55 @@ F(t_mesure) { char *t = pont_texte(c, a[0]); float l = toile_mesure(t, FL(1), I(
 F(t_copie) { toile_copie(I(0), I(1), FL(2), FL(3), FL(4)); RIEN; }
 F(t_pose) { size_t oc, el; uint8_t *p = donnees(c, a[1], &oc, &el); if (p && oc >= (size_t)I(2)*I(3)*4) toile_pose(I(0), p, I(2), I(3), I(4), I(5)); RIEN; }
 
+F(t_charge) { char *t = pont_texte(c, a[1]); int l = 0, h = 0; int ok = toile_charge(I(0), t, &l, &h); free(t); return NUM(ok ? l*65536. + h : 0); }
+F(t_image) { float s[4] = { FL(2), FL(3), FL(4), FL(5) }, d[4] = { FL(6), FL(7), FL(8), FL(9) }; toile_image(I(0), I(1), s, d, FL(10), FL(11), FL(12), I(13)); RIEN; }
+
+// ---- couches de l'interface : chaque toile devient une image posée par-dessus la 3D ----
+static struct { GLuint t; int l, h; } CT[4096];
+F(c_envoie) {                                                                     // (toile) : copie la toile dans sa texture
+    int id = I(0), l, h, pas, bleu; if (id < 0 || id >= 4096) RIEN; const uint8_t *s = toile_pixels(id, &l, &h, &pas, &bleu); if (!s) RIEN; GLint av, tex; glGetIntegerv(GL_ACTIVE_TEXTURE, &av); glActiveTexture(GL_TEXTURE0); glGetIntegerv(GL_TEXTURE_BINDING_2D, &tex);
+    uint8_t *d = NULL; if (bleu) { d = malloc((size_t)l*h*4); for (int y = 0; y < h; y++) for (int x = 0; x < l; x++) { const uint8_t *p = s + (size_t)y*pas + x*4; uint8_t *q = d + ((size_t)y*l + x)*4; q[0] = p[2]; q[1] = p[1]; q[2] = p[0]; q[3] = p[3]; } }
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glPixelStorei(GL_UNPACK_ROW_LENGTH, d ? 0 : pas/4); glPixelStorei(GL_UNPACK_SKIP_PIXELS, 0); glPixelStorei(GL_UNPACK_SKIP_ROWS, 0); glBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+    if (!CT[id].t) { glGenTextures(1, &CT[id].t); glBindTexture(GL_TEXTURE_2D, CT[id].t); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); } else glBindTexture(GL_TEXTURE_2D, CT[id].t);
+    if (CT[id].l != l || CT[id].h != h) { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, l, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, d ? d : s); CT[id].l = l; CT[id].h = h; } else glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, l, h, GL_RGBA, GL_UNSIGNED_BYTE, d ? d : s);
+    free(d); glPixelStorei(GL_UNPACK_ROW_LENGTH, 0); glBindTexture(GL_TEXTURE_2D, tex); glActiveTexture(av); RIEN;
+}
+F(c_jette) { int id = I(0); if (id > 0 && id < 4096 && CT[id].t) { glDeleteTextures(1, &CT[id].t); memset(&CT[id], 0, sizeof CT[id]); } RIEN; }
+static GLuint shader(GLenum t, const char *s) { GLuint h = glCreateShader(t); glShaderSource(h, 1, &s, NULL); glCompileShader(h); GLint ok; glGetShaderiv(h, GL_COMPILE_STATUS, &ok); if (!ok) { char m[600]; glGetShaderInfoLog(h, 600, NULL, m); pont_journal(m); } return h; }
+// (Float32Array, nombre, largeur, hauteur) : 10 nombres par couche : toile (0 = couleur unie), x, y, l, h, opacité, r, v, b, angle
+F(c_dessine) {
+    static GLuint prog, vao, vbo; static GLint uB, uE, uC, uT; size_t oc, el; const float *q = (const float *)donnees(c, a[0], &oc, &el); int nb = I(1); if (!q || nb*40 > (int)oc) RIEN; float L = FL(2), H = FL(3);
+    GLint op, ov, oa, ot, ob, bs, bd, bsa, bda, be, bea, vp[4]; GLboolean bl = glIsEnabled(GL_BLEND), dt = glIsEnabled(GL_DEPTH_TEST), cf = glIsEnabled(GL_CULL_FACE), po = glIsEnabled(GL_POLYGON_OFFSET_FILL), sc = glIsEnabled(GL_SCISSOR_TEST), dm; glGetBooleanv(GL_DEPTH_WRITEMASK, &dm);
+    glGetIntegerv(GL_CURRENT_PROGRAM, &op); glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &ov); glGetIntegerv(GL_ACTIVE_TEXTURE, &oa); glGetIntegerv(GL_ARRAY_BUFFER_BINDING, &ob); glGetIntegerv(GL_VIEWPORT, vp); glGetIntegerv(GL_BLEND_SRC_RGB, &bs); glGetIntegerv(GL_BLEND_DST_RGB, &bd); glGetIntegerv(GL_BLEND_SRC_ALPHA, &bsa); glGetIntegerv(GL_BLEND_DST_ALPHA, &bda); glGetIntegerv(GL_BLEND_EQUATION_RGB, &be); glGetIntegerv(GL_BLEND_EQUATION_ALPHA, &bea);
+    glActiveTexture(GL_TEXTURE0); glGetIntegerv(GL_TEXTURE_BINDING_2D, &ot);
+    if (!prog) {
+        prog = glCreateProgram(); glAttachShader(prog, shader(GL_VERTEX_SHADER, "#version 300 es\nin vec2 p; uniform vec4 b; uniform vec3 e; out vec2 v; void main(){ v = p; vec2 q = (p - .5)*b.zw; float s = sin(e.z), c = cos(e.z); q = vec2(q.x*c - q.y*s, q.x*s + q.y*c) + b.xy + b.zw*.5; gl_Position = vec4(q.x/e.x*2. - 1., 1. - q.y/e.y*2., 0., 1.); }"));
+        glAttachShader(prog, shader(GL_FRAGMENT_SHADER, "#version 300 es\nprecision mediump float; in vec2 v; uniform sampler2D t; uniform vec4 c; uniform float u; out vec4 o; void main(){ o = u > .5 ? vec4(c.rgb, 1.)*c.a : texture(t, v)*c.a; }")); glBindAttribLocation(prog, 0, "p"); glLinkProgram(prog);
+        uB = glGetUniformLocation(prog, "b"); uE = glGetUniformLocation(prog, "e"); uC = glGetUniformLocation(prog, "c"); uT = glGetUniformLocation(prog, "u"); glUseProgram(prog); glUniform1i(glGetUniformLocation(prog, "t"), 0);
+        static const float P[] = { 0, 0, 1, 0, 0, 1, 1, 1 }; glGenVertexArrays(1, &vao); glBindVertexArray(vao); glGenBuffers(1, &vbo); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, sizeof P, P, GL_STATIC_DRAW); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, 0);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, pont_ecran); glViewport(0, 0, I(4), I(5)); glUseProgram(prog); glBindVertexArray(vao); glEnable(GL_BLEND); glBlendEquation(GL_FUNC_ADD); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glDisable(GL_SCISSOR_TEST); glDisable(GL_POLYGON_OFFSET_FILL); glDepthMask(GL_FALSE);
+    for (int i = 0; i < nb; i++, q += 10) { int id = (int)q[0]; if (q[5] <= .003f || (id && (id < 0 || id >= 4096 || !CT[id].t))) continue; glUniform1f(uT, id ? 0 : 1); if (id) glBindTexture(GL_TEXTURE_2D, CT[id].t); glUniform4f(uB, q[1], q[2], q[3], q[4]); glUniform3f(uE, L, H, q[9]); glUniform4f(uC, q[6], q[7], q[8], q[5]); if (!pont_muet) glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
+    glBindTexture(GL_TEXTURE_2D, ot); glActiveTexture(oa); glUseProgram(op); glBindVertexArray(ov); glBindBuffer(GL_ARRAY_BUFFER, ob); glViewport(vp[0], vp[1], vp[2], vp[3]); glBlendEquationSeparate(be, bea); glBlendFuncSeparate(bs, bd, bsa, bda);
+    if (!bl) glDisable(GL_BLEND); if (dt) glEnable(GL_DEPTH_TEST); if (cf) glEnable(GL_CULL_FACE); if (po) glEnable(GL_POLYGON_OFFSET_FILL); if (sc) glEnable(GL_SCISSOR_TEST); glDepthMask(dm); RIEN;
+}
+
+// ---- son ----
+F(s_noeud) { return NUM(son_noeud(I(0))); }
+F(s_genre) { son_genre(I(0), I(1)); RIEN; }
+F(s_relie) { son_relie(I(0), I(1), I(2)); RIEN; }
+F(s_param) { son_param(I(0), I(1), I(2), N(3), N(4), N(5)); RIEN; }
+F(s_joue) { son_joue(I(0), N(1), N(2)); RIEN; }
+F(s_arrete) { son_arrete(I(0), N(1)); RIEN; }
+F(s_tampon) { son_tampon(I(0), I(1), I(2), N(3), N(4)); RIEN; }
+F(s_pose) { size_t oc, el; const float *p = (const float *)donnees(c, a[1], &oc, &el); long nb = oc/4; short *d = malloc(nb*4 + 4); for (long i = 0; p && i < nb; i++) d[i*2] = d[i*2+1] = (short)(p[i]*32767); son_donnees(I(0), d, nb); RIEN; }
+F(s_decode) { char *t = pont_texte(c, a[1]); son_decode(I(0), t); free(t); RIEN; }
+F(s_oublie) { son_oublie(I(0)); RIEN; }
+F(s_duree) { return NUM(son_duree(I(0))); }
+F(s_fige) { son_fige(); RIEN; }
+F(s_fini) { return NUM(son_fini()); }
+F(s_temps) { return NUM(son_temps()); }
+
 #define L(nom) { #nom, f_##nom, kJSPropertyAttributeNone }
 static const JSStaticFunction GLF[] = {
     L(activeTexture), L(blendEquation), L(blendEquationSeparate), L(blendFunc), L(blendFuncSeparate), L(blendColor), L(clear), L(clearColor), L(clearDepth), L(clearStencil), L(colorMask), L(cullFace), L(depthFunc), L(depthMask), L(enable), L(disable), L(flush), L(finish),
@@ -209,7 +259,10 @@ static const JSStaticFunction GLF[] = {
     L(bufferData), L(bufferSubData), L(texImage2D), L(texSubImage2D), L(texImage3D), L(readPixels), L(texToile), L(shaderSource), L(compileShader), L(attachShader), L(detachShader), L(linkProgram), L(useProgram), L(bindAttribLocation), L(getShaderParameter), L(getProgramParameter), L(getShaderInfoLog), L(getProgramInfoLog),
     L(getActiveUniform), L(getActiveAttrib), L(getUniformLocation), L(getAttribLocation), L(getUniformBlockIndex), L(uniformBlockBinding), L(uniform1fv), L(uniform2fv), L(uniform3fv), L(uniform4fv), L(uniform1iv), L(uniform2iv), L(uniform3iv), L(uniform4iv), L(uniformMatrix2fv), L(uniformMatrix3fv), L(uniformMatrix4fv),
     L(uniform1f), L(uniform2f), L(uniform3f), L(uniform4f), L(uniform1i), L(uniform2i), L(uniform3i), L(uniform4i), L(uniform1ui), L(aExt), L(getError), L(getParameter), L(getShaderPrecisionFormat), L(journal), { 0, 0, 0 } };
-static const JSStaticFunction TF[] = { { "cree", f_t_cree, 0 }, { "libere", f_t_libere, 0 }, { "peint", f_t_peint, 0 }, { "ecrit", f_t_ecrit, 0 }, { "mesure", f_t_mesure, 0 }, { "copie", f_t_copie, 0 }, { "pose", f_t_pose, 0 }, { 0, 0, 0 } };
+static const JSStaticFunction TF[] = { { "cree", f_t_cree, 0 }, { "libere", f_t_libere, 0 }, { "peint", f_t_peint, 0 }, { "ecrit", f_t_ecrit, 0 }, { "mesure", f_t_mesure, 0 }, { "copie", f_t_copie, 0 }, { "pose", f_t_pose, 0 }, { "charge", f_t_charge, 0 }, { "image", f_t_image, 0 }, { 0, 0, 0 } };
+static const JSStaticFunction CF[] = { { "envoie", f_c_envoie, 0 }, { "jette", f_c_jette, 0 }, { "dessine", f_c_dessine, 0 }, { 0, 0, 0 } };
+#define S(n) { #n, f_s_##n, 0 }
+static const JSStaticFunction SF[] = { S(noeud), S(genre), S(relie), S(param), S(joue), S(arrete), S(tampon), S(pose), S(decode), S(oublie), S(duree), S(fige), S(fini), S(temps), { 0, 0, 0 } };
 
 // Les fonctions sont posées une à une sur un objet ordinaire : leur recherche est plus rapide que dans une classe.
 static JSObjectRef boite(JSContextRef c, const JSStaticFunction *f) { JSObjectRef o = JSObjectMake(c, NULL, NULL); for (; f->name; f++) { JSStringRef s = js(f->name); JSObjectSetProperty(c, o, s, JSObjectMakeFunctionWithCallback(c, s, f->callAsFunction), 0, NULL); JSStringRelease(s); } return o; }
@@ -226,7 +279,7 @@ JSValueRef pont_lance(JSGlobalContextRef c, const char *code, const char *nom) {
 
 void pont_installe(JSGlobalContextRef c) {
     JSClassDefinition d = kJSClassDefinitionEmpty; d.className = "Objet"; Objet = JSClassCreate(&d);
-    JSObjectRef g = JSContextGetGlobalObject(c); met(c, g, "__gl", boite(c, GLF)); met(c, g, "__toile", boite(c, TF));
+    JSObjectRef g = JSContextGetGlobalObject(c); met(c, g, "__gl", boite(c, GLF)); met(c, g, "__toile", boite(c, TF)); met(c, g, "__couches", boite(c, CF)); met(c, g, "__son", boite(c, SF));
     // Selon la version du système, le pointeur d'une vue comprend déjà son décalage ou non : on regarde.
     decalage = 0; JSValueRef v = pont_lance(c, "new Uint8Array([1, 2, 3, 4, 5, 6]).subarray(3)", "essai"); size_t oc, el; uint8_t *p = donnees(c, v, &oc, &el); decalage = p && p[0] == 1;
 }

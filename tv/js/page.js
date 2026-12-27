@@ -1,0 +1,12 @@
+// Le squelette de la page : les mêmes noms que src/index.html, plus les pastilles des boutons de manette.
+import { analyse, Element } from './dom.js';
+const S = { t:'<path d="M9 1h6v2.4H9zM12 5a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1.2 9.6h-2.4V8.4h2.4z"/>', r:'<path d="m17.500 2 .8 1.900L10 7h10v13H4V8.300L17.500 2zM8 11a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm6 1v2h4v-2zm0 4v2h4v-2z"/>' };
+analyse(`<canvas id="c"></canvas><div id="pad"></div><div id="pops"></div>
+<div id="hud" hidden><div class="h-top"><button id="bP"></button><div id="prog"><i></i><span id="ticks"></span><em id="dest"></em></div><div id="lives"></div></div>
+<div class="h-sub"><div class="sc"><b id="score">0</b><span id="multB"><b id="mult">×1</b></span><span id="chrono" hidden><svg viewBox="0 0 24 24">${S.t}</svg><b id="chrT">0:47</b></span></div><span class="cubs"><img id="hudItem" src="img/cub.webp"><b id="nCub">0</b></span></div>
+<canvas id="mirror" width="640" height="208"></canvas><div id="boss" hidden><b id="bossN"></b><div><i></i></div><span id="bossH"></span></div><div id="radio"><svg class="ic">${S.r}</svg><p><b></b><span></span></p></div><div id="intro"></div><div id="msgs"></div><div id="tut"></div><div id="bau"><i></i></div>
+<button id="kZ" class="skill" hidden><img id="kZi" src="img/phares.webp"><i></i><em id="kZt"></em><u class="tR">R1</u></button><button id="kA" class="skill" hidden><img id="kAi" src="img/phares.webp"><i></i><em id="kAt"></em><u class="tA">A</u></button>
+<div class="h-bot"><div id="gear"><span class="chev"></span><b id="speed">0</b> <small>km/h</small><em id="gname"></em></div><div id="btns" hidden><button id="bL"></button><button id="bU"></button><button id="bD"></button><button id="bR"></button></div>
+<div id="skills"><button id="kB" class="skill" hidden><img src="img/canette.webp"><b id="nB">0</b><u class="tB">B</u></button><button id="kR" class="skill"><img src="img/roadstar.webp"><b id="nR">0</b><u class="tY">Y</u></button><button id="kC" class="skill"><img src="img/frite.webp"><b id="nC">0</b><u class="tX">X</u></button></div></div>
+<div id="pw"><div id="power" hidden><img id="powerI" src="img/praline.webp"></div><div id="bS" class="perm"><img src="img/speculoos.webp"></div><div id="bM" class="perm"><img src="img/mayo.webp"></div></div><div id="odin"></div></div>
+<main id="screen" hidden></main><div id="sheet" hidden></div><div id="fondu"></div><div id="toast"></div>`, document.body);

@@ -1,10 +1,14 @@
 // Dessin 2D de l'essai sous Linux (sur l'Apple TV : ../Jeu/toile_apple.m).
 #include "../pont/pont.h"
+#include <stdio.h>
 #include <cairo/cairo.h>
 #include <cairo/cairo-ft.h>
 #include <fontconfig/fontconfig.h>
-static struct { cairo_surface_t *s; cairo_t *c; } T[4096]; static cairo_font_face_t *P[2];
-static void police(cairo_t *c, float t, int g) { int k = g > 800; if (!P[k]) { FT_Library l; FT_Face f; FT_Init_FreeType(&l); FT_New_Face(l, k ? "tv/ressources/BR900.ttf" : "tv/ressources/BR700.ttf", 0, &f); P[k] = cairo_ft_font_face_create_for_ft_face(f, 0); } cairo_set_font_face(c, P[k]); cairo_set_font_size(c, t); }
+#include <webp/decode.h>
+#include <stdlib.h>
+#include <math.h>
+static struct { cairo_surface_t *s; cairo_t *c; } T[4096]; static cairo_font_face_t *P[4];
+static void police(cairo_t *c, float t, int g) { int k = g > 850 ? 3 : g > 750 ? 2 : g > 650 ? 1 : 0; if (!P[k]) { static FT_Library l; FT_Face f; char n[60]; if (!l) FT_Init_FreeType(&l); snprintf(n, 60, "tv/ressources/BR%d.ttf", 600 + k*100); FT_New_Face(l, n, 0, &f); P[k] = cairo_ft_font_face_create_for_ft_face(f, 0); } cairo_set_font_face(c, P[k]); cairo_set_font_size(c, t); }
 void toile_libere(int i) { if (T[i].s) { cairo_destroy(T[i].c); cairo_surface_destroy(T[i].s); T[i].s = 0; } }
 void toile_cree(int i, int l, int h) { toile_libere(i); T[i].s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, l, h); T[i].c = cairo_create(T[i].s); }
 static void pinceau(cairo_t *c, Suite p, float a) {
@@ -22,3 +26,10 @@ void toile_ecrit(int id, const char *t, float x, float y, float s, int g, int ca
 void toile_copie(int de, int vers, float x, float y, float a) { cairo_t *c = T[vers].c; cairo_set_source_surface(c, T[de].s, x, y); cairo_paint_with_alpha(c, a); }
 void toile_pose(int id, const uint8_t *d, int l, int h, int x, int y) { cairo_surface_flush(T[id].s); uint8_t *p = cairo_image_surface_get_data(T[id].s); int pas = cairo_image_surface_get_stride(T[id].s), W = cairo_image_surface_get_width(T[id].s), H = cairo_image_surface_get_height(T[id].s); for (int j = 0; j < h && j + y < H; j++) for (int i = 0; i < l && i + x < W; i++) { const uint8_t *s = d + (j*l + i)*4; uint8_t *q = p + (j + y)*pas + (i + x)*4; q[0] = s[2]*s[3]/255; q[1] = s[1]*s[3]/255; q[2] = s[0]*s[3]/255; q[3] = s[3]; } cairo_surface_mark_dirty(T[id].s); }
 const uint8_t *toile_pixels(int id, int *l, int *h, int *pas, int *bleu) { if (!T[id].s) return 0; cairo_surface_flush(T[id].s); *l = cairo_image_surface_get_width(T[id].s); *h = cairo_image_surface_get_height(T[id].s); *pas = cairo_image_surface_get_stride(T[id].s); *bleu = 1; return cairo_image_surface_get_data(T[id].s); }
+int toile_charge(int id, const char *f, int *l, int *h) {
+    char n[300]; snprintf(n, 300, "www/%s", f); FILE *q = fopen(n, "rb"); if (!q) return 0; fseek(q, 0, SEEK_END); long z = ftell(q); rewind(q); uint8_t *b = malloc(z); if (fread(b, 1, z, q)) {} fclose(q); uint8_t *d = WebPDecodeRGBA(b, z, l, h); free(b); if (!d) return 0; toile_cree(id, *l, *h); toile_pose(id, d, *l, *h, 0, 0); WebPFree(d); return 1; }
+void toile_image(int de, int vers, const float *s, const float *d, float an, float r, float al, int ton) {
+    cairo_t *c = T[vers].c; if (!c || !T[de].s) return; cairo_save(c); cairo_translate(c, d[0], d[1]); cairo_rotate(c, an); float w = d[2], h = d[3];
+    if (r > 0) { cairo_new_path(c); cairo_arc(c, w - r, r, r, -M_PI/2, 0); cairo_arc(c, w - r, h - r, r, 0, M_PI/2); cairo_arc(c, r, h - r, r, M_PI/2, M_PI); cairo_arc(c, r, r, r, M_PI, 1.5*M_PI); cairo_close_path(c); cairo_clip(c); } else { cairo_rectangle(c, 0, 0, w, h); cairo_clip(c); }
+    cairo_scale(c, w/s[2], h/s[3]); if (ton == 2) { cairo_set_source_rgba(c, .02, .03, .05, al); cairo_mask_surface(c, T[de].s, -s[0], -s[1]); } else { cairo_set_source_surface(c, T[de].s, -s[0], -s[1]); cairo_pattern_set_filter(cairo_get_source(c), CAIRO_FILTER_GOOD); cairo_paint_with_alpha(c, al); if (ton == 1) { cairo_set_operator(c, CAIRO_OPERATOR_HSL_COLOR); cairo_set_source_rgba(c, .5, .5, .5, al); cairo_mask_surface(c, T[de].s, -s[0], -s[1]); } }
+    cairo_restore(c); }

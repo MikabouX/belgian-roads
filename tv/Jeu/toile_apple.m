@@ -2,11 +2,15 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <CoreText/CoreText.h>
 #import <Foundation/Foundation.h>
+#import <ImageIO/ImageIO.h>
 #include "../pont/pont.h"
 #define MAX_T 65536
 static CGContextRef T[MAX_T];
 static CGColorSpaceRef rvb(void) { static CGColorSpaceRef c; if (!c) c = CGColorSpaceCreateWithName(kCGColorSpaceSRGB); return c; }
-static CTFontRef police(float t, int g) { return CTFontCreateWithName(g > 800 ? CFSTR("BR900") : CFSTR("BR700"), t, NULL); }
+static CTFontRef police(float t, int g) {                                         // gardées en mémoire : l'interface écrit beaucoup
+    static CFMutableDictionaryRef D; if (!D) D = CFDictionaryCreateMutable(NULL, 0, NULL, &kCFTypeDictionaryValueCallBacks); int k = g > 850 ? 900 : g > 750 ? 800 : g > 650 ? 700 : 600; const void *cle = (const void *)(intptr_t)(lroundf(t*8)*1000 + k); CTFontRef f = CFDictionaryGetValue(D, cle);
+    if (!f) { CFStringRef n = CFStringCreateWithFormat(NULL, NULL, CFSTR("BR%d"), k); f = CTFontCreateWithName(n, t, NULL); CFRelease(n); CFDictionarySetValue(D, cle, f); return f; } return CFRetain(f);
+}
 
 void toile_libere(int i) { if (i > 0 && i < MAX_T && T[i]) { CGContextRelease(T[i]); T[i] = NULL; } }
 void toile_cree(int i, int l, int h) {
@@ -61,3 +65,19 @@ void toile_pose(int id, const uint8_t *d, int l, int h, int x, int y) {
     for (int j = 0; j < h && j + y < H; j++) for (int i = 0; i < l && i + x < L; i++) { const uint8_t *s = d + ((size_t)j*l + i)*4; uint8_t *q = p + (size_t)(j + y)*pas + (size_t)(i + x)*4; for (int k = 0; k < 3; k++) q[k] = s[k]*s[3]/255; q[3] = s[3]; }
 }
 const uint8_t *toile_pixels(int id, int *l, int *h, int *pas, int *bleu) { CGContextRef c = toile(id); if (!c) return NULL; CGContextFlush(c); *l = (int)CGBitmapContextGetWidth(c); *h = (int)CGBitmapContextGetHeight(c); *pas = (int)CGBitmapContextGetBytesPerRow(c); *bleu = 0; return CGBitmapContextGetData(c); }
+
+int toile_charge(int id, const char *f, int *l, int *h) {
+    NSURL *u = [NSBundle.mainBundle.bundleURL URLByAppendingPathComponent:@(f)]; CGImageSourceRef q = CGImageSourceCreateWithURL((__bridge CFURLRef)u, NULL); if (!q) return 0; CGImageRef i = CGImageSourceCreateImageAtIndex(q, 0, NULL); CFRelease(q); if (!i) return 0;
+    *l = (int)CGImageGetWidth(i); *h = (int)CGImageGetHeight(i); toile_cree(id, *l, *h); CGContextRef c = toile(id); if (c) pose(c, i, 0, 0, 1); CGImageRelease(i); return c != NULL;
+}
+void toile_image(int de, int vers, const float *s, const float *d, float angle, float r, float a, int ton) {
+    CGContextRef o = toile(de), c = toile(vers); if (!o || !c || d[2] <= 0 || d[3] <= 0) return; CGImageRef e = CGBitmapContextCreateImage(o), i = CGImageCreateWithImageInRect(e, CGRectMake(s[0], s[1], s[2], s[3])); CGImageRelease(e); if (!i) return;
+    // le découpage tombe sur des pixels entiers : on compense pour que l'image ne bouge pas
+    CGRect p = CGRectIntersection(CGRectIntegral(CGRectMake(s[0], s[1], s[2], s[3])), CGRectMake(0, 0, CGBitmapContextGetWidth(o), CGBitmapContextGetHeight(o))); CGFloat kx = d[2]/s[2], ky = d[3]/s[3]; CGRect z = CGRectMake((p.origin.x - s[0])*kx, (p.origin.y - s[1])*ky, p.size.width*kx, p.size.height*ky);
+    CGContextSaveGState(c); CGContextTranslateCTM(c, d[0], d[1]); CGContextRotateCTM(c, angle); CGRect b = CGRectMake(0, 0, d[2], d[3]);
+    if (r > 0) { r = fmin(r, fmin(d[2], d[3])/2); CGPathRef q = CGPathCreateWithRoundedRect(b, r, r, NULL); CGContextAddPath(c, q); CGPathRelease(q); CGContextClip(c); } else CGContextClipToRect(c, b);
+    CGContextSetInterpolationQuality(c, kCGInterpolationHigh); CGContextTranslateCTM(c, 0, z.origin.y*2 + z.size.height); CGContextScaleCTM(c, 1, -1); CGContextSetAlpha(c, a);
+    if (ton == 0) CGContextDrawImage(c, z, i);
+    else { CGContextBeginTransparencyLayerWithRect(c, z, NULL); CGContextSetAlpha(c, 1); CGContextDrawImage(c, z, i); if (ton == 2) { CGFloat k[4] = { .02, .03, .05, 1 }; CGContextSetBlendMode(c, kCGBlendModeSourceIn); CGContextSetFillColorSpace(c, rvb()); CGContextSetFillColor(c, k); CGContextFillRect(c, z); } else { CGFloat k[4] = { .5, .5, .5, 1 }; CGContextClipToMask(c, z, i); CGContextSetBlendMode(c, kCGBlendModeSaturation); CGContextSetFillColorSpace(c, rvb()); CGContextSetFillColor(c, k); CGContextFillRect(c, z); } CGContextEndTransparencyLayer(c); }
+    CGContextRestoreGState(c); CGImageRelease(i);
+}

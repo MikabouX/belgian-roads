@@ -1,107 +1,119 @@
-// Belgian Roads – prototype Apple TV : fait tourner le moteur du jeu, l'affiche, lit la manette ou la télécommande.
+// Belgian Roads sur Apple TV : fait tourner le jeu (tv.js) dans JavaScriptCore, l'affiche, le fait entendre, lit la manette et la télécommande.
 #import <AVFoundation/AVFoundation.h>
+#import <AudioToolbox/AudioToolbox.h>
 #import <CoreText/CoreText.h>
 #import <GLKit/GLKit.h>
 #import <GameController/GameController.h>
 #import <UIKit/UIKit.h>
 #include "../pont/pont.h"
+#include "../pont/son.h"
 
 // Journal du système ; pendant l'essai automatique, aussi dans un fichier que le script relit.
 void pont_journal(const char *t) {
     NSLog(@"BR_JEU %s", t); static FILE *f; static dispatch_once_t une; dispatch_once(&une, ^{ if (getenv("BR_ESSAI")) f = fopen([NSTemporaryDirectory() stringByAppendingPathComponent:@"journal.txt"].fileSystemRepresentation, "w"); });
     if (f) { fprintf(f, "%s\n", t); fflush(f); }
 }
+static NSURL *fichier(const char *n) { return [NSBundle.mainBundle.bundleURL URLByAppendingPathComponent:@(n)]; }
+
+// Décode une musique ou une voix, à l'écart du jeu.
+void son_decode(int t, const char *n) {
+    static dispatch_queue_t file; static dispatch_once_t une; dispatch_once(&une, ^{ file = dispatch_queue_create("son", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0)); }); NSURL *u = fichier(n);
+    dispatch_async(file, ^{
+        ExtAudioFileRef f = NULL; short *d = NULL; long total = 0;
+        if (ExtAudioFileOpenURL((__bridge CFURLRef)u, &f) == noErr) {
+            AudioStreamBasicDescription s = { SON_HZ, kAudioFormatLinearPCM, kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked, 4, 1, 4, 2, 16, 0 }; ExtAudioFileSetProperty(f, kExtAudioFileProperty_ClientDataFormat, sizeof s, &s); long place = SON_HZ*20L; d = malloc(place*4);
+            for (;;) { if (total + 8192 > place) { place += SON_HZ*30L; d = realloc(d, place*4); } AudioBufferList l = { 1, { { 2, 8192*4, d + total*2 } } }; UInt32 k = 8192; if (ExtAudioFileRead(f, &k, &l) != noErr || !k) break; total += k; }
+            ExtAudioFileDispose(f); if (!total) { free(d); d = NULL; }
+        }
+        son_donnees(t, d, total);
+    });
+}
 
 @interface Jeu : GCEventViewController <GLKViewDelegate>
 - (void)arrete;
 - (void)reprend;
+- (void)son:(BOOL)joue;
 @end
 static __weak Jeu *JEU;
-@interface Jeu ()
-- (void)compteurs:(NSDictionary *)h;
-- (void)musique:(NSString *)n;
-@end
 
-static JSValueRef fMs(JSContextRef c, JSObjectRef f, JSObjectRef s, size_t n, const JSValueRef a[], JSValueRef *e) { return JSValueMakeNumber(c, CACurrentMediaTime()*1000); }
+#define FONCTION(nom) static JSValueRef nom(JSContextRef c, JSObjectRef f, JSObjectRef s, size_t n, const JSValueRef a[], JSValueRef *e)
+static JSValueRef chaine(JSContextRef c, NSString *t) { if (!t) return JSValueMakeNull(c); JSStringRef s = JSStringCreateWithCFString((__bridge CFStringRef)t); JSValueRef v = JSValueMakeString(c, s); JSStringRelease(s); return v; }
+static NSString *texte(JSContextRef c, JSValueRef v) { char *t = pont_texte(c, v); NSString *s = @(t); free(t); return s ?: @""; }
 static void libere(void *p, void *q) { CFRelease(q); }
-static JSValueRef fFichier(JSContextRef c, JSObjectRef f, JSObjectRef s, size_t n, const JSValueRef a[], JSValueRef *e) {
-    char *t = pont_texte(c, a[0]); NSString *nom = @(t); free(t); NSMutableData *d = [NSMutableData dataWithContentsOfFile:[NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:nom]];
-    return d ? JSObjectMakeArrayBufferWithBytesNoCopy(c, d.mutableBytes, d.length, libere, (void *)CFBridgingRetain(d), NULL) : JSValueMakeNull(c);
-}
-static JSValueRef fHud(JSContextRef c, JSObjectRef f, JSObjectRef s, size_t n, const JSValueRef a[], JSValueRef *e) {
-    char *t = pont_texte(c, a[0]); NSData *d = [NSData dataWithBytes:t length:strlen(t)]; free(t); NSDictionary *h = [NSJSONSerialization JSONObjectWithData:d options:0 error:nil]; if ([h isKindOfClass:NSDictionary.class]) [JEU compteurs:h]; return JSValueMakeUndefined(c);
-}
-static JSValueRef fMusique(JSContextRef c, JSObjectRef f, JSObjectRef s, size_t n, const JSValueRef a[], JSValueRef *e) { char *t = pont_texte(c, a[0]); [JEU musique:@(t)]; free(t); return JSValueMakeUndefined(c); }
-static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallback f) { JSStringRef s = JSStringCreateWithUTF8CString(k); JSObjectSetProperty(c, JSContextGetGlobalObject(c), s, JSObjectMakeFunctionWithCallback(c, s, f), 0, NULL); JSStringRelease(s); }
-static void nombre(JSContextRef c, const char *k, double v) { JSStringRef s = JSStringCreateWithUTF8CString(k); JSObjectSetProperty(c, JSContextGetGlobalObject(c), s, JSValueMakeNumber(c, v), 0, NULL); JSStringRelease(s); }
+FONCTION(fMs) { return JSValueMakeNumber(c, CACurrentMediaTime()*1000); }
+FONCTION(fFichier) { NSMutableData *d = [NSMutableData dataWithContentsOfURL:fichier(texte(c, a[0]).UTF8String)]; return d ? JSObjectMakeArrayBufferWithBytesNoCopy(c, d.mutableBytes, d.length, libere, (void *)CFBridgingRetain(d), NULL) : JSValueMakeNull(c); }
+FONCTION(fExiste) { return JSValueMakeBoolean(c, [NSFileManager.defaultManager fileExistsAtPath:fichier(texte(c, a[0]).UTF8String).path]); }
+FONCTION(fLit) { return chaine(c, [NSUserDefaults.standardUserDefaults stringForKey:texte(c, a[0])]); }
+FONCTION(fEcrit) { NSString *v = texte(c, a[1]); if (v.length) [NSUserDefaults.standardUserDefaults setObject:v forKey:texte(c, a[0])]; else [NSUserDefaults.standardUserDefaults removeObjectForKey:texte(c, a[0])]; return JSValueMakeUndefined(c); }
+FONCTION(fPauseSon) { [JEU son:!JSValueToBoolean(c, a[0])]; return JSValueMakeUndefined(c); }
+static void pose(JSContextRef c, const char *k, JSValueRef v) { JSStringRef s = JSStringCreateWithUTF8CString(k); JSObjectSetProperty(c, JSContextGetGlobalObject(c), s, v, 0, NULL); JSStringRelease(s); }
+static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallback f) { JSStringRef s = JSStringCreateWithUTF8CString(k); pose(c, k, JSObjectMakeFunctionWithCallback(c, s, f)); JSStringRelease(s); }
 
 @implementation Jeu {
-    GLKView *vue; EAGLContext *gl; JSGlobalContextRef js; JSObjectRef image; CADisplayLink *horloge; CFTimeInterval avant; double ms; BOOL essai; int nImages;
-    AVAudioPlayer *son; NSString *air; NSMutableSet *tenus; NSMutableArray *touches;
-    UILabel *vies, *score, *vitesse, *boutons, *message, *titre, *texte, *mesure, *attente; UIView *voile, *barre, *trajet;
-}
-- (UILabel *)texteTaille:(CGFloat)t cale:(NSTextAlignment)a cadre:(CGRect)r {
-    UILabel *l = [[UILabel alloc] initWithFrame:r]; l.font = [UIFont fontWithName:t > 40 ? @"BR900" : @"BR700" size:t] ?: [UIFont boldSystemFontOfSize:t]; l.textColor = UIColor.whiteColor; l.textAlignment = a; l.numberOfLines = 0;
-    l.shadowColor = [UIColor colorWithWhite:0 alpha:.75]; l.shadowOffset = CGSizeMake(0, 3); [self.view addSubview:l]; return l;
+    GLKView *vue; EAGLContext *gl; JSGlobalContextRef js; JSObjectRef image; CADisplayLink *horloge; CFTimeInterval avant; double ms; BOOL essai, racine; int nImages;
+    AVAudioEngine *moteur; NSMutableDictionary *tenus, *derniers; NSMutableArray *touches; UILabel *attente;
 }
 - (void)viewDidLoad {
-    [super viewDidLoad]; JEU = self; self.controllerUserInteractionEnabled = NO; tenus = [NSMutableSet new]; touches = [NSMutableArray new]; essai = [NSProcessInfo.processInfo.environment[@"BR_ESSAI"] isEqual:@"1"];
-    for (NSString *n in @[@"BR700", @"BR900"]) CTFontManagerRegisterFontsForURL((__bridge CFURLRef)[NSBundle.mainBundle URLForResource:n withExtension:@"ttf"], kCTFontManagerScopeProcess, NULL);
+    [super viewDidLoad]; JEU = self; self.controllerUserInteractionEnabled = NO; tenus = [NSMutableDictionary new]; derniers = [NSMutableDictionary new]; touches = [NSMutableArray new]; essai = [NSProcessInfo.processInfo.environment[@"BR_ESSAI"] isEqual:@"1"];
+    for (NSString *n in @[@"BR600", @"BR700", @"BR800", @"BR900"]) CTFontManagerRegisterFontsForURL((__bridge CFURLRef)[NSBundle.mainBundle URLForResource:n withExtension:@"ttf"], kCTFontManagerScopeProcess, NULL);
     CGRect e = CGRectMake(0, 0, 1920, 1080); self.view.backgroundColor = [UIColor colorWithRed:17/255. green:21/255. blue:29/255. alpha:1];
-    gl = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3]; vue = [[GLKView alloc] initWithFrame:e context:gl]; vue.delegate = self; vue.contentScaleFactor = essai ? .25 : 1; vue.enableSetNeedsDisplay = NO;
-    vue.drawableColorFormat = GLKViewDrawableColorFormatRGBA8888; vue.drawableDepthFormat = GLKViewDrawableDepthFormat24; vue.drawableMultisample = essai ? GLKViewDrawableMultisampleNone : GLKViewDrawableMultisample4X; vue.opaque = YES; [self.view addSubview:vue];
-    vies = [self texteTaille:54 cale:NSTextAlignmentLeft cadre:CGRectMake(90, 60, 520, 70)]; vies.textColor = [UIColor colorWithRed:1 green:.82 blue:.18 alpha:1];
-    score = [self texteTaille:46 cale:NSTextAlignmentLeft cadre:CGRectMake(90, 135, 520, 130)]; vitesse = [self texteTaille:64 cale:NSTextAlignmentRight cadre:CGRectMake(1330, 60, 500, 170)];
-    boutons = [self texteTaille:34 cale:NSTextAlignmentLeft cadre:CGRectMake(90, 740, 480, 260)]; message = [self texteTaille:58 cale:NSTextAlignmentCenter cadre:CGRectMake(410, 150, 1100, 160)];
-    barre = [[UIView alloc] initWithFrame:CGRectMake(660, 70, 600, 14)]; barre.backgroundColor = [UIColor colorWithWhite:0 alpha:.45]; barre.layer.cornerRadius = 7; barre.clipsToBounds = YES; [self.view addSubview:barre]; trajet = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 0, 14)]; trajet.backgroundColor = vies.textColor; [barre addSubview:trajet];
-    voile = [[UIView alloc] initWithFrame:e]; voile.backgroundColor = [UIColor colorWithWhite:.04 alpha:.62]; voile.hidden = YES; [self.view addSubview:voile];
-    titre = [self texteTaille:110 cale:NSTextAlignmentCenter cadre:CGRectMake(160, 330, 1600, 140)]; titre.textColor = vies.textColor; texte = [self texteTaille:38 cale:NSTextAlignmentCenter cadre:CGRectMake(160, 490, 1600, 330)];
-    mesure = [self texteTaille:22 cale:NSTextAlignmentRight cadre:CGRectMake(600, 990, 1230, 34)]; attente = [self texteTaille:60 cale:NSTextAlignmentCenter cadre:CGRectMake(160, 480, 1600, 120)]; attente.text = @"Belgian Roads démarre…";
-    [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryAmbient error:nil];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300*NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ [self demarre]; });
+    gl = [[EAGLContext alloc] initWithAPI:kEAGLRenderingAPIOpenGLES3]; vue = [[GLKView alloc] initWithFrame:e context:gl]; vue.delegate = self; vue.contentScaleFactor = essai ? .25 : 1; vue.enableSetNeedsDisplay = NO; vue.backgroundColor = self.view.backgroundColor;
+    vue.drawableColorFormat = GLKViewDrawableColorFormatRGBA8888; vue.drawableDepthFormat = GLKViewDrawableDepthFormat24; vue.drawableMultisample = essai ? GLKViewDrawableMultisampleNone : GLKViewDrawableMultisample4X; vue.opaque = YES; vue.hidden = YES; [self.view addSubview:vue];
+    // le panneau du jeu, le temps du chargement
+    attente = [[UILabel alloc] initWithFrame:CGRectMake(660, 370, 600, 340)]; attente.font = [UIFont fontWithName:@"BR900" size:122] ?: [UIFont boldSystemFontOfSize:110]; attente.text = @"Belgian\nRoads"; attente.numberOfLines = 2; attente.textColor = UIColor.whiteColor; attente.textAlignment = NSTextAlignmentCenter; attente.backgroundColor = [UIColor colorWithRed:11/255. green:83/255. blue:176/255. alpha:1]; attente.layer.cornerRadius = 36; attente.layer.borderWidth = 8; attente.layer.borderColor = UIColor.whiteColor.CGColor; attente.clipsToBounds = YES; [self.view addSubview:attente];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sortieChangee) name:AVAudioEngineConfigurationChangeNotification object:nil];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 200*NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ [self demarre]; });
 }
 - (void)demarre {
-    [EAGLContext setCurrentContext:gl]; [vue bindDrawable]; [self sortie];
-    js = JSGlobalContextCreate(NULL); fonction(js, "__ms", fMs); fonction(js, "__fichier", fFichier); fonction(js, "__hud", fHud); fonction(js, "__musique", fMusique); nombre(js, "__larg", essai ? 480 : 1920); nombre(js, "__haut", essai ? 270 : 1080); pont_installe(js);
+    [self ouvreSon]; [EAGLContext setCurrentContext:gl]; [vue bindDrawable]; [self sortie]; NSString *l = [(NSLocale.preferredLanguages.firstObject ?: @"fr") substringToIndex:2];
+    js = JSGlobalContextCreate(NULL); fonction(js, "__ms", fMs); fonction(js, "__fichier", fFichier); fonction(js, "__existe", fExiste); fonction(js, "__lit", fLit); fonction(js, "__ecrit", fEcrit); fonction(js, "__pauseSon", fPauseSon); pose(js, "__langue", chaine(js, l)); pose(js, "__larg", JSValueMakeNumber(js, essai ? 480 : 1920)); pose(js, "__haut", JSValueMakeNumber(js, essai ? 270 : 1080)); pont_installe(js);
     NSString *code = [NSString stringWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"tv" ofType:@"js"] encoding:NSUTF8StringEncoding error:nil];
-    if (!code || !pont_lance(js, code.UTF8String, "tv.js") || !pont_lance(js, essai ? "BR.demarre(true).catch(e => console.error(e))" : "BR.demarre(false).catch(e => console.error(e))", "demarre")) { attente.text = @"Le jeu n'a pas pu démarrer."; return; }
+    if (!code || !pont_lance(js, code.UTF8String, "tv.js") || !pont_lance(js, "BR.demarre().catch(e => console.error(e))", "demarre")) { attente.text = @"Oups"; return; }
     JSValueRef v = pont_lance(js, "BR.image", "image"); if (!v) return; image = (JSObjectRef)v; JSValueProtect(js, v); pont_journal("boucle lancée");
     horloge = [CADisplayLink displayLinkWithTarget:self selector:@selector(bat:)]; [horloge addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes]; UIApplication.sharedApplication.idleTimerDisabled = YES;
 }
 - (void)sortie { GLint f = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &f); pont_ecran = (GLuint)f; }
 - (void)bat:(CADisplayLink *)h { ms = avant ? (h.timestamp - avant)*1000 : 16.7; avant = h.timestamp; [self manette]; [vue display]; }
 - (void)glkView:(GLKView *)v drawInRect:(CGRect)r {
-    if (!image) return; [self sortie]; JSValueRef a[2] = { JSValueMakeNumber(js, ms), JSValueMakeUndefined(js) }, e = NULL;
-    if (touches.count) { JSStringRef s = JSStringCreateWithUTF8CString([touches componentsJoinedByString:@" "].UTF8String); a[1] = JSValueMakeString(js, s); JSStringRelease(s); [touches removeAllObjects]; }
-    JSObjectCallAsFunction(js, image, NULL, 2, a, &e); if (e && nImages < 100000) { char *t = pont_texte(js, e); pont_journal(t); mesure.text = @(t); free(t); }
-    if (++nImages == 2) { GLenum g; while ((g = glGetError())) pont_journal([NSString stringWithFormat:@"OpenGL %x", g].UTF8String); }
-    if (essai && nImages % 20 == 0) pont_journal([NSString stringWithFormat:@"image %d : %@", nImages, mesure.text].UTF8String);
+    if (!image) return; [self sortie]; if (essai && nImages > 5 && nImages % 25 == 0) [touches addObject:@"a"];
+    JSValueRef a[2] = { JSValueMakeNumber(js, ms), touches.count ? chaine(js, [touches componentsJoinedByString:@" "]) : JSValueMakeUndefined(js) }, e = NULL; [touches removeAllObjects];
+    JSValueRef q = JSObjectCallAsFunction(js, image, NULL, 2, a, &e); static int erreurs; if (e && erreurs++ < 20) { char *t = pont_texte(js, e); pont_journal(t); free(t); }
+    double etat = q && !e ? JSValueToNumber(js, q, NULL) : 0;                      // 0 : chargement, 1 : en jeu, 2 : à l'accueil (là, la touche Menu quitte, comme partout sur Apple TV)
+    if (etat > 0) { if (vue.hidden) { vue.hidden = NO; [attente removeFromSuperview]; attente = nil; } nImages++; BOOL rac = etat == 2; if (rac != racine) { racine = rac; self.controllerUserInteractionEnabled = rac; } }
+    if (nImages == 2) { GLenum g; int k = 0; while ((g = glGetError()) && k++ < 5) pont_journal([NSString stringWithFormat:@"OpenGL %x", g].UTF8String); }
+    if (essai && nImages % 20 == 1 && etat > 0) { JSValueRef b = pont_lance(js, "BR.bilan() + ' | ' + document.getElementById('screen').className + ' | ' + BR.S.mode", "bilan"); if (b) { char *t = pont_texte(js, b); pont_journal([NSString stringWithFormat:@"image %d : %s", nImages, t].UTF8String); free(t); } }
     glBindFramebuffer(GL_FRAMEBUFFER, pont_ecran);
 }
 
-// ---- manette et télécommande : on ne garde que le moment où l'on appuie ----
-- (void)touche:(NSString *)k appui:(BOOL)oui { if (oui && ![tenus containsObject:k]) { [tenus addObject:k]; [touches addObject:k]; } else if (!oui) [tenus removeObject:k]; }
-- (void)axe:(float)v moins:(NSString *)a plus:(NSString *)b { [self touche:a appui:v < ([tenus containsObject:a] ? -.3 : -.55)]; [self touche:b appui:v > ([tenus containsObject:b] ? .3 : .55)]; }
+// ---- manette et télécommande : on garde le moment où l'on appuie ; une direction tenue se répète dans les menus ----
+- (void)touche:(NSString *)k appui:(BOOL)oui {
+    double t = CACurrentMediaTime(); NSNumber *d = tenus[k]; if (!oui) { [tenus removeObjectForKey:k]; return; }
+    if (!d) { tenus[k] = @(t + .45); if (t - [derniers[k] doubleValue] > .06) { derniers[k] = @(t); [touches addObject:k]; } } else if (t > d.doubleValue) { tenus[k] = @(t + .13); if ([@[@"gauche", @"droite", @"haut", @"bas"] containsObject:k]) [touches addObject:[@"r_" stringByAppendingString:k]]; }
+}
+- (void)axe:(float)v moins:(NSString *)a plus:(NSString *)b { [self touche:a appui:v < (tenus[a] ? -.3 : -.55)]; [self touche:b appui:v > (tenus[b] ? .3 : .55)]; }
 - (void)manette {
     GCExtendedGamepad *g = nil; GCMicroGamepad *t = nil; for (GCController *c in GCController.controllers) { if (c.extendedGamepad) { if (!g) g = c.extendedGamepad; } else if (c.microGamepad) t = c.microGamepad; }
-    float x = 0, y = 0; BOOL a = NO, b = NO, cx = NO, cy = NO, r = NO, m = NO;
-    if (g) { x = fabsf(g.dpad.xAxis.value) > .3 ? g.dpad.xAxis.value : g.leftThumbstick.xAxis.value; y = fabsf(g.dpad.yAxis.value) > .3 ? g.dpad.yAxis.value : g.leftThumbstick.yAxis.value; a = g.buttonA.pressed; b = g.buttonB.pressed; cx = g.buttonX.pressed; cy = g.buttonY.pressed; r = g.rightShoulder.pressed; m = g.buttonMenu.pressed; }
-    if (t) { if (!x && !y) { x = t.dpad.xAxis.value; y = t.dpad.yAxis.value; } a |= t.buttonA.pressed; cx |= t.buttonX.pressed; m |= t.buttonMenu.pressed; }
-    if (fabsf(x) > fabsf(y)*1.3f) y = 0; else if (fabsf(y) > fabsf(x)*1.3f) x = 0;
-    [self axe:x moins:@"gauche" plus:@"droite"]; [self axe:y moins:@"bas" plus:@"haut"]; [self touche:@"a" appui:a]; [self touche:@"b" appui:b]; [self touche:@"x" appui:cx]; [self touche:@"y" appui:cy]; [self touche:@"r1" appui:r]; [self touche:@"menu" appui:m];
+    if (g) {
+        float x = fabsf(g.dpad.xAxis.value) > .3 ? g.dpad.xAxis.value : g.leftThumbstick.xAxis.value, y = fabsf(g.dpad.yAxis.value) > .3 ? g.dpad.yAxis.value : g.leftThumbstick.yAxis.value; if (fabsf(x) > fabsf(y)*1.3f) y = 0; else if (fabsf(y) > fabsf(x)*1.3f) x = 0;
+        [self axe:x moins:@"gauche" plus:@"droite"]; [self axe:y moins:@"bas" plus:@"haut"]; [self touche:@"a" appui:g.buttonA.pressed]; [self touche:@"b" appui:g.buttonB.pressed]; [self touche:@"x" appui:g.buttonX.pressed]; [self touche:@"y" appui:g.buttonY.pressed]; [self touche:@"r1" appui:g.rightShoulder.pressed || g.rightTrigger.pressed]; [self touche:@"menu" appui:g.buttonMenu.pressed];
+    }
+    if (t) {
+        t.reportsAbsoluteDpadValues = NO; float x = t.dpad.xAxis.value, y = t.dpad.yAxis.value; if (fabsf(x) > fabsf(y)*1.2f) y = 0; else if (fabsf(y) > fabsf(x)*1.2f) x = 0;
+        [self axe:x moins:@"t_gauche" plus:@"t_droite"]; [self axe:y moins:@"t_bas" plus:@"t_haut"]; [self touche:@"t_a" appui:t.buttonA.pressed]; [self touche:@"t_x" appui:t.buttonX.pressed]; [self touche:@"t_menu" appui:t.buttonMenu.pressed];
+    }
 }
 
-// ---- compteurs et musique ----
-- (void)compteurs:(NSDictionary *)h {
-    if (attente) { [attente removeFromSuperview]; attente = nil; } BOOL p = [h[@"titre"] length] > 0; voile.hidden = !p; titre.text = h[@"titre"]; texte.text = h[@"texte"]; vies.text = h[@"vies"]; score.text = [NSString stringWithFormat:@"%@  %@\n%@ cuberdons", h[@"score"], h[@"mult"], h[@"cub"]];
-    vitesse.text = [NSString stringWithFormat:@"%@ km/h\n%@", h[@"vitesse"], h[@"rapport"]]; boutons.text = h[@"boutons"]; boutons.hidden = p; message.text = h[@"msg"]; mesure.text = h[@"mesure"]; trajet.frame = CGRectMake(0, 0, 600*[h[@"trajet"] doubleValue], 14);
+// ---- son ----
+- (void)ouvreSon {
+    [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryAmbient error:nil]; [AVAudioSession.sharedInstance setActive:YES error:nil]; moteur = [AVAudioEngine new]; AVAudioFormat *f = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:SON_HZ channels:2];
+    AVAudioSourceNode *s = [[AVAudioSourceNode alloc] initWithFormat:f renderBlock:^OSStatus(BOOL *silence, const AudioTimeStamp *t, AVAudioFrameCount n, AudioBufferList *l) { if (l->mNumberBuffers >= 2) son_rend(l->mBuffers[0].mData, l->mBuffers[1].mData, (int)n); return noErr; }];
+    [moteur attachNode:s]; [moteur connect:s to:moteur.mainMixerNode format:f]; [self son:YES];
 }
-- (void)musique:(NSString *)n {
-    if ([n isEqual:air]) return; air = n; [son stop]; son = nil; if (!n.length) return; NSURL *u = [NSBundle.mainBundle.bundleURL URLByAppendingPathComponent:[NSString stringWithFormat:@"audio/%@.mp3", n]];
-    son = [[AVAudioPlayer alloc] initWithContentsOfURL:u error:nil]; son.numberOfLoops = [n isEqual:@"gagne"] ? 0 : -1; son.volume = .7; [son play];
-}
-- (void)arrete { if (js && image) pont_lance(js, "BR.stop()", "stop"); [son pause]; horloge.paused = YES; avant = 0; }
-- (void)reprend { [son play]; horloge.paused = NO; }
+- (void)son:(BOOL)joue { if (joue) { NSError *e = nil; if (!moteur.running && ![moteur startAndReturnError:&e]) pont_journal([NSString stringWithFormat:@"son : %@", e].UTF8String); } else [moteur pause]; }
+- (void)sortieChangee { dispatch_async(dispatch_get_main_queue(), ^{ if (!self->horloge.paused) [self son:YES]; }); }
+
+- (void)arrete { if (js && image) pont_lance(js, "BR.stop()", "stop"); [NSUserDefaults.standardUserDefaults synchronize]; horloge.paused = YES; avant = 0; [self son:NO]; }
+- (void)reprend { horloge.paused = NO; [self son:YES]; if (js && image) pont_lance(js, "BR.reprend()", "reprend"); }
 @end
 
 @interface Scene : UIResponder <UIWindowSceneDelegate>

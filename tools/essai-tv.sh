@@ -10,7 +10,7 @@ for k in $(seq 5); do                                                    # l'App
   SIMCTL_CHILD_BR_ESSAI=1 xcrun simctl launch --terminate-running-process "$ID" $B || true
   for i in $(seq 30); do sleep 5; grep -q "BR pret" "$J" 2>/dev/null && break 2; done; echo "pas encore ($k)"
 done
-sleep 20; photo 1; sleep 45; photo 2; sleep 60; photo 3
+photo 1; sleep 60; photo 2; sleep 90; photo 3; sleep 60; photo 4
 echo "--- journal"; cut -c1-1500 "$J" | head -60 || true
 find ~/Library/Logs/DiagnosticReports -name 'BelgianRoadsTV*' -exec head -c 7000 {} \; 2>/dev/null || true
 grep -q "BR pret" "$J"

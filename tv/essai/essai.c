@@ -1,6 +1,7 @@
 // Essai du prototype sans Apple TV : même moteur JavaScript, même pont, image calculée par le processeur.
-// Usage : essai <images> <dossier de sortie> [étape]
+// Usage : essai <images> <dossier de sortie> [scénario.js]   Le scénario définit scene(i) : rend les touches à presser, et « photo:nom » pour une capture.
 #include "../pont/pont.h"
+#include "../pont/son.h"
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <cairo/cairo.h>
@@ -14,6 +15,8 @@ static char *lit(const char *f, long *n) { FILE *h = fopen(f, "rb"); if (!h) ret
 static void jette(void *p, void *q) { free(p); }
 static JSValueRef fms(JSContextRef c, JSObjectRef f, JSObjectRef s, size_t n, const JSValueRef a[], JSValueRef *e) { return JSValueMakeNumber(c, ms()); }
 static JSValueRef ffic(JSContextRef c, JSObjectRef f, JSObjectRef s, size_t n, const JSValueRef a[], JSValueRef *e) { char *t = pont_texte(c, a[0]), k[300]; snprintf(k, sizeof k, "www/%s", t); free(t); long l; char *b = lit(k, &l); return b ? JSObjectMakeArrayBufferWithBytesNoCopy(c, b, l, jette, 0, 0) : JSValueMakeNull(c); }
+static JSValueRef flit(JSContextRef c, JSObjectRef f, JSObjectRef s, size_t n, const JSValueRef a[], JSValueRef *e) { long l; char *b = lit(getenv("SAUVE") ? getenv("SAUVE") : "/tmp/sauve.json", &l); if (!b) return JSValueMakeNull(c); JSStringRef q = JSStringCreateWithUTF8CString(b); free(b); JSValueRef v = JSValueMakeString(c, q); JSStringRelease(q); return v; }
+void son_decode(int t, const char *f) { char k[400]; snprintf(k, 400, "ffmpeg -v error -i 'www/%s' -f s16le -ac 2 -ar 48000 -", f); FILE *p = popen(k, "r"); size_t m = 1 << 20, n = 0, r; char *b = malloc(m); while (p && (r = fread(b + n, 1, m - n, p)) > 0) { n += r; if (n == m) b = realloc(b, m *= 2); } if (p) pclose(p); if (n < 4) { free(b); son_donnees(t, 0, 0); } else son_donnees(t, (short *)b, n/4); }
 static char der[4000]; static JSValueRef fhud(JSContextRef c, JSObjectRef f, JSObjectRef s, size_t n, const JSValueRef a[], JSValueRef *e) { char *t = pont_texte(c, a[0]); snprintf(der, sizeof der, "%s", t); free(t); return JSValueMakeUndefined(c); }
 static void fn(JSContextRef c, const char *k, JSObjectCallAsFunctionCallback f) { JSStringRef s = JSStringCreateWithUTF8CString(k); JSObjectSetProperty(c, JSContextGetGlobalObject(c), s, JSObjectMakeFunctionWithCallback(c, s, f), 0, 0); JSStringRelease(s); }
 int main(int na, char **a) {
@@ -22,13 +25,18 @@ int main(int na, char **a) {
     EGLContext x = eglCreateContext(d, cf, 0, xa); if (!eglMakeCurrent(d, 0, 0, x)) { printf("pas d'EGL %x\n", eglGetError()); return 1; }
     GLuint rb[2]; glGenFramebuffers(1, &pont_ecran); glBindFramebuffer(GL_FRAMEBUFFER, pont_ecran); glGenRenderbuffers(2, rb); glBindRenderbuffer(GL_RENDERBUFFER, rb[0]); glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, L, H); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, rb[0]);
     glBindRenderbuffer(GL_RENDERBUFFER, rb[1]); glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, L, H); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, rb[1]); printf("sortie %s\n", glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE ? "ok" : "incomplète");
-    JSGlobalContextRef c = JSGlobalContextCreate(0); fn(c, "__ms", fms); fn(c, "__fichier", ffic); fn(c, "__hud", fhud); pont_installe(c); long l; char *code = lit("tv/ressources/tv.js", &l); double t0 = ms(); if (!pont_lance(c, code, "tv.js")) return 1; printf("script %.0f ms\n", ms() - t0);
-    if (!pont_lance(c, "BR.demarre(true).catch(e => console.error(e))", "demarre")) return 1; if (na > 3) { char k[80]; snprintf(k, 80, "BR.etape(%d)", atoi(a[3])); pont_lance(c, k, "etape"); }
+    JSGlobalContextRef c = JSGlobalContextCreate(0); fn(c, "__ms", fms); fn(c, "__fichier", ffic); fn(c, "__lit", flit); (void)fhud; pont_installe(c); long l; char *code = lit("tv/ressources/tv.js", &l); double t0 = ms(); if (!pont_lance(c, code, "tv.js")) return 1; printf("script %.0f ms\n", ms() - t0);
+    if (na > 3) { long q; char *sc = lit(a[3], &q); if (!sc || !pont_lance(c, sc, "scenario")) return 1; } else pont_lance(c, "scene = () => ''", "scenario");
+    if (!pont_lance(c, "BR.demarre().catch(e => console.error(e))", "demarre")) return 1; for (int i = 0; i < 4000; i++) { if (!pont_lance(c, "BR.image(16); !!BR.pret", "charge")) return 1; if (JSValueToBoolean(c, pont_lance(c, "!!BR.pret", "pret"))) break; }
+    FILE *au = getenv("SON") ? fopen(getenv("SON"), "wb") : 0; JSObjectRef sc = (JSObjectRef)pont_lance(c, "scene", "scene"); JSValueProtect(c, sc);
     JSObjectRef br = (JSObjectRef)pont_lance(c, "BR.image", "image"); JSValueProtect(c, br); double tot = 0, pire = 0; long ap = 0;
     for (int i = 0; i < nb; i++) {
-        pont_appels = 0; JSValueRef v[2] = { JSValueMakeNumber(c, 16.67), JSValueMakeUndefined(c) }, e = 0; double t = ms(); JSObjectCallAsFunction(c, br, 0, 2, v, &e); t = ms() - t; if (e) { char *m = pont_texte(c, e); printf("ERREUR image %d : %s\n", i, m); return 1; } if (i > 30) { tot += t; if (t > pire) pire = t; } ap += pont_appels;
+        pont_appels = 0; JSValueRef e = 0, ai[1] = { JSValueMakeNumber(c, i) }; JSValueRef rs = JSObjectCallAsFunction(c, sc, 0, 1, ai, &e); if (e) { char *m = pont_texte(c, e); printf("ERREUR scénario %d : %s\n", i, m); return 1; }
+        char *tch = pont_texte(c, rs), photo[80] = ""; char *ph = strstr(tch, "photo:"); if (ph) { snprintf(photo, 80, "%s", ph + 6); *ph = 0; } while (*tch && tch[strlen(tch)-1] == ' ') tch[strlen(tch)-1] = 0; if (strstr(tch, "undefined")) *tch = 0; JSStringRef js = JSStringCreateWithUTF8CString(tch);
+        JSValueRef v[2] = { JSValueMakeNumber(c, 16.67), *tch ? JSValueMakeString(c, js) : JSValueMakeUndefined(c) }; double t = ms(); JSObjectCallAsFunction(c, br, 0, 2, v, &e); t = ms() - t; if (e) { char *m = pont_texte(c, e); JSStringRef ks = JSStringCreateWithUTF8CString("stack"); char *pl = pont_texte(c, JSObjectGetProperty(c, (JSObjectRef)e, ks, 0)); printf("ERREUR image %d : %s\n%.1500s\n", i, m, pl); return 1; } if (i > 30) { tot += t; if (t > pire) pire = t; if (t > 40 && getenv("LENT")) printf("  lente %d : %.0f ms\n", i, t); } ap += pont_appels;
+        { static float g1[800], d1[800]; son_rend(g1, d1, 800); if (au) for (int q = 0; q < 800; q++) { fwrite(&g1[q], 4, 1, au); fwrite(&d1[q], 4, 1, au); } }
         GLenum g; int k = 0; while ((g = glGetError()) && k++ < 5) printf("OpenGL %x à l'image %d\n", g, i);
-        if (i % 300 == 299 || i == nb - 1) { cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_RGB24, L, H); uint8_t *p = malloc(L*H*4), *q = cairo_image_surface_get_data(s); glBindFramebuffer(GL_FRAMEBUFFER, pont_ecran); glReadPixels(0, 0, L, H, GL_RGBA, GL_UNSIGNED_BYTE, p); for (int y = 0; y < H; y++) for (int z = 0; z < L; z++) { uint8_t *u = p + ((H - 1 - y)*L + z)*4, *w = q + (y*L + z)*4; w[0] = u[2]; w[1] = u[1]; w[2] = u[0]; } char k2[300]; snprintf(k2, 300, "%s/tv-%04d.png", sortie, i + 1); cairo_surface_mark_dirty(s); cairo_surface_write_to_png(s, k2); cairo_surface_destroy(s); free(p); printf("%s\n", der); }
+        if (*photo) { cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_RGB24, L, H); uint8_t *p = malloc(L*H*4), *q = cairo_image_surface_get_data(s); glBindFramebuffer(GL_FRAMEBUFFER, pont_ecran); glReadPixels(0, 0, L, H, GL_RGBA, GL_UNSIGNED_BYTE, p); for (int y = 0; y < H; y++) for (int z = 0; z < L; z++) { uint8_t *u = p + ((H - 1 - y)*L + z)*4, *w = q + (y*L + z)*4; w[0] = u[2]; w[1] = u[1]; w[2] = u[0]; } char k2[400]; snprintf(k2, 400, "%s/%s.png", sortie, photo); cairo_surface_mark_dirty(s); cairo_surface_write_to_png(s, k2); cairo_surface_destroy(s); free(p); }
     }
     if (nb > 31) printf("image : %.2f ms en moyenne, pire %.1f, %ld appels par image\n", tot/(nb - 31), pire, ap/nb);
 }
