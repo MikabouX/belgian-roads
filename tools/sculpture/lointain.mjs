@@ -2,7 +2,7 @@
 // Usage : node tools/sculpture/lointain.mjs   (ajoute à chaque figure « l » : nombre de triangles à moyenne puis à grande distance)
 import { readFileSync, writeFileSync } from 'fs'; import { gzipSync } from 'zlib'; import { MeshoptSimplifier as M } from 'three/examples/jsm/libs/meshopt_simplifier.module.js'; await M.ready;
 // Le fichier final est compressé : chaque suite de nombres est rangée en différences, octets bas puis octets hauts, puis le tout passe en gzip. fabrique.py et src/js/figures.js savent le relire.
-const F = new URL('../../www/modeles.bin', import.meta.url), ECART = [.024, .055], ECART2 = [.022, .10], GRAND = { tree:4, poplar:4, fir:4, bush:3, hay:2, house:3.5, house2:3.5, house3:3.5, frit:1.5, windmill:3, sails:3, boss:3, bossarm:3, truck:1.6, chouxtruck:1.8, convoi:1.8, caravan:1.3 };
+const F = new URL('../../www/modeles.bin', import.meta.url), ECART = [.024, .055], ECART2 = [.022, .10], GRAND = { tower:.12, foule:2.2, doudou:2, arbreville:3, bouleau:3, tree:4, poplar:4, fir:4, bush:3, hay:2, house:3.5, house2:3.5, house3:3.5, frit:1.5, windmill:3, sails:3, boss:3, bossarm:3, truck:1.6, chouxtruck:1.8, convoi:1.8, caravan:1.3 };
 let b = readFileSync(F); if(b[0] === 0x1f && b[1] === 0x8b){ console.log('déjà prêt : lancer fabrique.py avant'); process.exit(0); }
 const hn = b.readUInt32LE(0), h = JSON.parse(b.subarray(4, 4 + hn)), sortie = []; let place = 0;
 for(const nom in h){

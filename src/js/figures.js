@@ -8,7 +8,8 @@ export async function chargeFigures(){
     for(const k in h) h[k].b = b.subarray(4 + n + h[k].o, 4 + n + h[k].o + h[k].n*13 + (h[k].t + h[k].l[0] + h[k].l[1])*6); Object.assign(FIG, h);
   }catch(e){}
 }
-export const nomFigure = (nom, z) => { const f = FIG[nom]; if(!f) return SIMPLE[nom] || nom; const p = f.m ? PRES : LOIN; return nom + (z >= p[0] ? '+' : z >= p[1] ? '+1' : '+2'); };
+// la foule (des dizaines de groupes à la fois) reste toujours en version moyenne
+export const nomFigure = (nom, z) => { const f = FIG[nom]; if(!f) return SIMPLE[nom] || nom; const p = f.m ? PRES : LOIN; return nom + (z >= p[0] && nom !== 'foule' ? '+' : z >= p[1] ? '+1' : '+2'); };
 // chaque suite est rangée en différences ; positions sur 16 bits, normales et couleurs sur 8 bits, 4e canal = matière (m : vraies matières ; les figures du folklore, sans m, gardent leur aspect verni)
 export function figure(cle){
   const [nom, niv] = cle.split('+'); if(!faites[nom]){
