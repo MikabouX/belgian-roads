@@ -13,7 +13,7 @@ export const TRAJET = {
   anv:  { par:[4.42,51.22, 4.56,51.32, 4.72,51.43, 4.78,51.58], n:[4.63,51.37] },
 };
 export const DETOUR_LIEU = { digue:[3.03,51.27], balade:[4.36,50.86], doudou:[4.05,50.49], terril:[3.74,50.38], dinant:[4.91,50.26], ravel:[5.30,50.56], dunes:[2.66,51.08] };
-const VILLES = { Ostende:[2.92,51.21,'b'], Gand:[3.73,51.02,'h'], Bruxelles:[4.36,50.86,'d'], Binche:[4.17,50.41,'d'], Mons:[3.95,50.45,'h'], Valenciennes:[3.52,50.36,'b'], Dinant:[4.91,50.26,'d'], Arlon:[5.81,49.68,'g'], Luxembourg:[6.13,49.61,'b'], 'Liège':[5.57,50.63,'g'], Aix:[6.08,50.77,'h'], Anvers:[4.42,51.22,'g'], Breda:[4.78,51.58,'d'] }, LARGES = ['Gand', 'Anvers', 'Liège', 'Arlon'];      // LARGES : seules villes nommées sur la carte des détours
+const VILLES = { Ostende:[2.92,51.21,'b'], Gand:[3.73,51.02,'b'], Bruxelles:[4.36,50.86,'d'], Binche:[4.17,50.41,'d'], Mons:[3.95,50.45,'h'], Valenciennes:[3.52,50.36,'b'], Dinant:[4.91,50.26,'d'], Arlon:[5.81,49.68,'g'], Luxembourg:[6.13,49.61,'b'], 'Liège':[5.57,50.63,'g'], Aix:[6.08,50.77,'h'], Anvers:[4.42,51.22,'g'], Breda:[4.78,51.58,'d'] }, LARGES = ['Gand', 'Anvers', 'Liège', 'Arlon'];      // LARGES : seules villes nommées sur la carte des détours
 const FLEUVES = [[3.30,50.55, 3.39,50.60, 3.48,50.74, 3.60,50.85, 3.66,50.97, 3.73,51.05, 3.95,51.0, 4.10,51.03, 4.22,51.12, 4.38,51.2, 4.28,51.33, 4.10,51.40, 3.80,51.42, 3.50,51.42], [4.80,50.0, 4.83,50.16, 4.91,50.26, 4.86,50.36, 4.87,50.46, 5.05,50.5, 5.24,50.52, 5.42,50.58, 5.57,50.64, 5.67,50.74, 5.70,50.86, 5.74,51.0], [4.24,50.3, 4.44,50.41, 4.66,50.43, 4.87,50.46]];
 const paires = t => { const r = []; for(let i = 0; i < t.length; i += 2) r.push([t[i], t[i + 1]]); return r; };
 // courbe douce qui passe par tous les points
