@@ -31,8 +31,9 @@ float fou(float d){ return uFou.w*( smoothstep( uFou.x, uFou.x + uFou.z, d ) - s
 float pk(float d){ return clamp( ( d - uPen.x )/60., 0., 1. ) - clamp( ( d - uPen.y )/60., 0., 1. ); }
 float pR(float u){ return u < 0. ? 0. : u < 60. ? u*u/120. : u - 30.; }
 float dec(float d){ return ${BASC.large.toFixed(2)}*( smoothstep( uDec.x, uDec.x + uDec.z, d ) - smoothstep( uDec.y - uDec.z, uDec.y, d ) ); }
-vec3 bendW(vec3 p){ float d = -p.z - ${ZP}.0;
-  if( p.x > .05 ) p.x += fou(d);
+// « o » : centre de l'objet ; un véhicule posé d'un côté de la fourche reste entier, même si un coin dépasse le milieu
+vec3 bendW(vec3 p, float o){ float d = -p.z - ${ZP}.0;
+  if( o > .05 || ( o > -.05 && p.x > .05 ) ) p.x += fou(d);
   float dr = 1. - uBC.w; p.x += dr*( ${C1}.0*(sin(uBA.x + d*${F1}) - uBA.w*0. - sin(uBA.x) - d*${F1}*uBC.x) + ${C2}.0*(sin(uBA.y + d*${F2}) - sin(uBA.y) - d*${F2}*uBC.y) ) - dec(d) + dec(0.) + d*uDec.w;
   p.y += uBA.w*(sin(uBA.z + d*${F3}) - sin(uBA.z) - d*${F3}*uBC.z) - d*d*.000045 - uPen.z*( pR( d - uPen.x ) - pR( d - uPen.y ) - pR( -uPen.x ) + pR( -uPen.y ) ); return p; }
 #endif
@@ -47,12 +48,16 @@ mvPosition = modelMatrix * mvPosition;
 	vW = mvPosition.xyz;
 #endif
 #ifndef NO_BEND
-	mvPosition.xyz = bendW( mvPosition.xyz );
+	#ifdef USE_INSTANCING
+	mvPosition.xyz = bendW( mvPosition.xyz, instanceMatrix[3].x );
+	#else
+	mvPosition.xyz = bendW( mvPosition.xyz, 0. );
+	#endif
 #endif
 mvPosition = viewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;
 `;
-THREE.ShaderChunk.worldpos_vertex = THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition;\n#ifndef NO_BEND\n worldPosition.xyz = bendW( worldPosition.xyz );\n#endif');
+THREE.ShaderChunk.worldpos_vertex = THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;', 'worldPosition = modelMatrix * worldPosition;\n#ifndef NO_BEND\n #ifdef USE_INSTANCING\n worldPosition.xyz = bendW( worldPosition.xyz, instanceMatrix[3].x );\n #else\n worldPosition.xyz = bendW( worldPosition.xyz, 0. );\n #endif\n#endif');
 THREE.ShaderChunk.color_pars_vertex += '\n#ifdef USE_FX\n varying vec3 vW; varying vec2 vMat;\n#endif\n';
 THREE.ShaderChunk.color_pars_fragment += '\n#ifdef USE_FX\n varying vec3 vW; varying vec2 vMat; uniform vec4 uFx; uniform vec3 uEnvS, uEnvG, uSunV, uSunC;\n#endif\n';
 THREE.ShaderChunk.color_vertex = `
