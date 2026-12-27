@@ -194,6 +194,8 @@ input{width:560;height:66;dessin:curseur;radius:20}
 #bP,#btns{display:none}
 #lives{couche:1;left:90;top:52;display:flex;dir:row;gap:8;color:#00000090}
 #lives .ic{width:58;height:58}
+#lives.lots{gap:5}
+#lives.lots .ic{width:44;height:44}
 #lives .on{color:#ffffff}
 #lives.hit{anim:secoue .5}
 #hud.bonus #lives{display:none}
