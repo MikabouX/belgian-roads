@@ -4,7 +4,7 @@ import numpy as np, base64, json, time
 from skimage.measure import marching_cubes
 import fast_simplification
 F=np.float32
-PAINT,GLASS,GLOW,METAL,MATTE=0,1,2,3,4
+PAINT,GLASS,GLOW,METAL,MATTE,TEINTE,BRIQUE=0,1,2,3,4,5,6      # TEINTE : mat, et prend la couleur de l'exemplaire (feuillages) ; BRIQUE : pareil, avec un motif de briques (render.js)
 def rgb(h): h=h.lstrip('#'); return np.array([int(h[i:i+2],16)/255 for i in (0,2,4)],F)
 def rot(rx=0,ry=0,rz=0):
     c,s=np.cos,np.sin; X=np.array([[1,0,0],[0,c(rx),-s(rx)],[0,s(rx),c(rx)]]); Y=np.array([[c(ry),0,s(ry)],[0,1,0],[-s(ry),0,c(ry)]]); Z=np.array([[c(rz),-s(rz),0],[s(rz),c(rz),0],[0,0,1]]); return (X@Y@Z).astype(F)

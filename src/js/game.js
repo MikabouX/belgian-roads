@@ -73,7 +73,7 @@ function fillWorld(){
 function resetRun(){
   S.bebe = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
   S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.arrivee = null; S.roueAt = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
-  S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
+  S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.bande = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
 }
@@ -164,6 +164,13 @@ function addDeco(){
   const kind = !left && Math.random() < .012 ? 'aire' : weighted(Object.entries(T.deco));
   let x = left ? (T.sol ? -10.6 - rand(0, 42) : -25 - rand(2, 40)) : 10.6 + rand(0, 42);
   if(S.theme === 'ravel' && (kind === 'tree' || kind === 'poplar')) x = (left ? -1 : 1)*(9.4 + rand(0, 1)**2*34);   // le chemin est bordé d'arbres
+  // haies, lisières et murs antibruit : de longues bandes le long de la route, comme sur les vraies autoroutes
+  if(kind === 'haie' || kind === 'lisiere' || kind === 'mur'){
+    const L = { haie:6.6, lisiere:8.4, mur:4 }[kind], n = kind === 'mur' ? 14 + Math.floor(rand(0, 16)) : 5 + Math.floor(rand(0, 12)); if(S.bande && s < S.bande[left ? 0 : 1]) return;
+    x = kind === 'mur' ? (left ? -27.4 : 10.2) : (left ? (T.sol ? -11 : -29.5) - rand(0, 4) : (T.sol ? 11 : 13.5) + rand(0, 4)) - (left ? -1 : 1)*(T.bord ? 7 - T.bord : 0); const v = Math.random();
+    for(let i = 0; i < n; i++){ const q = s + i*L; if(!surBretelle(x, q, kind === 'mur' ? 5 : 4) && !inTunnel(q, 8)) S.deco.push({ kind, x:x + (kind === 'mur' ? 0 : rand(-.5, .5)), s:q, sc:kind === 'mur' ? 1 : rand(.86, 1.16), seed:Math.random()*100, v }); }
+    S.bande = S.bande || [0, 0]; S.bande[left ? 0 : 1] = s + n*L + 25; return;
+  }
   if(kind === 'aire') x = 14 + rand(0, 4);
   else if(kind === 'house' || kind === 'tower' || kind === 'frit' || kind === 'coron' || kind === 'gare') x = left ? (T.sol ? -17 : -32) - rand(0, 26) : 17 + rand(0, 26);
   else if(kind === 'banc') x = left ? -9.6 : 9.6; else if(kind === 'oyat') x = left ? -9 - rand(0, 1)**2*44 : 9 + rand(0, 1)**2*44; else if(kind === 'ganivelle') x = left ? -11 - rand(0, 14) : 11 + rand(0, 14);

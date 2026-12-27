@@ -14,12 +14,12 @@ const POSE = { terrasse:1, kiosque:1, bancmer:1, brise:1, quai:1, guirlande:1 };
 export function decor(o, z, y){
   const c = o.c || 0, a = o.seed || 0; if(S.theme === 'ville' && decorVille(o, z)) return true;
   switch(o.kind){
-    case 'appart': put('appart', o.x, 0, z, 1, 0, IMMEUBLE[c % 5], 0, 0, o.h/24, 1); return true;
-    case 'facade': put('facade', o.x, 0, z, 1, o.cote > 0 ? 0 : PI, FACADE[c % 6], 0, 0, o.h, 1); return true;
+    case 'appart': put(z > -48 ? 'appart' + 'abc'[Math.floor(a*3.7 + c) % 3] : 'appart', o.x, 0, z, 1, 0, IMMEUBLE[c % 5], 0, 0, o.h/24, 1); return true;
+    case 'facade': put(z > -48 ? 'facade' + 'ab'[Math.floor(a*3.7 + c) % 2] : 'facade', o.x, 0, z, 1, o.cote > 0 ? 0 : PI, FACADE[c % 6], 0, 0, o.h, 1); return true;
     case 'foule': if(z < -190 && a % 2 < 1) return true; put('foule', o.x, (o.quai ? 1 : 0) + Math.abs(Math.sin(time*(S.doudou && S.doudou.st === 'pris' ? 9 : 4.6) + a))*.16, z, 1, o.cote > 0 ? 0 : PI); return true;
     case 'drapeau': put('drapeau', o.x, o.quai ? 1 : 0, z, 1, .3 + Math.sin(time*1.7 + a)*.2, VIF[c % 3]); return true;
-    case 'falaise': put('falaise', o.x, -2, z, 1.05, a % 6, null, 0, 0, o.h, 1); return true;
-    case 'maisonquai': put('maisonquai', o.x, 0, z, 1, 0, QUAI[c % 7], 0, 0, o.h, 1); return true;
+    case 'falaise': put('falaise', o.x + 1, -1.2, z, 1.06, Math.sin(a*9)*.16, null, 0, 0, o.h, 1); return true;
+    case 'maisonquai': put(z > -48 ? 'maisonquai' + 'ab'[Math.floor(a*3.7 + c) % 2] : 'maisonquai', o.x, 0, z, 1, 0, QUAI[c % 7], 0, 0, o.h, 1); return true;
     case 'barque': put('barque', o.x, Math.sin(time*1.4 + a)*.06 - .05, z, 1, .06, VIF[c % 6], 0, Math.sin(time*1.1 + a)*.04); return true;
     case 'cabines': put('cabines', o.x, 0, z, 1, 0, VIF[c % 6]); return true;
     case 'paravent': put('paravent', o.x, 0, z, 1, .5 + (a % 1), VIF[c % 6]); return true;

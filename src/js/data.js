@@ -18,32 +18,32 @@ export const BOSS_X = [-3.5, 0, 3.45];             // le boss couvre toujours de
 export const SKY = {
   aube:  { g:['#26346c','#8a5c99','#f08c7c','#ffd59c'], sun:{x:.74,y:.86,r:19,c:'#fff3d6',h:'#ffc48c'}, key:'#ffc9a0', keyI:2.5, amb:'#8f86c8', gnd:'#8a6a62', ambI:1.55, haze:'#f3bfa0', cloud:['#ffdccd','#e3a0a4'], sil:['#b393ad','#7a648f'], lights:.45 },
   jour:  { g:['#2374cf','#5aa9ee','#a9daf6','#dff1f8'], sun:{x:.24,y:.32,r:15,c:'#fffbe8',h:'#fffadc'}, key:'#fff1d2', keyI:3.1, amb:'#b8dcff', gnd:'#8fa56a', ambI:1.5, haze:'#cfe8f2', cloud:['#ffffff','#d3e5f2'], sil:['#a3c6d6','#7aa7bb'], lights:0 },
-  dore:  { g:['#35579b','#d98f76','#ffc169','#ffe3a4'], sun:{x:.3,y:.78,r:23,c:'#fff6cf',h:'#ffd682'}, key:'#ffcf8a', keyI:3.1, amb:'#b09acb', gnd:'#a07a4a', ambI:1.35, haze:'#ffd08c', cloud:['#ffe3b5','#f2a878'], sil:['#cf9565','#96615a'], lights:.2 },
+  dore:  { g:['#35579b','#d98f76','#ffc169','#ffe3a4'], sun:{x:.3,y:.78,r:23,c:'#fff6cf',h:'#ffd682'}, key:'#ffcf8a', keyI:3.1, amb:'#b09acb', gnd:'#a07a4a', ambI:1.6, haze:'#ffd08c', cloud:['#ffe3b5','#f2a878'], sil:['#cf9565','#96615a'], lights:.2 },
   pluie: { g:['#27304f','#4b5273','#7b7a90','#a9a0a8'], sun:null, key:'#b9c4e2', keyI:1.25, amb:'#8d9ac4', gnd:'#4b5060', ambI:1.75, haze:'#8f909f', cloud:['#5f6480','#3f4664'], sil:['#646884','#454a69'], lights:.8, rain:1, wet:1 },
-  nuit:  { g:['#050919','#0e1838','#1b2c5a','#31457a'], sun:{x:.24,y:.3,r:13,c:'#f4f1dc',h:'#becdff',moon:1}, key:'#9db4ff', keyI:.95, amb:'#4c60a8', gnd:'#232c4a', ambI:1.35, haze:'#2a3c69', cloud:['#22305c','#172148'], sil:['#17244d','#0d1736'], lights:1, stars:1, wet:.35 },
-  lever: { g:['#15385f','#3d7996','#f3a25c','#ffe1a6'], sun:{x:.62,y:.9,r:26,c:'#fff0c0',h:'#ffbe6e'}, key:'#ffc387', keyI:2.6, amb:'#86a6c6', gnd:'#7d7a5a', ambI:1.5, haze:'#f0bd8c', cloud:['#ffca9a','#cb8b8b'], sil:['#6a8799','#415f77'], lights:.4 },
+  nuit:  { g:['#050919','#0e1838','#1b2c5a','#31457a'], sun:{x:.24,y:.3,r:13,c:'#f4f1dc',h:'#becdff',moon:1}, key:'#9db4ff', keyI:.95, amb:'#4c60a8', gnd:'#232c4a', ambI:1.5, haze:'#2a3c69', cloud:['#22305c','#172148'], sil:['#17244d','#0d1736'], lights:1, stars:1, wet:.35 },
+  lever: { g:['#15385f','#3d7996','#f3a25c','#ffe1a6'], sun:{x:.62,y:.9,r:26,c:'#fff0c0',h:'#ffbe6e'}, key:'#ffc387', keyI:2.6, amb:'#86a6c6', gnd:'#7d7a5a', ambI:1.72, haze:'#f0bd8c', cloud:['#ffca9a','#cb8b8b'], sil:['#6a8799','#415f77'], lights:.4 },
 };
 // Paysages : relief, herbe, champs, objets du bord de route (poids).
 export const THEMES = {
-  cote: { sky:'aube',  sk:'digue', hill:.1, grass:'#8cc165', fields:['#8cc165','#a5d06c','#7ab45a','#d6cf66'], deco:{poplar:4,cow:5,turbine:2.2,windmill:.9,tree:2,house:1.3,bush:2,frit:.6} },    // les polders, entre la mer et Bruxelles
-  bxl:  { sky:'aube',  hill:.35, grass:'#7fae66', fields:['#7fae66','#8ab56c','#6fa05e'], deco:{tree:5,house:6,tower:4,bush:3,poplar:1,frit:.6} },
-  mons: { sky:'jour',  hill:.7,  grass:'#78bb52', fields:['#86c458','#e3d252','#6bb050','#c1a068','#9bd066'], deco:{tree:5,poplar:5,cow:3,house:2,turbine:1.4,bush:3,frit:.7} },
-  val:  { sky:'dore',  hill:.6,  grass:'#a9b554', fields:['#ecc956','#ddb547','#bdbd59','#cf9048'], deco:{poplar:4,hay:5,tree:3,house:1.5,pylon:1,bush:2,frit:.6} },
-  liege:{ sky:'pluie', hill:1.1, grass:'#6b9a56', fields:['#6b9a56','#5c8a4f','#78a25c'], deco:{tree:6,fir:3,pylon:1.5,house:2.5,bush:3,frit:.5} },
-  ard:  { sky:'nuit',  hill:1.7, grass:'#55915a', fields:['#477f4e','#528c56'], deco:{fir:12,tree:2,bush:2,house:.7,frit:.2} },
-  anv:  { sky:'lever', hill:.2,  grass:'#8cc165', fields:['#8cc165','#a5d06c','#7ab45a','#d0cb62'], deco:{poplar:5,cow:4,windmill:1.2,turbine:1.4,tree:2,house:1.5,bush:2,frit:.6} },
-  bfr:  { sky:'jour',  sk:'val',  hill:.8, grass:'#9ac658', fields:['#ecc956','#9ac658','#ddb547','#b9ca59'], deco:{poplar:4,hay:5,tree:3,house:1,bush:2} },
-  bde:  { sky:'jour',  sk:'mons', hill:1,  grass:'#68b04e', fields:['#68b04e','#86c658','#589c45'], deco:{fir:5,tree:4,turbine:2,bush:2,house:.6} },
-  blux: { sky:'dore',  sk:'liege',hill:1.3,grass:'#84aa53', fields:['#84aa53','#abb855','#6c9c55'], deco:{fir:6,tree:4,house:1,bush:2} },
+  cote: { sky:'aube',  sk:'digue', hill:.1, grass:'#8cc165', fields:['#8cc165','#a5d06c','#7ab45a','#d6cf66'], deco:{haie:.9,lisiere:.25,poplar:4,cow:5,turbine:2.2,windmill:.9,tree:2,house:1.3,bush:2,frit:.6} },    // les polders, entre la mer et Bruxelles
+  bxl:  { sky:'aube',  hill:.35, grass:'#7fae66', fields:['#7fae66','#8ab56c','#6fa05e'], deco:{haie:.7,lisiere:.7,mur:.9,tree:5,house:6,tower:4,bush:3,poplar:1,frit:.6} },
+  mons: { sky:'jour',  hill:.7,  grass:'#78bb52', fields:['#86c458','#e3d252','#6bb050','#c1a068','#9bd066'], deco:{haie:.9,lisiere:.7,tree:5,poplar:5,cow:3,house:2,turbine:1.4,bush:3,frit:.7} },
+  val:  { sky:'dore',  hill:.6,  grass:'#a9b554', fields:['#ecc956','#ddb547','#bdbd59','#cf9048'], deco:{haie:.8,lisiere:.5,poplar:4,hay:5,tree:3,house:1.5,pylon:1,bush:2,frit:.6} },
+  liege:{ sky:'pluie', hill:1.1, grass:'#6b9a56', fields:['#6b9a56','#5c8a4f','#78a25c'], deco:{haie:.7,lisiere:1,mur:.6,tree:6,fir:3,pylon:1.5,house:2.5,bush:3,frit:.5} },
+  ard:  { sky:'nuit',  hill:1.7, grass:'#55915a', fields:['#477f4e','#528c56'], deco:{haie:.3,lisiere:1.1,fir:12,tree:2,bush:2,house:.7,frit:.2} },
+  anv:  { sky:'lever', hill:.2,  grass:'#8cc165', fields:['#8cc165','#a5d06c','#7ab45a','#d0cb62'], deco:{haie:.8,lisiere:.4,mur:.6,poplar:5,cow:4,windmill:1.2,turbine:1.4,tree:2,house:1.5,bush:2,frit:.6} },
+  bfr:  { sky:'jour',  sk:'val',  hill:.8, grass:'#9ac658', fields:['#ecc956','#9ac658','#ddb547','#b9ca59'], deco:{haie:.6,lisiere:.6,poplar:4,hay:5,tree:3,house:1,bush:2} },
+  bde:  { sky:'jour',  sk:'mons', hill:1,  grass:'#68b04e', fields:['#68b04e','#86c658','#589c45'], deco:{haie:.5,lisiere:1,mur:.4,fir:5,tree:4,turbine:2,bush:2,house:.6} },
+  blux: { sky:'dore',  sk:'liege',hill:1.3,grass:'#84aa53', fields:['#84aa53','#abb855','#6c9c55'], deco:{haie:.5,lisiere:1.1,fir:6,tree:4,house:1,bush:2} },
   // « sol » : 1 digue, 2 pavés de la Grand-Place, 3 eau, 4 chemin (« piste » = sa couleur, « ornieres » = traces de roues) ; 5 la rue en ville ; sinon : l'autoroute
   digue:  { sky:'jour',  sk:'digue',  sol:1, hill:0,   grass:'#dcc896', fields:['#dcc896'], deco:{} },
   gplace: { sky:'dore',  sk:'mons',   sol:2, hill:0,   grass:'#97918a', fields:['#97918a'], deco:{} },
   dinant: { sky:'jour',  sk:'dinant', sol:3, hill:0,   grass:'#6f9a5a', fields:['#6f9a5a'], deco:{} },
   terril: { sky:'dore',  sk:'val',    sol:4, hill:1.7, piste:'#4b4640', ornieres:1, bord:2.6, grass:'#55564c', fields:['#4f5046','#5d6150','#47453f','#66704f'], deco:{bouleau:9,bush:4,coron:2.4,tas:4,chevalement:.5} },
-  ravel:  { sky:'jour',  sk:'liege',  sol:4, hill:.6,  piste:'#a39c8f', ornieres:0, bord:2.3, grass:'#7cb654', fields:['#7cb654','#92c45f','#d9cd5a','#6aa84c'], deco:{tree:9,poplar:5,bush:5,cow:3,banc:2,house:1.2,gare:.5} },
+  ravel:  { sky:'jour',  sk:'liege',  sol:4, hill:.6,  piste:'#a39c8f', ornieres:0, bord:2.3, grass:'#7cb654', fields:['#7cb654','#92c45f','#d9cd5a','#6aa84c'], deco:{haie:.8,tree:9,poplar:5,bush:5,cow:3,banc:2,house:1.2,gare:.5} },
   dunes:  { sky:'lever', sk:'digue',  sol:4, hill:1.5, piste:'#dcc48e', ornieres:1, grass:'#cdbb84', fields:['#d8c48f','#c9b67c','#dccb99'], deco:{oyat:15,bush:1.5,ganivelle:2.5,blockhaus:.5} },
   ville:  { sky:'jour',  sk:'bxl',    sol:5, hill:0,   grass:'#96908a', fields:['#96908a'], deco:{} },      // sol 5 : une rue, deux bandes et deux trottoirs
-  bnl:  { sky:'jour',  sk:'anv',  hill:.05,grass:'#8cc165', fields:['#ea4b46','#f6da46','#8cc165','#f488b4','#a5d06c'], deco:{windmill:2,poplar:4,cow:4,turbine:1,bush:2,house:1}, red:1 },
+  bnl:  { sky:'jour',  sk:'anv',  hill:.05,grass:'#8cc165', fields:['#ea4b46','#f6da46','#8cc165','#f488b4','#a5d06c'], deco:{haie:.35,windmill:2,poplar:4,cow:4,turbine:1,bush:2,house:1}, red:1 },
 };
 // Étapes, dans l'ordre du voyage : la mer, Bruxelles, Binche et Mons, la France, Dinant et l'Ardenne, le Luxembourg, l'Allemagne, puis Anvers et la Hollande (carte.js). len en mètres. obj = les étoiles 2 et 3 (la 1re : arriver au bout).
 // sched = événements garantis (part du trajet, type), pour que chaque objectif soit toujours faisable.

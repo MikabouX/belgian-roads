@@ -247,17 +247,17 @@ def assises(f,w,d,y0,y1,col='#ffffff',n=6,x=0,z=0):
     for i in range(n): P_(f,(x,y0+(y1-y0)*(i+.5)/n,z),(w/2+.012,.022,d/2+.012),col,PAINT,None,lambda v,n_,c: cl(c*.86))
 def maison():
     """maison flamande à pignons à gradins"""
-    f=Figure('house'); P_(f,(0,2.3,0),(3.2,2.3,2.8),'#ffffff',PAINT); assises(f,6.4,5.6,.4,4.4,n=9)
+    f=Figure('house'); P_(f,(0,2.3,0),(3.2,2.3,2.8),'#ffffff',BRIQUE)
     for s in (-1,1):
-        for i in range(6): hw=2.8-i*.47; P_(f,(s*3.05,4.6+i*.52+.26,0),(.17,.26,hw),'#ffffff',PAINT); [P_(f,(s*3.05,4.6+i*.52+.55,q*(hw-.18)),(.22,.05,.24),'#f4f1e8') for q in (-1,1)]
-        P_(f,(s*3.05,7.95,0),(.17,.30,.25),'#ffffff',PAINT); P_(f,(s*3.05,8.28,0),(.23,.06,.32),'#f4f1e8')
+        for i in range(6): hw=2.8-i*.47; P_(f,(s*3.05,4.6+i*.52+.26,0),(.17,.26,hw),'#ffffff',BRIQUE); [P_(f,(s*3.05,4.6+i*.52+.55,q*(hw-.18)),(.22,.05,.24),'#f4f1e8') for q in (-1,1)]
+        P_(f,(s*3.05,7.95,0),(.17,.30,.25),'#ffffff',BRIQUE); P_(f,(s*3.05,8.28,0),(.23,.06,.32),'#f4f1e8')
     toit(f,5.9,2.75,5.7,4.55,'#5a5f6b',.10,9); cheminee(f,1.5,6.2,.9)
     for s in (-1,1):
         for x in (-2.05,2.05): fenetre(f,x,1.0,s*2.80,1.0,1.25,(0,s),'#2f5f4a' if s>0 else None,linteau='#f4f1e8')
         for x in (-2.05,0,2.05): fenetre(f,x,3.0,s*2.80,.95,1.15,(0,s),'#2f5f4a' if s>0 else None,fleurs=s>0,linteau='#f4f1e8')
         for z in (-1.35,1.35): fenetre(f,s*3.2,2.85,z,.95,1.2,(s,0),linteau='#f4f1e8')
         fenetre(f,s*3.2,5.15,0,.80,1.05,(s,0),linteau='#f4f1e8')
-    P_(f,(0,1.1,2.83),(.68,1.12,.06),'#f4f1e8'); P_(f,(0,1.02,2.88),(.52,1.0,.05),'#2f5f4a'); P_(f,(0,1.62,2.92),(.34,.24,.03),'#ffdf9a',GLOW); f.part(sph((.36,1.0,2.96),.05),'#f1c55a',METAL,24,h=.025,B=.2,centre=(.36,1.0,2.96)); P_(f,(0,.07,3.15),(.85,.08,.35),'#a9a69e'); P_(f,(0,.14,0),(3.27,.16,2.87),'#8d8a86'); f.brut(tour([(.0,0),(.22,0),(.30,.42),(.0,.42)],10,c=(1.05,0,3.1)),'#a5563a',MATTE); f.part(ell((1.05,.62,3.1),(.34,.36,.34)),'#5fa94e',MATTE,60,h=.07,B=.8,centre=(1.05,.6,3.1)); return fini(f,portee=2.5,sol=0.,force=.9)
+    P_(f,(0,1.1,2.83),(.68,1.12,.06),'#f4f1e8'); P_(f,(0,1.02,2.88),(.52,1.0,.05),'#2f5f4a'); P_(f,(0,1.62,2.92),(.34,.24,.03),'#ffdf9a',GLOW); f.part(sph((.36,1.0,2.96),.05),'#f1c55a',METAL,24,h=.025,B=.2,centre=(.36,1.0,2.96)); P_(f,(0,.07,3.15),(.85,.08,.35),'#a9a69e'); P_(f,(0,.14,0),(3.27,.16,2.87),'#8d8a86'); f.brut(tour([(.0,0),(.22,0),(.30,.42),(.0,.42)],10,c=(1.05,0,3.1)),'#a5563a',MATTE); f.part(ell((1.05,.62,3.1),(.34,.36,.34)),'#5fa94e',MATTE,60,h=.07,B=.8,centre=(1.05,.6,3.1)); return fini(f,portee=2.5,sol=0.,force=.6)
 def ardenne():
     """maison ardennaise : pierre, colombages et ardoises"""
     f=Figure('house2'); P_(f,(0,1.15,0),(3.3,1.2,2.8),'#a39a8c'); P_(f,(0,3.4,0),(3.2,1.1,2.7),'#f6efdf'); rnd=np.random.default_rng(4); BO='#5b4030'
@@ -281,7 +281,7 @@ def ardenne():
     return fini(f,portee=2.5,sol=0.,force=.9)
 def ferme():
     """longère hesbignonne : blanchie à la chaux, tuiles orange, porte de grange"""
-    f=Figure('house3'); P_(f,(0,1.75,0),(3.4,1.75,2.7),'#ffffff',PAINT); P_(f,(0,.28,0),(3.44,.30,2.74),'#3a3f49'); assises(f,6.8,5.4,.8,3.4,n=6); pignon(f,6.8,5.4,3.48,3.2,'#ffffff'); toit(f,6.8,3.3,5.4,3.5,'#c8623c',.40,11); cheminee(f,1.9,5.3,.7,1.5)
+    f=Figure('house3'); P_(f,(0,1.75,0),(3.4,1.75,2.7),'#ffffff',BRIQUE); P_(f,(0,.28,0),(3.44,.30,2.74),'#3a3f49'); pignon(f,6.8,5.4,3.48,3.2,'#ffffff',BRIQUE); toit(f,6.8,3.3,5.4,3.5,'#c8623c',.40,11); cheminee(f,1.9,5.3,.7,1.5)
     for s in (-1,1):
         for x in ((-2.4,-.9) if s>0 else (-2.3,0,2.3)): fenetre(f,x,1.15,s*2.70,1.0,1.2,(0,s),'#3f7fae' if s>0 else None,fleurs=s>0 and x<-2,linteau='#c9795a')
         fenetre(f,s*3.4,1.15,1.1,.95,1.2,(s,0),linteau='#c9795a'); fenetre(f,s*3.4,1.15,-1.1,.95,1.2,(s,0),linteau='#c9795a'); fenetre(f,s*3.4,4.0,0,.75,.95,(s,0),linteau='#c9795a')
@@ -289,7 +289,7 @@ def ferme():
         x=-1.4; P_(f,(x,5.05,s*1.78),(.62,.62,.62),'#ffffff',PAINT); fenetre(f,x,4.72,s*2.40,.75,.75,(0,s)); [P_(f,(x+q*.36,5.86,s*1.85),(.46,.05,.80),'#c8623c',M=rot(0,0,-q*.62)) for q in (-1,1)]
     BO='#3f7fae'; P_(f,(1.9,1.35,2.73),(1.02,1.38,.05),'#c9795a'); P_(f,(1.9,1.25,2.79),(.88,1.25,.05),BO); [P_(f,(1.9,y,2.86),(.86,.07,.03),'#ffffff') for y in (.35,1.25,2.2)]; [P_(f,(1.9+q*.44,1.27,2.86),(.52,.055,.025),'#ffffff',M=rot(0,0,q*1.0)) for q in (-1,1)]; P_(f,(1.9,1.27,2.86),(.025,1.25,.035),'#2b5f86')
     P_(f,(.32,1.02,2.74),(.50,1.05,.05),'#c9795a'); P_(f,(.32,.98,2.79),(.40,.96,.05),BO); P_(f,(.32,1.5,2.84),(.26,.24,.025),'#ffdf9a',GLOW); f.brut(tour([(.30,0),(.36,.35),(.30,.72),(.26,.70),(.0,.62)],12,c=(3.0,0,3.2)),'#8a5a30',MATTE); [f.brut(anneau((3.0,y,3.2),.35,.02,None,seg=14,s2=4),'#5b616b',METAL) for y in (.2,.5)]
-    return fini(f,portee=2.5,sol=0.,force=.9)
+    return fini(f,portee=2.5,sol=0.,force=.6)
 def fritkot():
     """le fritkot : cabane rouge, comptoir éclairé, frituriste, ardoise et cornet géant"""
     f=Auto('frit'); RG='#d9352b'; BC='#f7f3ea'

@@ -4,12 +4,12 @@ import { S, clamp, rand } from './game.js';
 import { ZP, LANE_X } from './data.js';
 import { T } from './balade.js';
 import { put, shadowBlob, time, glow, lisse, lights, view } from './render.js';
-const _c = new THREE.Color(), PI = Math.PI, ENDUIT = ['#e9ddc6', '#c9795a', '#f0e6d2', '#a9c3c9', '#d8b98a', '#b8583f', '#dfe6ec', '#e8cdb0'], VIF = ['#d9423f', '#2f74c4', '#ffd02e', '#3f9a5d', '#f07ab2', '#8d5bd6'];
+const PRES = -48, _c = new THREE.Color(), PI = Math.PI, ENDUIT = ['#e9ddc6', '#c9795a', '#f0e6d2', '#a9c3c9', '#d8b98a', '#b8583f', '#dfe6ec', '#e8cdb0'], VIF = ['#d9423f', '#2f74c4', '#ffd02e', '#3f9a5d', '#f07ab2', '#8d5bd6'];
 
 export function decorVille(o, z){
   const c = o.c || 0, a = o.seed || 0;
   switch(o.kind){
-    case 'facadeV': put('facadeV', o.x, 0, z, 1, o.x > 0 ? 0 : PI, ENDUIT[c % 8], 0, 0, o.h, 1); return true;
+    case 'facadeV': put(z > PRES ? 'facadeV' + 'abc'[Math.floor(a*3.7 + c) % 3] : 'facadeV', o.x, 0, z, 1, o.x > 0 ? 0 : PI, ENDUIT[c % 8], 0, 0, o.h, 1); return true;
     case 'arbreville': put('arbreville', o.x, 0, z, o.sc, a); return true;
     case 'flaneur': { const y = Math.abs(Math.sin(time*2 + a))*.03; put('pieton' + c % 4, o.x, y, z, 1.06, o.x > 0 ? -PI/2 : PI/2, VIF[Math.floor(a) % 6]); shadowBlob(o.x, z, .9, .9); return true; }
   }
