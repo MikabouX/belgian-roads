@@ -135,7 +135,7 @@ export const enBebe = () => !!bb;
 // ---------- le niveau caché : la Titine volante (première partie ; pas encore relié à la carte ???) ----------
 let ev = null; export const enVol = () => ev;
 function vol(){ last = { vol:true }; begin(() => { R.theme('mons', 'jour'); debutVol(); }); $('hud').hidden = true; audio.music('envol'); ev = ecranVol({ L, ic, unlock:audio.unlock, sfx:audio.sfx, quitte(){ ev = null; R.sortVol(); startTitle('mons'); map(); }, rejoue(){ ev = null; R.sortVol(); vol(); } }); }
-on('volPhase', p => { if(p === 'monte'){ $('fondu').className = 'on'; setTimeout(() => { if(ev){ R.theme('mons', 'dore'); $('fondu').className = ''; } }, 420); } else if(p === 'pose') audio.music('accueil'); });
+on('volPhase', p => { if(p === 'monte'){ $('fondu').className = 'on'; setTimeout(() => { if(ev){ R.theme('mons', 'dore'); $('fondu').className = ''; } }, 420); } else if(p === 'pose') audio.music('accueil'); }); on('volVille', n => ev && ev.ville(n));
 
 export function pause(){ if(bb) return; if(ev){ if(S.mode === 'vol') ev.pause(); return; }
   if(S.mode !== 'play') return; setMode('pause'); R.view.mode = 'aire'; audio.setDim(true); setFrom = 'pause'; pauseScreen();

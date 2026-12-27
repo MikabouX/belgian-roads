@@ -22,6 +22,7 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `detours.js` | Règles des six détours et de la station-service : rangées, objets, boutons d'action, saut, figures, mouette, dragon |
 | `balade.js`, `modeles-balade.js`, `rendu-balade.js` | « Baby on board » (détour `balade`, v2.11) : règles et déroulé des deux scènes (`S.scene`, mode `balade`, temps dans `T`), modèles, dessin et caméra |
 | `modeles-detours.js`, `rendu-detours.js` | Modèles 3D et dessin des détours et de la station |
+| `villes.js`, `modeles-ville.js` | Plans des villes du niveau caché (canaux, rues, parcs, relevés sur OpenStreetMap), maisons alignées le long des rues, grands bâtiments, carte de Belgique, atelier |
 | `vol.js`, `modeles-vol.js`, `rendu-vol.js`, `vol-ecran.js` | Le niveau caché : règles du vol et du saut, bâtiments, dessin et caméra, écran et commandes |
 | `ambulance.js` | Chemin de l'ambulance (module pur) : 5,5 s devant elle, sur quatre bandes |
 | `issue.js` | « Toujours une issue » : calcule si la route reste jouable |
@@ -67,6 +68,7 @@ Frites (27 décembre 2026, demande de Michaël) : les cornets ne protègent plus
 Vies et arrivée (27 décembre 2026) : jauge pleine au départ de chaque niveau, une roue de secours par niveau (`S.roueAt`), dix vies au plus (`VIES`). Fin d'étape : sans frontière (Bruxelles, Mons), la voiture prend toujours la sortie (`apresArrivee()`, `videLaFin()`) ; avec frontière, le niveau bonus démarre tout de suite sous le panneau du pays (`passeFrontiere()` dans ui.js) et les étoiles de l'étape se voient après. Anvers garde sa scène finale avant le bonus. Contrôle : `node tools/arrivee.mjs`.
 
 Niveau caché, première partie (27 décembre 2026) : la Titine volante part de la côte, tourne autour du beffroi de Bruges, passe douze anneaux et les arcades du Cinquantenaire, puis saut en parachute sur la Grand-Place, où l'on regarde autour de soi. Lancé par `UI.dev.vol()` seulement ; la carte « ??? » n'y mène pas encore, en attendant les treize autres monuments. Aucune vie en jeu. `S.vol` porte tout l'état ; contrôle : `node tools/vol.mjs`.
+Déroulement (`ETAPES` dans vol.js) : atelier d'Ostende (grue, ailes, hélice, fusées), décollage, carte de Belgique, Bruges et ses anneaux, carte, Cinquantenaire, carte, Grand-Place. Pour ajouter un monument : une ville dans `VILLES` (points relevés sur le plan, fonction `plan` pour l'orientation), ses bâtiments dans modeles-ville.js, une étape dans `ETAPES`, un lieu dans `LIEU` (rendu-vol.js) et sa fiche dans `L.vol.lieux`. Les maisons sont posées une fois (`preparVille`, pendant la carte), rien n'est recalculé à chaque image.
 Ouvriers farfelus (27 décembre 2026) : neuf saynètes sur les chantiers (`saynete()` dans render.js, modèles `ch_*` dans tools/sculpture/chantiers.py) : cartes, barbecue, bain dans la benne, sieste, bowling, danse, tricot, pêche dans le nid-de-poule, trampoline. Un sac mélangé évite de revoir la même trop vite. Jamais d'alcool.
 
 Vitesses (v2.10) : quatre sur les étapes et la route sans fin (`GEAR_SPEED`, `vitesses()`), trois ailleurs ; bonus bloqués à 150 km/h (`fige`, `LIMITE`), sauf l'Allemagne.

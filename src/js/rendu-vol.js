@@ -1,17 +1,17 @@
 // Belgian Roads – l'image du niveau caché : la campagne vue du ciel, l'avion, les visites, le saut et la Grand-Place.
 import * as THREE from 'three';
 import { S, clamp, rand } from './game.js';
-import { ZV, BRUGES, ARCHE, PLACE, CIBLE } from './vol.js';
-import { MAISONS_GP } from './modeles-vol.js';
+import { ZV, BRUGES, ARCHE, PLACE, CIBLE, POSE, CARTE, ETAPES } from './vol.js'; import { VILLES, batit, peintPlan } from './villes.js';
+import { MAISONS_GP } from './modeles-vol.js'; import { LL, VILLE } from './modeles-ville.js';
 import { model } from './models.js';
 import { put, glow, blob, time, view, burst, limb, avantBras } from './render.js';
 const PI = Math.PI, _c = new THREE.Color(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const Z = s => -(s - S.pos);
 // ---------- le sol : mer, plage, champs, villes, dessiné d'après la vraie position ----------
-let sol = null; const uV = { value:new THREE.Vector4() };
+let sol = null; const uV = { value:new THREE.Vector4() }, uM = { value:new THREE.Vector4() }, uTr = { value:new THREE.Vector4(0, 0, 1, 0) }, uPlan = { value:null };
 export function creeSol(fx){
-  const m = new THREE.MeshLambertMaterial({ color:'#ffffff' }); m.userData = { key:'solvol', u:{ uV }, patch(sh){
-    sh.fragmentShader = `uniform vec4 uV;
+  const m = new THREE.MeshLambertMaterial({ color:'#ffffff' }); m.userData = { key:'solvol', u:{ uV, uM, uTr, uPlan }, patch(sh){
+    sh.fragmentShader = `uniform vec4 uV, uM, uTr; uniform sampler2D uPlan;
       float h2( vec2 p ){ p = fract( p*vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x*p.y ); }
       float n2( vec2 p ){ vec2 i = floor( p ), f = fract( p ); f = f*f*( 3. - 2.*f ); return mix( mix( h2( i ), h2( i + vec2( 1., 0. ) ), f.x ), mix( h2( i + vec2( 0., 1. ) ), h2( i + 1. ), f.x ), f.y ); }
       ` + sh.fragmentShader.replace('#include <color_fragment>', `
@@ -21,52 +21,65 @@ export function creeSol(fx){
       vec3 col = aa < .28 ? vec3( .30, .52, .15 ) : aa < .48 ? vec3( .42, .60, .18 ) : aa < .64 ? vec3( .78, .66, .22 ) : aa < .78 ? vec3( .22, .44, .15 ) : aa < .9 ? vec3( .50, .36, .20 ) : vec3( .86, .78, .20 );
       float si = h2( cc + 2. ) < .5 ? qq.x : qq.y; col *= .93 + .10*step( .5, fract( si/3.2 ) ) + .10*( f1 - .5 );
       float bo = min( min( lc.x, 1. - lc.x )*58., min( lc.y, 1. - lc.y )*84. ); col = mix( vec3( .13, .27, .09 ), col, smoothstep( .8, 2.6, bo + f1 ) );
-      // une route et un canal
-      float rtx = wp.x - 52.*sin( wp.y*.0041 + 1. ) - 40.; col = mix( vec3( .27, .28, .30 ), col, smoothstep( 3.4, 3.9, abs( rtx ) ) ); col = mix( vec3( .85 ), col, max( smoothstep( .12, .22, abs( rtx ) ), step( .5, fract( wp.y/9. ) ) ) );
-      float cnx = wp.x + 78. + 26.*sin( wp.y*.0052 ), eau = 1. - smoothstep( 8., 9., abs( cnx ) );
+      // une route de campagne ; un canal tout droit, bordé de peupliers, au-delà de Bruges
+      float rtx = wp.x - 52.*sin( wp.y*.0041 + 1. ) - 96.; col = mix( vec3( .27, .28, .30 ), col, smoothstep( 3.4, 3.9, abs( rtx ) ) ); col = mix( vec3( .85 ), col, max( smoothstep( .12, .22, abs( rtx ) ), step( .5, fract( wp.y/9. ) ) ) );
+      float eau = uM.w*( 1. - smoothstep( 7.4, 7.9, abs( wp.x ) ) ); col = mix( col, vec3( .70, .64, .52 ), uM.w*( 1. - smoothstep( 1.2, 1.5, abs( abs( wp.x ) - 9.3 ) ) ) );
       // la mer à gauche au départ
-      float cote = wp.x + 34. + max( 0., wp.y - 260. )*.55 + 5.*sin( wp.y*.03 ); col = mix( vec3( .86, .76, .53 )*( .95 + .1*f1 ), col, smoothstep( 26., 40., cote + 6.*nn1 ) ); eau = max( eau*step( 40., cote ), 1. - smoothstep( -1., 1., cote ) );
-      vec3 me = mix( vec3( .05, .25, .38 ), vec3( .10, .42, .52 ), smoothstep( -60., 0., cote ) ); me *= .9 + .22*n2( wp*vec2( .16, .35 ) + uV.y*.5 ); me = mix( me, vec3( .93, .97, 1. ), smoothstep( .62, .8, n2( wp*vec2( .09, .4 ) + vec2( uV.y*.35, 0. ) ) )*( .25 + .6*smoothstep( -16., 0., cote ) )*step( -400., cote - 30. )*smoothstep( -30., 6., cote - 4. + 3.*sin( uV.y ) ) );
-      col = mix( col, me, eau );
-      // les villes : pavés gris, et la place sous nos pieds
-      float vb = length( ( wp - vec2( ${BRUGES.x}., ${BRUGES.s}. ) )*vec2( 1., .9 ) ); col = mix( vec3( .52, .47, .42 )*( .88 + .2*f1 ), col, smoothstep( 98., 106., vb + 9.*nn1 ) );
-      float brx = smoothstep( ${ARCHE.s - 130}., ${ARCHE.s - 90}., wp.y ); vec3 parc = vec3( .32, .55, .20 )*( .92 + .14*f1 ); float al = min( abs( wp.x ) - 9., abs( abs( wp.x ) - 52. ) - 4. ); parc = mix( vec3( .82, .74, .58 ), parc, smoothstep( -.3, .3, al ) );
-      vec3 ville = vec3( .40, .39, .40 )*( .9 + .15*f1 );
-      // vus de haut, les toits continuent plus loin que les maisons en relief
-      { float rg = floor( wp.y/27. + .5 ), px = wp.x - 9.*mod( rg, 2. ), cl = floor( px/36. + .5 ); vec2 lo = vec2( px - cl*36., wp.y - rg*27. ); float ma = step( abs( lo.x ), 15.8 )*step( abs( lo.y ), 11.6 ), qm = floor( ( lo.x + 15.8 )/7.9 ), ht = h2( vec2( cl*7. + qm, rg*3. + step( 0., lo.y ) ) ); vec3 toit = ht < .5 ? vec3( .60, .27, .20 ) : ht < .8 ? vec3( .25, .27, .32 ) : vec3( .50, .33, .24 ); toit *= .84 + .24*step( 6.5, abs( lo.y ) )*step( 0., lo.y ) + .24*step( abs( lo.y ), 6.5 )*step( lo.y, 0. ); toit *= .9 + .2*step( .25, abs( fract( ( lo.x + 15.8 )/7.9 ) - .04 ) ); float vert = step( .93, h2( vec2( cl, rg ) + 5. ) ); ville = mix( ville, mix( toit, vec3( .26, .46, .17 )*( .85 + .3*f1 ), vert ), ma*step( 71., uV.z + length( vW.xz )*.3 ) ); } vec3 bx = mix( parc, ville, smoothstep( ${ARCHE.s + 90}., ${ARCHE.s + 100}., wp.y ) ); col = mix( col, bx, brx );
-      vec2 gp = abs( wp - vec2( ${PLACE.x}., ${PLACE.s}. ) ); if( gp.x < 60. && gp.y < 50. ){ vec2 pv = wp*1.9; pv.x += .5*mod( floor( pv.y ), 2. ); vec2 pf = fract( pv ); float jt = smoothstep( .02, .10, min( min( pf.x, 1. - pf.x ), min( pf.y, 1. - pf.y ) ) ); float loin = smoothstep( 26., 70., uV.z + length( vW.xz )*.35 ); vec3 pave = vec3( .50, .46, .42 )*( .78 + .42*h2( floor( pv ) ) ); pave = mix( pave*mix( .55, 1., jt ), vec3( .47, .435, .40 ), loin ); col = pave; }
-      diffuseColor.rgb = pow( col, vec3( 1.35 ) );`); } }; fx(m);
+      float cote = wp.x + 34. + max( 0., wp.y - 260. )*.55 + 5.*sin( wp.y*.03 ) + ( 1. - uM.x )*1e5; col = mix( vec3( .86, .76, .53 )*( .95 + .1*f1 ), col, smoothstep( 26., 40., cote + 6.*nn1 ) ); eau = max( eau, 1. - smoothstep( -1., 1., cote ) );
+      // la piste d'Ostende
+      { float pi = uM.z*( 1. - smoothstep( 7.6, 7.8, abs( wp.x ) ) )*step( -34., wp.y )*step( wp.y, 380. ); vec3 bi = vec3( .36, .37, .39 )*( .93 + .12*f1 ); bi = mix( bi, vec3( .93 ), step( abs( wp.x ), .28 )*step( .45, fract( wp.y/12. ) )*step( 14., wp.y ) ); bi = mix( bi, vec3( .93 ), step( abs( abs( wp.x ) - 7.1 ), .16 ) ); bi = mix( bi, vec3( .93 ), step( 8., wp.y )*step( wp.y, 14. )*step( .5, fract( wp.x/1.9 + .25 ) )*step( abs( wp.x ), 6.4 ) ); col = mix( col, bi, pi ); }
+      vec3 me = mix( vec3( .05, .25, .38 ), vec3( .10, .42, .52 ), smoothstep( -60., 0., cote ) ); me = mix( vec3( .10, .27, .28 ), me, uM.x ); me *= .9 + .22*n2( wp*vec2( .16, .35 ) + uV.y*.5 ); me = mix( me, vec3( .93, .97, 1. ), uM.x*smoothstep( .62, .8, n2( wp*vec2( .09, .4 ) + vec2( uV.y*.35, 0. ) ) )*( .25 + .6*smoothstep( -16., 0., cote ) )*step( -400., cote - 30. )*smoothstep( -30., 6., cote - 4. + 3.*sin( uV.y ) ) );
+      // au-delà du plan de Bruxelles, les toits continuent
+      if( uM.y > 0. ){ float rg = floor( wp.y/27. + .5 ), px = wp.x - 9.*mod( rg, 2. ), cl = floor( px/36. + .5 ); vec2 lo = vec2( px - cl*36., wp.y - rg*27. ); float ma = step( abs( lo.x ), 15.8 )*step( abs( lo.y ), 11.6 ), qm = floor( ( lo.x + 15.8 )/7.9 ), ht = h2( vec2( cl*7. + qm, rg*3. + step( 0., lo.y ) ) ); vec3 toit = ht < .4 ? vec3( .56, .27, .21 ) : ht < .8 ? vec3( .28, .30, .35 ) : vec3( .50, .36, .28 ); toit *= .84 + .24*step( 6.5, abs( lo.y ) )*step( 0., lo.y ) + .24*step( abs( lo.y ), 6.5 )*step( lo.y, 0. ); vec3 ville = vec3( .42, .41, .42 )*( .9 + .15*f1 ); float vert = step( .88, h2( vec2( cl, rg ) + 5. ) ); col = mix( ville, mix( toit, vec3( .26, .46, .17 )*( .85 + .3*f1 ), vert ), ma ); eau = 0.; }
+      col = mix( col, me, eau ); vec3 fini = pow( col, vec3( 1.35 ) );
+      // le plan de la ville, peint d'après la vraie carte
+      if( uTr.w > 0. ){ vec2 tu = vec2( ( wp.x + uTr.x )/( 2.*uTr.x ), ( wp.y - uTr.y + uTr.z )/( 2.*uTr.z ) ); if( tu.x > .002 && tu.x < .998 && tu.y > .002 && tu.y < .998 ){ vec4 pl = texture2D( uPlan, tu ); float eo = smoothstep( .25, .6, pl.b - max( pl.r, pl.g*1.15 ) ); vec3 mv = vec3( .035, .13, .15 )*( .8 + .5*n2( wp*vec2( .5, .5 ) + uV.y*.4 ) ) + vec3( .30, .36, .38 )*smoothstep( .66, .86, n2( wp*vec2( .22, .9 ) + vec2( uV.y*.3, uV.y*.1 ) ) ); pl.rgb = mix( pl.rgb*( .90 + .2*f1 ), mv, eo ); fini = mix( fini, pl.rgb, pl.a ); } }
+      vec2 gp = abs( wp - vec2( 0., ${PLACE.s}. ) ); if( gp.x < 33. && gp.y < 22. ){ vec2 pv = wp*1.9; pv.x += .5*mod( floor( pv.y ), 2. ); vec2 pf = fract( pv ); float jt = smoothstep( .02, .10, min( min( pf.x, 1. - pf.x ), min( pf.y, 1. - pf.y ) ) ); float loin = smoothstep( 26., 70., uV.z + length( vW.xz )*.35 ); vec3 pave = vec3( .50, .46, .42 )*( .78 + .42*h2( floor( pv ) ) ); pave = mix( pave*mix( .55, 1., jt ), vec3( .47, .435, .40 ), loin ); fini = pow( pave, vec3( 1.35 ) ); }
+      diffuseColor.rgb = fini;`); } }; fx(m);
   const g = new THREE.PlaneGeometry(1700, 1700, 60, 60); g.rotateX(-PI/2); sol = new THREE.Mesh(g, m); sol.frustumCulled = false; sol.receiveShadow = true; sol.visible = false; return sol;
 }
 // ---------- le décor au sol, toujours le même au même endroit ----------
 const hh = (a, b) => { const x = Math.sin(a*127.1 + b*311.7)*43758.5453; return x - Math.floor(x); };
-const cote = (x, s) => x + 34 + Math.max(0, s - 260)*.55 + 5*Math.sin(s*.03);
-const libre = (x, s) => cote(x, s) > 46 && Math.abs(x + 78 + 26*Math.sin(s*.0052)) > 13 && Math.abs(x - 52*Math.sin(s*.0041 + 1) - 40) > 9 && Math.hypot(x - BRUGES.x, (s - BRUGES.s)*.9) > 112 && s < ARCHE.s - 100;
+const cote = (x, s) => x + 34 + Math.max(0, s - 260)*.55 + 5*Math.sin(s*.03), route = (x, s) => Math.abs(x - 52*Math.sin(s*.0041 + 1) - 96) > 9;
+const libre = (x, s) => S.vol.seg === 0 ? cote(x, s) > 46 && route(x, s) && (Math.abs(x) > 26 || s > 430) : Math.abs(x) > 24 && route(x, s) && Math.hypot(x/415, (s - BRUGES.s)/380) > 1;
 const TUILES = ['#c96f4e', '#d9a06a', '#e6d9bd', '#b85a44', '#dcc08c', '#8f4f3e', '#efe3cc'];
-function campagne(haut){
+function campagne(){
   const a0 = Math.floor((S.pos - 30)/26), n = view.leger ? 11 : 17; for(let i = 0; i < n; i++) for(let j = -7; j <= 7; j++){
     const a = a0 + i, r = hh(a, j), x = j*24 + (hh(a, j + 40) - .5)*20, s = a*26 + hh(a, j + 80)*22, z = Z(s); if(z > 26 || r > .62 || !libre(x, s)) continue; const sc = 1 + r;
-    if(r < .22) put('tree', x, 0, z, 1.5*sc, r*30); else if(r < .34) put('poplar', x, 0, z, 1.4*sc, r*20); else if(r < .42) put('bush', x, 0, z, 1.6*sc, r*9); else if(r < .50) put(['house', 'house2', 'house3'][a % 3 < 0 ? 0 : a % 3], x, 0, z, 1.35, r*40); else if(r < .54){ for(let k = 0; k < 2; k++) put('cow', x + k*4, 0, z + k*3, 1.2, r*50 + k); } else if(r < .575) put('hay', x, 0, z, 1.4, r*12); else if(r < .59){ put('windmill', x, 0, z, 1.7); put('sails', x, 8.2*1.7/1.1, z + 4, 1.7, 0, null, 0, time*.6 + r*9); } }
+    if(r < .22) put('tree', x, 0, z, 1.5*sc, r*30); else if(r < .34) put('poplar', x, 0, z, 1.4*sc, r*20); else if(r < .42) put('bush', x, 0, z, 1.6*sc, r*9); else if(r < .47) put(['house', 'house2', 'house3'][a % 3 < 0 ? 0 : a % 3], x, 0, z, 1.35, r*40); else if(r < .54){ for(let k = 0; k < 2; k++) put('cow', x + k*4, 0, z + k*3, 1.2, r*50 + k); } else if(r < .575) put('hay', x, 0, z, 1.4, r*12); else if(r < .59) moulin(x, z, 1.7, r*9); }
+  if(S.vol.seg === 1){ const b = Math.floor(S.pos/15); for(let i = -1; i < 26; i++){ const s = (b + i)*15; if(Math.abs(s - BRUGES.s) < 392) continue; for(const c of [-1, 1]) put('poplar', c*(12.6 + hh(b + i, c)*.8), 0, Z(s), .8 + hh(b + i, c + 3)*.25, i); } for(let i = 0; i < 3; i++){ const s = BRUGES.s + 520 + i*300 + (time*2.2) % 60, z = Z(s); if(z < 30 && z > -420) put('barque', (i % 2 ? 1 : -1)*3, .05, z, 1.6, 0, VIF[i]); } }
 }
-const RUES = []; for(let k = 0; k < 3; k++) for(let i = 0; i < 26 + k*8; i++){ const n = 26 + k*8, a = i/n*2*PI; RUES.push([Math.cos(a)*(52 + k*19), Math.sin(a)*(50 + k*19), Math.atan2(-Math.cos(a), Math.sin(a))]); }
-function bruges(){
-  const z0 = Z(BRUGES.s); if(z0 > 160 || z0 < -760) return; put('v_beffroi', BRUGES.x, 0, z0 + 6, 1);
-  RUES.forEach(([x, z, ry], i) => { if(Math.abs(z) < 7 && x > 0) return; const X = BRUGES.x + x, zz = z0 + z; put('v_pignon', X, 0, zz, .92 + hh(i, 3)*.22, ry, TUILES[i % 7]); });
-  for(let i = 0; i < 14; i++) put('pieton' + i % 4, BRUGES.x + (hh(i, 1) - .5)*52, 0, z0 + 16 + hh(i, 2)*20, 1.05, i, TUILES[i % 7]);
+const moulin = (x, z, k, t) => { put('windmill', x, 0, z, k); put('sails', x, 8.2*k/1.1, z + 4*k/1.7, k, 0, null, 0, time*.6 + t); };
+// ---------- les villes : bâties une fois d'après leur plan, puis posées d'un bloc (rien à recalculer à chaque image) ----------
+let scene3 = null, mat3 = null; export function attache(sc, mat){ scene3 = sc; mat3 = mat; }
+const LIEU = { 1:['bruges', BRUGES.s - 1], 2:['cinq', ARCHE.s], 3:['gplace', PLACE.s] }; let ville = null;
+function rangeVille(){ if(!ville) return; scene3.remove(ville.g); for(const m of ville.g.children) m.dispose(); if(ville.tex) ville.tex.dispose(); uPlan.value = null; uTr.value.w = 0; ville = null; }
+// en petites étapes, une par image, pendant la carte
+function preparVille(seg){
+  if(!ville || ville.seg !== seg){ rangeVille(); if(!LIEU[seg]) return true; const [n, s] = LIEU[seg]; ville = { seg, V:VILLES[n], s, etape:0, g:new THREE.Group() }; ville.g.visible = false; scene3.add(ville.g); return false; }
+  const v = ville, V = v.V; if(v.etape === 0){ v.b = batit(V, view.leger ? .8 : 1); v.lots = lots(V, v.b); v.etape = 1; return false; }
+  if(v.etape === 1){ if(!v.lots.length){ v.etape = 2; return false; } const [n, l] = v.lots.shift(), m = new THREE.InstancedMesh(model(n), mat3, l.length), c = m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.length*3).fill(1), 3); l.forEach(([x, y, z, sx, sy, sz, ry, k], i) => { _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_v.set(x, y, z), _q, _p.set(sx, sy, sz)); m.setMatrixAt(i, _m); if(k){ _c.set(k); c.setXYZ(i, _c.r, _c.g, _c.b); } }); m.frustumCulled = false; m.castShadow = v.seg === 1 ? !/^m_(buisson|toit)$/.test(n) : !/^m_[^a]/.test(n); m.receiveShadow = true; v.g.add(m); return false; }
+  if(v.etape === 2){ const t = v.tex = new THREE.CanvasTexture(peintPlan(V, document.createElement('canvas'), view.leger ? 1024 : 2048)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; uPlan.value = t; uTr.value.set(V.larg, v.s + V.cs, V.long, 1); v.etape = 3; }
+  return true;
 }
-function bruxelles(){
-  const v = S.vol;
-  const z0 = Z(ARCHE.s); if(z0 < 190 && z0 > -780) put('v_arcades', ARCHE.x, 0, z0 + 6.5, 1);
-  if(z0 < 140 && z0 > -700) for(let i = 0; i < 26; i++) for(const s of [-1, 1]) if(i % 2 || view.leger !== true) put('tree', s*(64 + (i % 3)*13), 0, z0 + 90 - i*8, 2.1, i);
-  // les pâtés de maisons autour de la Grand-Place
-  const a = Math.floor((S.pos - 60)/27); for(let i = 0; i < 26; i++) for(let j = -6; j <= 6; j++){ const s = (a + i)*27, x = j*36 + ((a + i) % 2 ? 9 : 0); if(s < ARCHE.s + 128 || s > PLACE.s + 420 || (Math.abs(x - PLACE.x) < 66 && Math.abs(s - PLACE.s) < 54)) continue; const z = Z(s), bas = v.cy !== undefined && v.cy < 40; if(z > 120 || z < (bas ? -190 : view.leger ? -250 : -400) || (bas && Math.abs(x) > 130)) continue; put('v_ilot', x, 0, z, 1.06 + hh(a + i, j)*.2, hh(a + i, j + 9) > .5 ? PI : 0); }
+const _p = new THREE.Vector3();
+function lots(V, b){
+  const L = {}, met = (n, ...a) => (L[n] = L[n] || []).push(a), pl = V.places[0], pres = (x, s) => V === VILLES.bruges && x > -50 && x < 52 && s > -94 && s < 4;
+  for(const n in b.maisons) for(const [x, s, ry, w, H, c, d] of b.maisons[n]) if(n === 'm_brug' && pres(x, s) && Math.abs(x) + Math.abs(s + 42) > 40) met('v_pignon', x, 0, -s, w/6, .82*H + .1, d/10, ry, c), Math.sin(ry) < -.5 || Math.cos(ry) < -.5 ? met('v_auvent', x + Math.sin(ry)*.1, 0, -s + Math.cos(ry)*.1, w/6, 1, 1, ry, Math.round(x + s) % 3 ? '#1f7a4a' : '#c9302c') : 0; else met(n, x, 0, -s, w, n === V.maison ? H : .8 + (H - .85), d, ry, c);
+  for(const [x, s, k, j] of b.arbres) met(j ? 'm_buisson' : 'm_arbre', x, 0, -s, k, k*(.9 + hh(x, s)*.3), k, x, ['#ffffff', '#e6f0cf', '#d8e8d8'][Math.floor(hh(s, x)*3)]); for(const [x, s, a, l, w] of b.ponts) met('m_pont', x, -.1, -s, l + 7, 1, w + 1.6, a, null);
+  for(const [n, x, s, ry, k] of V.gros) if(n) met(n, x, 0, -s, k, k, k, ry, null); return Object.entries(L);
+}
+function dansVille(){                                                     // ce qui bouge : moulins, barques, passants, bus
+  const v = ville; if(!v || v.etape < 3) return; v.g.visible = true; v.g.position.set(0, 0, S.pos - v.s); const X = (x, s) => [x, Z(v.s + s)]; if(v.seg !== 1) return;
+  v.V.moulins.forEach(([x, s], i) => { const [a, z] = X(x, s); moulin(a, z, 1.7, i); }); const p = v.V.eaux[3].p; for(let i = 0; i < 5; i++){ let u = (time*3.2 + i*74) % 370, k = 0; while(k + 1 < p.length){ const dx = p[k + 1][0] - p[k][0], ds = p[k + 1][1] - p[k][1], d = Math.hypot(dx, ds); if(u < d){ const [a, z] = X(p[k][0] + dx*u/d, p[k][1] + ds*u/d); put('barque', a, .1, z, 1.3, Math.atan2(-dx, ds), VIF[i]); break; } u -= d; k++; } }
+  for(let i = 0; i < 24; i++){ const [a, z] = X((hh(i, 1) - .5)*62, -14 - hh(i, 2)*60); put('pieton' + i % 4, a + Math.sin(time*.3 + i)*2, 0, z, 1.05, i, TUILES[i % 7]); }
 }
 // ---------- la Grand-Place ----------
 const MUR = []; { const { l:L, p:P } = { l:30.5, p:19.5 }, W = o => o.w;
   MUR.push(['gp_hotel', -3.4, -P, 0]); let x = 19.2; for(const [n, o] of MAISONS_GP.sud){ x += W(o)/2; MUR.push([n, x + .1, -P, 0]); x += W(o)/2; } x = -24.5; for(const [n, o] of [MAISONS_GP.nord[1], MAISONS_GP.nord[3]]){ MUR.push([n, x + W(o)/2 - 5.2, -P, 0]); x += W(o); }
   MUR.push(['gp_roi', 0, P, PI]); x = 13.6; for(const [n, o] of [...MAISONS_GP.nord, MAISONS_GP.ouest[1]]){ x += W(o)/2; MUR.push([n, x, P, PI]); x += W(o)/2; } x = -13.6; for(const [n, o] of [MAISONS_GP.ouest[2], ...MAISONS_GP.nord.slice().reverse()]){ x -= W(o)/2; MUR.push([n, x, P, PI]); x -= W(o)/2; }
   MUR.push(['gp_ducs', L, 0, -PI/2]); let z = -P + 6.1; for(const [n, o] of MAISONS_GP.ouest.slice().reverse()){ z += W(o)/2; MUR.push([n, -L, z - .3, PI/2]); z += W(o)/2; } MUR.push(['gp_m9', L, -P + 2.4, -PI/2], ['gp_m11', L, P - 2.4, -PI/2]); }
-export const NOMS = ['v_ailes', 'v_helice', 'v_anneau', 'v_ballon', 'v_nuage', 'v_pignon', 'v_beffroi', 'v_arcades', 'v_ilot', 'v_para', 'v_cible', 'gp_lampe', 'gp_tapis', 'gp_ducs', 'gp_roi', 'gp_hotel', ...new Set(MUR.map(m => m[0]))];
+export const NOMS = ['v_ailes', 'v_helice', 'v_anneau', 'v_ballon', 'v_nuage', 'v_carte', 'v_hangar', 'v_potence', 'v_fusee', 'v_pignon', 'v_auvent', 'v_beffroi', 'v_prov', 'v_nd', 'v_salv', 'v_eglise', 'v_arcades', 'v_halle', 'v_musee', 'v_cath', 'v_justice', 'v_para', 'v_cible', 'gp_lampe', 'gp_tapis', 'gp_ducs', 'gp_roi', 'gp_hotel', ...new Set(MUR.map(m => m[0]))];
 let pret = 0; export function prepare(){ if(pret < NOMS.length) model(NOMS[pret++]); return pret >= NOMS.length; }                 // un modèle à la fois, pour ne pas bloquer l'image
 const LAMPES = []; for(const x of [-20, -7, 7, 20]) for(const z of [-13.4, 13.4]) LAMPES.push([x, z]);
 const GENS = [...Array(34)].map((_, i) => { const a = hh(i, 5)*2*PI, r = .72 + hh(i, 6)*.24; return { x:Math.cos(a)*27*r, z:Math.sin(a)*15.6*r, d:hh(i, 7)*2*PI, k:i % 4, v:i % 3 ? 0 : .7, c:TUILES[i % 7] }; });
@@ -80,23 +93,52 @@ function grandPlace(dt){
   for(const [x, z, c] of [[-25, -14.6, 0], [-25, 14, 1], [24.6, -8, 2], [24.6, 8, 3], [16, 15.4, 4]]) put('terrasse', x0 + x, 0, z0 + z, .8, 0, VIF[c]);
 }
 // ---------- l'avion et le pilote ----------
-function pose(n, ox, oy, oz, s = 1, c = null, o = {}){ const v = S.vol; _e.set(v.tangage, v.lace, v.roulis); _q.setFromEuler(_e); _v.set(ox, oy - .9, oz + 2.0).applyQuaternion(_q); put(n, v.x + _v.x, v.ay + _v.y, -ZV + _v.z, s, v.lace + (o.ry || 0), c, v.tangage + (o.rx || 0), v.roulis + (o.rz || 0)); return [v.x + _v.x, v.ay + _v.y, -ZV + _v.z]; }
+const A = { x:0, y:0, z:0, k:1, rx:0, ry:0, rz:0 };
+function pose(n, ox, oy, oz, s = 1, c = null, o = {}){ _e.set(A.rx, A.ry, A.rz); _q.setFromEuler(_e); _v.set(ox, oy - .9, oz + 2.0).multiplyScalar(A.k).applyQuaternion(_q); put(n, A.x + _v.x, A.y + _v.y, A.z + _v.z, s*A.k, A.ry + (o.ry || 0), c, A.rx + (o.rx || 0), A.rz + (o.rz || 0)); return [A.x + _v.x, A.y + _v.y, A.z + _v.z]; }
+const titine = () => { pose('p_titine', 0, 0, 0, 1, view.paint); pose('pilote', 0, 0, 0); pose('v_ailes', 0, 0, 0); for(const s of [-1, 1]) pose('v_fusee', s*1.02, .56, -.5); };
 function avion(dt){
-  const v = S.vol; v.ay = v.y + .9 + (v.ph === 'piste' && v.y < 1.4 ? Math.sin(time*31)*.03 : Math.sin(time*2.1)*.12); pose('p_titine', 0, 0, 0, 1, view.paint); pose('pilote', 0, 0, 0); pose('v_ailes', 0, 0, 0); const h = pose('v_helice', 0, .74, -3.95, 1, null, { rz:v.heli }); if(v.v > 8) glow.put(h[0], h[1], h[2] - .1, 2.6, 0, _c.setRGB(.10, .10, .10));
-  if(v.turbo) for(const s of [-1, 1]){ _v.set(s*.62, -.2, 2.4).applyQuaternion(_q); burst(v.x + _v.x, v.ay + _v.y, ZV - _v.z, 'fire', 1); }
+  const v = S.vol; v.ay = v.y + .9 + (v.ph === 'piste' && v.y < 1.4 ? Math.sin(time*31)*.03 : Math.sin(time*2.1)*.12); Object.assign(A, { x:v.x, y:v.ay, z:-ZV, k:1, rx:v.tangage, ry:v.lace, rz:v.roulis }); titine(); const h = pose('v_helice', 0, .74, -3.95, 1, null, { rz:v.heli }); if(v.v > 8) glow.put(h[0], h[1], h[2] - .1, 2.6, 0, _c.setRGB(.10, .10, .10));
+  if(v.turbo) for(const s of [-1, 1]){ _v.set(s*1.02, -.34, 2.9).applyQuaternion(_q); burst(v.x + _v.x, v.ay + _v.y, ZV - _v.z, 'fire', 1); glow.put(v.x + _v.x, v.ay + _v.y, -ZV + _v.z, 2.4 + Math.random(), 0, _c.setRGB(1, .55, .16)); }
   if(Math.abs(v.roulis) > .28 || v.turbo) for(const s of [-1, 1]){ _v.set(s*3.4, 1.8, .3).applyQuaternion(_q); traine.push({ x:v.x + _v.x, y:v.ay + _v.y, s:S.pos + ZV - _v.z, t:0 }); }
   if(v.y < 9) blob.put(v.x, .06, -ZV, 7 - v.y*.4, 0, null, 0, 0, 1, 5);
 }
 const traine = [];
 export function dessine(dt, ctx){
-  const v = S.vol; uV.value.set(S.pos, time, 0, 0); sol.position.set(Math.round(v.x/50)*50, 0, -250);
-  const haut = v.ph === 'chute' || v.ph === 'para' || v.ph === 'pretsaut' || v.ph === 'monte', pose_ = v.ph === 'pose' || v.ph === 'fini'; uV.value.z = pose_ ? 0 : haut ? (v.cy === undefined ? v.y : v.cy) : v.y; prepare();
-  if(v.s < ARCHE.s - 60) campagne(); if(v.s < BRUGES.s + 400) bruges(); if(v.s > ARCHE.s - 760) bruxelles(); if(v.s > PLACE.s - 640) grandPlace(dt);
-  for(const a of v.anneaux){ const z = Z(a.s); if(z > 20 || z < -430 || a.st === 1) continue; put('v_anneau', a.x, a.y, z, a.st < 0 ? .8 : 1 + .03*Math.sin(time*4 + a.s), 0, null, 0, time*.5); if(!a.st) for(let i = 0; i < 8; i++){ const b = i*PI/4 + time*1.4; glow.put(a.x + Math.cos(b)*5.2, a.y + Math.sin(b)*5.2, z + .5, 1.5, 0, _c.setRGB(.7, .5, .16)); } }
-  if(v.s > 900 && v.s < 2200) for(let i = 0; i < 9; i++){ const s = 1040 + i*135, z = Z(s); if(z < 30 && z > -500) put('v_ballon', (i % 2 ? 1 : -1)*(46 + hh(i, 4)*26), 18 + hh(i, 5)*24 + Math.sin(time*.6 + i)*1.4, z, 1.1, i); }
-  for(let i = 0; i < 16; i++){ const p = 3700/16, s = i*p + 60, z = Z(s); if(z < 40 && z > -640 && !pose_) put('v_nuage', (hh(i, 1) - .5)*330, (haut ? 96 : 78) + hh(i, 2)*46, z, 1.6 + hh(i, 3)*1.6, i); }
+  const v = S.vol; uV.value.set(S.pos, time, 0, 0); sol.position.set(Math.round(v.x/50)*50, 0, -250); prepare();
+  if(v.ph === 'carte'){ sol.visible = false; preparVille(v.seg + 1); if(ville) ville.g.visible = false; maquette(v, dt); return; } sol.visible = true; if(v.seg) while(!preparVille(v.seg));
+  uM.value.set(v.seg === 0 ? 1 : 0, v.seg > 1 ? 1 : 0, v.seg === 0 ? 1 : 0, v.seg === 1 && v.s > BRUGES.s ? 1 : 0); if(v.seg === 1) uM.value.w = 1;
+  const haut = v.ph === 'chute' || v.ph === 'para' || v.ph === 'pretsaut' || v.ph === 'monte', pose_ = v.ph === 'pose' || v.ph === 'fini'; uV.value.z = pose_ ? 0 : haut ? (v.cy === undefined ? v.y : v.cy) : v.y;
+  if(v.seg < 2) campagne(); dansVille(); if(v.seg === 3) grandPlace(dt); if(v.ph === 'atelier' || (v.ph === 'piste' && v.s < 60)) atelier(v, dt);
+  if(v.seg === 1) for(const a of v.anneaux){ const z = Z(a.s); if(z > 20 || z < -430 || a.st === 1) continue; put('v_anneau', a.x, a.y, z, a.st < 0 ? .8 : 1 + .03*Math.sin(time*4 + a.s), 0, null, 0, time*.5); if(!a.st) for(let i = 0; i < 8; i++){ const b = i*PI/4 + time*1.4; glow.put(a.x + Math.cos(b)*5.2, a.y + Math.sin(b)*5.2, z + .5, 1.5, 0, _c.setRGB(.7, .5, .16)); } }
+  if(v.seg === 1) for(let i = 0; i < 9; i++){ const s = 2430 + i*125, z = Z(s); if(z < 30 && z > -500) put('v_ballon', (i % 2 ? 1 : -1)*(46 + hh(i, 4)*26), 18 + hh(i, 5)*24 + Math.sin(time*.6 + i)*1.4, z, 1.1, i); }
+  if(!pose_ && v.cy === undefined){ const b = Math.floor(S.pos/230); for(let i = 0; i < 4; i++) for(let j = 0; j < 4; j++){ const a = b + i, z = Z(a*230 + hh(a, j)*200); if(z < 40) put('v_nuage', (j - 1.5)*110 + (hh(a, j + 9) - .5)*70, (v.seg === 3 ? 150 : 84) + hh(a, j + 20)*46, z, 1.6 + hh(a, j + 30)*1.6, a + j); } }
   for(let i = traine.length - 1; i >= 0; i--){ const q = traine[i]; q.t += dt; if(q.t > .9){ traine.splice(i, 1); continue; } glow.put(q.x, q.y, Z(q.s), .5, 0, _c.setRGB(.22, .24, .26).multiplyScalar(1 - q.t/.9)); } if(traine.length > 130) traine.splice(0, traine.length - 130);
-  if(v.ph === 'chute' || v.ph === 'para' || pose_) saute(dt); else avion(dt);
+  if(v.ph === 'atelier') return; if(v.ph === 'chute' || v.ph === 'para' || pose_) saute(dt); else avion(dt);
+}
+const doux = u => u*u*(3 - 2*u), ucl = (t, a, b) => clamp((t - a)/(b - a), 0, 1);
+// ---------- l'atelier d'Ostende : la grue descend les ailes, les ouvriers apportent les fusées ----------
+function atelier(v, dt){
+  const z0 = Z(0), at = v.ph === 'atelier', t = at ? v.t : 99, e = v.eq; put('v_hangar', 0, 0, z0 + 7, 1, PI); put('v_potence', -7.6, 0, z0 - 1.6, 1, 0); for(let i = 0; i < 5; i++) put('cone', 8.6, 0, z0 - 4 - i*7, 1.1); for(let i = 0; i < 4; i++) put('cone', -8.6, 0, z0 - 11 - i*7, 1.1); put('hay', 11, 0, z0 - 6, .8, 1);
+  const ou = [[-3.4, -2.4, .9], [3.6, -1.6, -1.1], [4.6, 2.2, -2.2]]; if(!at){ ou.forEach(([x, z], i) => put('ch_danseur', x*2.1, Math.abs(Math.sin(time*7 + i))*.3, z0 + z, 1.15, i - 1)); return; }
+  const coup = v.coup ? Math.max(0, 1 - (t - v.coup)*3.2) : 0, feu = t > POSE.feu; Object.assign(A, { x:0, y:.9 - Math.sin(coup*PI)*.16 + (feu ? Math.sin(time*60)*.03 : 0), z:z0, k:1, rx:feu ? .02 : 0, ry:0, rz:Math.sin(coup*9)*coup*.03 }); pose('p_titine', 0, 0, 0, 1, view.paint); pose('pilote', 0, 0, 0);
+  const a = doux(e.ailes), h = (1 - a)*6.2, bal = (1 - a)*Math.sin(time*2.4)*.09; if(e.ailes > 0 || t > POSE.ailes[0] - 1.4){ const v0 = e.ailes < 1 ? Math.max(0, POSE.ailes[0] - t)*.9 : 0; pose('v_ailes', bal*8*(1 - a) - v0*0, h, 0, 1, null, { rz:bal, ry:(1 - a)*.5 }); if(e.ailes < 1){ const y = .9 + h - .9 + 2.7; for(const s of [-1, 1]) limb([s*1.7, y, z0 - .1], [0, 9.3, z0 - .1], 'v_cable'); } } if(e.ailes === 1) limb([0, 9.3, z0 - .1], [0, 7 + Math.sin(time*2)*.1, z0 - .1], 'v_cable');
+  if(e.helice > 0){ const q = 1 - doux(e.helice); pose('v_helice', 0, .74 + q*1.2, -3.95 - q*3, 1, null, { rz:q*9 + (t > POSE.fusees[1] + .3 ? time*26 : 0) }); }
+  const f = doux(e.fusees), dehors = ucl(t, POSE.fusees[1] + .2, POSE.fusees[1] + 1.1); for(const s of [-1, 1]){ const x = s*(1.02 + (1 - f)*7), marche = e.fusees > 0 && e.fusees < 1 ? Math.abs(Math.sin(time*9)) : 0; if(e.fusees > 0 || t > 2) pose('v_fusee', x, .56 + (f < 1 ? .5*(1 - f*f) + marche*.12 : 0), -.5, 1, null, { rz:0 }); const wx = s*(1.9 + (1 - f)*7 + dehors*6.4); put('worker', wx, marche*.14 + (dehors > 0 && dehors < 1 ? Math.abs(Math.sin(time*14))*.24 : 0), z0 + 1.1 - dehors*1.5, 1.12, s*-PI/2 + dehors*s*PI); if(f === 1 && dehors < .1 && Math.random() < dt*22) burst(s*1.5, 1.1, -z0, 'spark', 2); }
+  put('ch_danseur', 4.4 + dehors*3.4, Math.abs(Math.sin(time*(t < 3.7 ? 3 : 7)))*(t < 3.7 ? .05 : .22), z0 + 2.8, 1.15, -2.2); if(t > 3.7 && t < 4.6 && Math.random() < dt*26) burst((Math.random() - .5)*3, 2.2, -z0 + 1, 'spark', 3);
+  if(t > POSE.fusees[1] + .5) for(const s of [-1, 1]){ const [x, y, z] = pose('v_fusee', s*1.02, .56, -.5); if(Math.random() < dt*(feu ? 60 : 16)) burst(x, y, -(z + 1.6), feu ? 'fire' : 'smoke', 1); if(feu){ glow.put(x, y, z + 1.6, 2.4 + Math.random()*1.2, 0, _c.setRGB(1, .5, .14)); if(Math.random() < dt*40) burst(x*2, .4, -(z + 4), 'smoke', 1); } }
+}
+// ---------- la carte de Belgique : une petite explosion, et le bolide file vers la ville suivante ----------
+const CZ = -40; let route2 = null;
+const surRoute = (r, u) => { const [a, b] = r; if(r.boucle){ const t = u*2*PI; return [a[0] + Math.sin(t)*5, 2.6 + (1 - Math.cos(t))*3.1, a[1] + 3*Math.sin(u*PI)]; } const w = Math.sin(u*PI); return [a[0] + (b[0] - a[0])*u - (b[1] - a[1])*w*.16, 2.3 + w*Math.max(3.2, Math.hypot(b[0] - a[0], b[1] - a[1])*.22), a[1] + (b[1] - a[1])*u + (b[0] - a[0])*w*.16]; };
+function maquette(v, dt){
+  const de = LL(...VILLE[ETAPES[v.seg].ville]), a = LL(...VILLE[ETAPES[v.seg + 1].ville]), r = [de, a]; r.boucle = v.seg === 2; route2 = r; put('v_carte', 0, 0, CZ, 1); const M2 = (n, k, l, dx, dz, ry = 0) => { const [x, z] = LL(...VILLE[l]); put(n, x + dx, 1.62, CZ + z + dz, k, ry); };
+  M2('v_beffroi', .062, 'bruges', 1.5, -.6); M2('v_arcades', .055, 'bruxelles', 3.0, .4); M2('gp_hotel', .07, 'bruxelles', -2.6, 1.4); M2('v_hangar', .11, 'ostende', -1.2, 1.2);
+  const u = doux(ucl(v.t, .55, CARTE - .7)), p = surRoute(r, u), q = surRoute(r, Math.min(1, u + .02)), o = surRoute(r, Math.max(0, u - .02)), dx = q[0] - o[0], dy = q[1] - o[1], dz = q[2] - o[2]; const ry = Math.atan2(-dx, -dz), rx = Math.atan2(dy, Math.hypot(dx, dz)); Object.assign(A, { x:p[0], y:p[1], z:CZ + p[2], k:.36, ry, rx, rz:Math.sin(time*5)*.12 });
+  if(v.t < .55) Object.assign(A, { rx:.3, ry:r.boucle ? -PI/2 : Math.atan2(-(a[0] - de[0]), -(a[1] - de[1])), y:2.3 }); titine(); pose('v_helice', 0, .74, -3.95, 1, null, { rz:time*30 });
+  if(v.t > .3 && !v.eclat){ v.eclat = 1; burst(de[0], 2.4, -(CZ + de[1]), 'fire', 16); burst(de[0], 2.2, -(CZ + de[1]), 'smoke', 12); burst(de[0], 2.4, -(CZ + de[1]), 'spark', 24); } if(v.t < .3) v.eclat = 0; const k = v.t - .3; if(k > 0 && k < .5){ glow.put(de[0], 2.6, CZ + de[1], 14*k + 3, 0, _c.setRGB(1, .7, .3).multiplyScalar(1 - k*2)); }
+  if(u > 0 && u < 1) for(const s of [-1, 1]){ const [x, y, z] = pose('v_fusee', s*1.02, .56, .9); glow.put(x, y, z, 1.3 + Math.random()*.6, 0, _c.setRGB(1, .55, .16)); }
+  for(let i = 0; i < 44; i++){ const w = i/44; if(w > u) break; const c = surRoute(r, w); if(i % 2) glow.put(c[0], c[1], CZ + c[2], .7, 0, _c.setRGB(.9, .82, .6)); }
+  if(u >= 1){ const b = Math.abs(Math.sin((v.t - CARTE)*6)); glow.put(a[0], 2.4, CZ + a[1], 5 + b*3, 0, _c.setRGB(.8, .3, .2)); }
 }
 // ---------- le saut ----------
 function saute(dt){
@@ -112,13 +154,15 @@ function saute(dt){
 const K = { p:new THREE.Vector3(), q:new THREE.Quaternion(), c:new THREE.PerspectiveCamera(), fov:60, ph:'' };
 export function camera(cam, dt, port, W, H){
   const v = S.vol, sh = S.shake || 0, c = K.c, fixe = v.ph === 'pose' || v.ph === 'fini'; let fov = port ? 78 : 58, lisse = 7, haut = 0; const reb = (x, y, z) => c.position.set(x, y, z);
-  if(v.ph === 'visite'){ const m = v.tour, a = v.phi - .34, R = v.r + (port ? 17 : 13); reb(m.x + R*Math.cos(a), v.y + 4.5, Z(m.s + R*Math.sin(a))); _v.set(vf(v.x, m.x, .62), vf(v.y, m.vise, .5), vf(-ZV, Z(m.s), .62)); c.lookAt(_v); fov = port ? 84 : 60; lisse = 3.2; }
+  if(v.ph === 'carte' && route2){ const r = route2, u = doux(ucl(v.t, .5, CARTE - .6)), zo = doux(ucl(v.t, CARTE - 1.1, CARTE)), p = surRoute(r, u), lo = Math.hypot(r[1][0] - r[0][0], r[1][1] - r[0][1]), d = (port ? 26 : 15) + lo*(port ? .8 : .5) + (r.boucle ? 4 : 0) - zo*(port ? 12 : 8); const mx = r[0][0]*.35 + r[1][0]*.65*0 + p[0]*.65, mz = r[0][1]*.35 + p[2]*.65; reb(mx*(1 - zo) + r[1][0]*zo, d*.82, CZ + mz*(1 - zo) + r[1][1]*zo + d*.72); _v.set(mx*(1 - zo) + r[1][0]*zo, r.boucle ? 4 : 2, CZ + mz*(1 - zo) + r[1][1]*zo); c.lookAt(_v); fov = port ? 62 : 52; lisse = 6; }
+  else if(v.ph === 'atelier'){ const t = v.t, z0 = -ZV; if(t < 4){ const k = t/4; reb((port ? 7.5 : 6.2) - k*1.8, 1.5 + k*.7, z0 - (port ? 14 : 10.5) + k*2); _v.set(-.2, 3.7 - k*1.6, z0); } else if(t < POSE.fusees[1] + .3){ const k = (t - 4)/2.7; reb((port ? -8.4 : -6.4) + k*1.4, 1.7, z0 - 4.4 + k*2.6); _v.set(.2, 1.3, z0 - .4); } else { const k = doux(ucl(t, POSE.fusees[1] + .3, POSE.fin)); reb(3.4*(1 - k), 1.6 + k*1.5, z0 + 7 + k*(port ? 7.5 : 5)); _v.set(0, 1.5, z0 - 8); } c.lookAt(_v); fov = port ? 70 : 52; lisse = 60; }
+  else if(v.ph === 'visite'){ const m = v.tour, a = v.phi - .34, R = v.r + (port ? 17 : 13); reb(m.x + R*Math.cos(a), v.y + 4.5, Z(m.s + R*Math.sin(a))); _v.set(vf(v.x, m.x, .62), vf(v.y, m.vise, .5), vf(-ZV, Z(m.s), .62)); c.lookAt(_v); fov = port ? 84 : 60; lisse = 3.2; }
   else if(v.ph === 'chute'){ const u = Math.min(1, v.t*.9); reb(v.cx*1 + .6, v.cy + 2 + 6.2*u, -ZV + 7.5 - 4.4*u); _v.set(v.cx, v.cy - 2, -ZV - 2.6); c.up.set(0, 1, 0); c.lookAt(_v); fov = port ? 88 : 72; lisse = 9; }
   else if(v.ph === 'para'){ const u = Math.min(1, v.t*.5), bas = clamp(1 - v.cy/40, 0, 1); { const mur = Z(PLACE.s - 17.2), re = clamp((v.cy - 34)/16, 0, 1), zc = -ZV + 11.5; reb(v.cx + .5, v.cy + 7.4 - 2.6*bas + (1 - re)*Math.max(0, zc - mur)*.35, Math.min(zc, mur + (zc - mur)*re)); } _v.set(v.cx, v.cy + 1 - (port ? 7 : 5)*(1 - bas) + 1.4*bas, -ZV - 7); c.lookAt(_v); fov = port ? 82 : 64; lisse = 3; }
   else if(fixe){ const r = v.regard; reb(v.cx, 1.74 + Math.sin(time*1.3)*.008, -ZV); _e.set(r.b, r.a, 0); c.quaternion.setFromEuler(_e); fov = port ? 86 : 62; lisse = 5; }
   else { const d = port ? 15.5 : 12.4; reb(v.x*.93, v.y + (port ? 4.2 : 3.1) + v.tangage*-3, -ZV + d); _v.set(v.x + v.vx*.12, v.y + 1.1 + v.vy*.10, -ZV - 17); c.lookAt(_v); c.rotateZ(v.roulis*.28); fov += (v.v - 38)*.45; lisse = 8; if(v.ph === 'pretsaut') _v.set(0, 0, 0); }
-  const neuf = K.ph === '' || (K.ph !== v.ph && v.ph === 'piste'); K.ph = v.ph; const k = neuf ? 1 : 1 - Math.exp(-dt*lisse); if(K.pos !== undefined) K.p.z += S.pos - K.pos; K.pos = S.pos; K.p.lerp(c.position, k); K.q.slerp(c.quaternion, k); K.fov += (fov - K.fov)*Math.min(1, dt*3);
-  cam.position.copy(K.p); if(sh) cam.position.add(_v.set(rand(-1, 1)*sh*.6, rand(-1, 1)*sh*.6, 0)); cam.position.y = Math.max(1.2, cam.position.y); cam.quaternion.copy(K.q); cam.fov = K.fov; cam.setViewOffset(W, H, 0, port && !fixe ? H*.03 : 0, W, H); cam.updateProjectionMatrix();
+  const cle = v.ph === 'atelier' ? 'at' + (v.t < 4 ? 0 : v.t < POSE.fusees[1] + .3 ? 1 : 2) : v.ph === 'carte' ? 'carte' : 'seg' + v.seg, neuf = K.ph === '' || (K.cle !== cle && !(cle === 'seg0' && K.cle === 'at2')); K.cle = cle; K.ph = v.ph; const k = neuf ? 1 : 1 - Math.exp(-dt*lisse); if(K.pos !== undefined) K.p.z += S.pos - K.pos; K.pos = S.pos; K.p.lerp(c.position, k); K.q.slerp(c.quaternion, k); K.fov += (fov - K.fov)*(neuf ? 1 : Math.min(1, dt*3));
+  cam.position.copy(K.p); if(sh) cam.position.add(_v.set(rand(-1, 1)*sh*.6, rand(-1, 1)*sh*.6, 0)); cam.position.y = Math.max(1.2, cam.position.y); cam.quaternion.copy(K.q); cam.fov = K.fov; cam.setViewOffset(W, H, 0, port && !fixe && v.ph !== 'carte' ? H*.03 : 0, W, H); cam.updateProjectionMatrix();
 }
 const vf = (a, b, k) => a + (b - a)*k;
-export const oublie = () => { K.ph = ''; K.pos = undefined; traine.length = 0; };
+export const range = () => { rangeVille(); }; export const oublie = () => { K.ph = ''; K.pos = undefined; traine.length = 0; };
