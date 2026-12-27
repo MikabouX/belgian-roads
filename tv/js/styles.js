@@ -294,6 +294,26 @@ input{width:560;height:66;dessin:curseur;radius:20}
 #toast.on{opacity:1}
 #fondu{couche:4.5;left:0;top:0;width:1920;height:1080;marge:0;background:#05070b;opacity:0;transition:.34}
 #fondu.on{opacity:1}
+/* sans-faute : étoiles brillantes ; niveau caché */
+.stars.super{color:#fff4bf40}
+.super .on,.objs.super .on .ic,.big.super i.on{color:#fff4bf}
+.stars.super,.cubs.super{background:#ffb02e59;radius:26;padding:4 14}
+.parfait{display:flex;dir:row;align:center;justify:center;gap:12;color:#fff4bf;size:30}
+.parfait b{color:#ffcf2e;size:34}
+.stage.secret .pan{background:#1c1640;image:none}
+.stage.secret .stars{display:flex;dir:row;align:center;gap:10}
+/* mode bébé */
+#bb{display:block}
+#bb .f{couche:6;bottom:64;width:330;height:250;radius:64;display:flex;align:center;justify:center}
+#bb .g{left:90;background:#ffd02ee6;color:#1c1c21}
+#bb .d{right:90;background:#e23a2ee6;color:#ffffff}
+#bb .f svg{width:190;height:190}
+#bb .f.on{background:#ffffff;color:#0b53b0}
+#bb .n{couche:6;left:90;top:60;display:flex;dir:row;align:center;gap:18;background:#0d1320b0;radius:60;padding:14 40 14 24;size:80;weight:900;line-height:1}
+#bb .n img{width:92}
+#bb .n.pop{anim:saute .4}
+#bb .x{couche:6;right:90;top:60;max-width:420;background:#0d132090;radius:24;padding:16 26;size:27;weight:700;text-align:center}
+#bb .x i{display:none}
 #boot,#pad,#c{display:none}
 #pops{display:block}
 `;

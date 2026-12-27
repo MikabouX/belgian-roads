@@ -112,6 +112,7 @@ class Pool {
     this.cap = cap; this.n = 0; const m = this.mesh = new THREE.InstancedMesh(geo, mat, cap);
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     m.frustumCulled = false; m.castShadow = !!o.cast; m.receiveShadow = !!o.receive; m.renderOrder = o.order || 0; m.count = 0; m.visible = false; scene.add(m);
+    const om = geo.userData.ombre; if(om){ const n = geo.drawRange.count; m.onBeforeShadow = () => geo.setDrawRange(om[0], om[1]); m.onAfterShadow = () => geo.setDrawRange(0, n); }
   }
   put(x, y, z, s = 1, ry = 0, color, rx = 0, rz = 0, sy, sz){
     if(this.n >= this.cap) return; const i = this.n++;
@@ -120,7 +121,7 @@ class Pool {
   }
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; } this.n = 0; }
 }
-const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
+const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, house2:20, house3:20, pilote:3, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
 Object.assign(CAP, { facadeV:80, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
@@ -482,7 +483,7 @@ export function limb(a, b, n = 'limb'){ put(n, a[0], a[1], a[2], 1); const p = p
 function drawAire(dt){
   aireT += dt; const y = .03, ry = 1.05, cyc = aireT % 4.6/4.6, k = cyc < .5 ? 0 : cyc < .6 ? (cyc - .5)*10 : cyc < .82 ? 1 : cyc < .92 ? 1 - (cyc - .82)*10 : 0, e = k*k*(3 - 2*k); guy.t = aireT; guy.drink = e;
   put('guyset', AX, y, AZ, 1, ry); put('tree', AX - 1.5, y - .1, AZ - 6.5, 1.35, 2); put('tree', AX + 6, y - .1, AZ - 9, 1.6, 1); put('bush', AX - 5, y - .1, AZ - 3.4, 1.1, 1);
-  const g = local(0, y, -.62, ry), br = Math.sin(aireT*1.6)*.006; put('guybody', g[0], g[1] + br, g[2], 1, ry); const hd = local(0, y + 1.24 + br, -.62, ry); put('guyhead', hd[0], hd[1], hd[2], 1, ry + (1 - e)*Math.sin(aireT*.7)*.45, null, -.42*e + (1 - e)*Math.sin(aireT*.9)*.05);
+  const g = local(0, y, -.62, ry), br = Math.sin(aireT*1.6)*.006; put('guybody', g[0], g[1] + br, g[2], 1, ry); const hd = local(0, y + 1.24 + br, -.62, ry); put('barakihead', hd[0], hd[1], hd[2], 1, ry + (1 - e)*Math.sin(aireT*.7)*.45, null, -.42*e + (1 - e)*Math.sin(aireT*.9)*.05);
   const L = (a, b, c) => local(a, y + b, c - .62, ry), sh = L(.29, 1.13, 0), mouth = [.05, 1.3, .3], tab = [.36, .9, .52], h = tab.map((v, i) => v + (mouth[i] - v)*e), el = L((.29 + h[0])/2 + .16, (1.13 + h[1])/2 - .12 - .06*e, h[2]/2 + .02), hand = L(...h);
   limb(sh, el); limb(el, hand); limb(L(-.29, 1.13, 0), L(-.42, .86, .2)); limb(L(-.42, .86, .2), L(-.24, .84, .56)); const cn = L(h[0], h[1] - .07, h[2] + .05); put('can', cn[0], cn[1], cn[2], 1, ry, null, -1.35*e);
   blob.put(AX, y + .04, AZ, 4, 0, null, 0, 0, 1, 3);
@@ -490,12 +491,13 @@ function drawAire(dt){
 }
 const inTun = s => (S.bridges || []).some(b => b.kind === 'tunnel' && s > b.s - 2 && s < b.s + b.len + 2);
 
+const MAISONS = { x:['house', 'house3', 'house', 'house', 'house3', 'house2'], ard:['house2', 'house2', 'house3', 'house2', 'house2', 'house'], blux:['house2', 'house2', 'house3', 'house2', 'house2', 'house'] };   // trois maisons selon la région
 function drawDeco(){
   const ba = bascule();
   for(let o of S.deco){
     const z = Z(o.s); if(z < -ZFAR) continue; if(o.x > 0 && ((view.mode === 'aire' && z > -34) || ((view.mode === 'station' || view.mode === 'quai') && z > -58 && o.x < 62))) continue; if(lvlQ === 0 && z < -200) continue; const y = terrain(o.x, (S.pos % 960) - z), a = o.seed || 0, left = o.x < -8; if(ba){ const k = ecart(o.s, ba); if(k) o = { ...o, x:o.x + k }; } if(sol && RD.decor(o, z, y)) continue;
     switch(o.kind){
-      case 'house': put('house', o.x, y - .2, z, .95 + o.sc*.12, (left ? Math.PI : 0) + (a % 1 - .5)*.3, ['#b8583f', '#a5523c', '#e9ddc6', '#c9795a', '#f0e6d2'][Math.floor(a % 5)]); break;
+      case 'house': put((MAISONS[S.theme] || MAISONS.x)[Math.floor(a*7.3 % 6)], o.x, y - .2, z, .95 + o.sc*.12, (left ? Math.PI : 0) + (a % 1 - .5)*.3, ['#b8583f', '#a5523c', '#e9ddc6', '#c9795a', '#f0e6d2'][Math.floor(a % 5)]); break;
       case 'tower': put('tower', o.x, y, z, 9 + a % 5, 0, null, 0, 0, o.h || 20, 9 + a % 4); break;
       case 'frit': put('frit', o.x, y, z, 1.05, left ? Math.PI/2 : -Math.PI/2 + .9); if(view.lights > .3) glow.put(o.x - .9, y + 2.1, z + 1.2, 6, 0, _c.setRGB(.8, .55, .25)); break;
       case 'turbine': put('turbine', o.x, y, z, 1); put('blades', o.x, y + 26.3, z + 1.4, 1, .25, null, 0, time*.9 + a); break;
@@ -695,6 +697,7 @@ function drawPlayer(dt, garage){
   const yaw = -clamp((p.vx || 0)*.026, -.36, .36) + dying*1.9 + (S.lock > 0 ? Math.sin(time*16)*.4*S.lock : 0), roll = clamp((p.vx || 0)*.012, -.17, .17) + al[1], pitch = -p.lift*.1 - penteIci*.9 + hop*.18 + (S.drag > 0 ? -.05*S.drag : 0);
   if(!inv && fg) put(id, p.x + fg[0], lift + hop + fg[1]*1.06, -ZP + fg[2]*1.06, 1.06, yaw + fg[4], view.paint, pitch + fg[3], roll + fg[5]);
   else if(!inv) put(id, p.x, lift + hop + vib + (view.vehicle === 'cuistax' ? .04 : 0), -ZP, 1.06, yaw, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, pitch, roll);
+  if(view.vehicle === 'titine' && !inv && !S.boss){ if(fg) put('pilote', p.x + fg[0], lift + hop + fg[1]*1.06, -ZP + fg[2]*1.06, 1.06, yaw + fg[4], null, pitch + fg[3], roll + fg[5]); else put('pilote', p.x, lift + hop + vib, -ZP, 1.06, yaw, null, pitch, roll); }   // le conducteur, par le toit ouvrant (absent pendant le boss : le canon prend la place, et la scène finale le fait descendre)
   const bus = view.vehicle === 'bus' && !inv ? arriereBus(dt, p.x, lift + hop + vib, yaw, pitch, roll, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, garage ? .16 : undefined) : null;
   if(view.vehicle === 'combi' && !inv){ const g = Math.floor(time*(view.calm ? 2.5 : 5)) % 2 ? 1 : -1; glow.put(p.x + g*.4, 2.2 + lift + hop, -ZP - 1.8, 2.1, 0, _c.setRGB(.05, .2, .8)); glow.put(p.x - g*.5, 2.15 + lift + hop, -ZP - .1, 1.3, 0, _c.setRGB(.05, .18, .7)); }
   if(view.vehicle === 'char' && !inv){ const A = AP.char.c, q = S.mode === 'play' ? S.recul : 0; put('p_chart', p.x + A[1]*1.06*Math.sin(yaw), lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06*Math.cos(yaw) + q*.3, 1.06, yaw*.6, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, pitch + q*.05, roll); if(q > .45) glow.put(p.x, 1.95 + lift, -ZP - 5.8, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); if(S.prop > .5 && S.mode === 'play'){ const k = (S.prop - .5)*1.4; glow.put(p.x, 1.1 + lift, -ZP + .9, 2.7*k, 0, _c.setRGB(1*k, .5*k, .14*k)); } }

@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 26/12/2026 (v2.11.0, en ligne sur `main`). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 26/12/2026 (v2.12.0, en ligne sur `main`). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -61,7 +61,7 @@ Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend
 
 Didacticiel (v2.9) : `src/js/didacticiel.js` (ordre dans `ETAPES`, décor dans `DECOR`, reprise après un raté dans `RETOUR`), textes `L.tut`, contrôle par `node tools/didacticiel.mjs`. Frein devant un radar : `radarDevant()` et `RADAR`.
 
-Mode bébé (règles présentes dans le code, mais aucun accès dans le jeu public : écran sur la page d'essai seulement) : `src/js/bebe.js` (règles), `tools/essai/bebe-ecran.js` (écran, deux flèches) et `tools/essai/essai.js` (panneau de la page d'essai). Contrôle : `node tools/bebe.mjs`.
+Mode bébé (27 décembre 2026) : dans le jeu, **caché** : Réglages, cinq touches rapides sur le titre (`toquer` dans `ui.js` ; Apple TV : cinq fois Lecture/Pause ou X). `src/js/bebe.js` (règles), `src/js/bebe-ecran.js` (deux flèches, compteur, sortie : 2 s sur « Parents », ou Menu/Retour/Échap trois fois). Textes `bebe…` dans `src/js/lang`. Contrôle : `node tools/bebe.mjs`. Avant une sortie publique sur l'App Store, le signaler dans les notes pour la vérification (Apple refuse les fonctions cachées non déclarées).
 
 Vitesses (v2.10) : quatre sur les étapes et la route sans fin (`GEAR_SPEED`, `vitesses()`), trois ailleurs ; bonus bloqués à 150 km/h (`fige`, `LIMITE`), sauf l'Allemagne.
 
@@ -101,6 +101,7 @@ Le jeu du téléphone (`src/js`) tourne **sans modification** dans JavaScriptCor
 - Icône en couches et bannière : `python3 tv/icones.py`. Version : `tv/version.txt`. Envoi à TestFlight : Mac, Menu Claude, choix 19 (`~/Claude/Outils/envoyer-belgian-tv.sh`), même fiche App Store Connect que l'iPhone.
 - Disposition en route (0.2.1) : rien au milieu de la route. `#tut` et `#intro` à droite, `#radio` à gauche, messages courts `.m` en haut dans le ciel (plus bas si le rétroviseur ou le boss est là : classes `retro` et `chef` sur `#hud`), `#toast` tout en bas. Attention aux noms de classe partagés dans `styles.js` : `.folk` est à la fois l'album et un ton de message.
 - La branche `appletv` contient `v2.10` (bus, combi, Char-Lemagne) depuis le 27/12, avant leur mise en ligne.
+Deuxième passage des images (27 décembre 2026, lots 2 à 7, sur `v2.10`, pas encore publié) : une centaine de modèles refaits. `auto.py` (outils de carrosserie : `Auto.tole`, `vitre`, `peau`, `trait`, `roue`, `mot`), `voitures.py`, `titine.py`, `camions.py`, `gens.py`, `objets.py`, `detours.py` (niveaux spéciaux, char, immeuble, nid-de-poule) ; chaque fichier a son dictionnaire `FAB`. Même recette (fabrique.py, lointain.mjs, build, icones.py). `modeles.bin` est maintenant compressé (gzip + différences) ; les deux outils savent le relire. Ces modèles portent `m:1` : vraies matières (vitres, phares, mat) ; les figures du lot 1 n'ont pas `m` et gardent leur aspect verni. L'ombre se fait avec le niveau moyen (`userData.ombre`). `pilote` = le conducteur de la Titine, dessiné à part (caché pendant le boss et la finale). Trois maisons : `house`, `house2` (Ardenne), `house3`, choix dans `MAISONS` (render.js). Restent simples (déjà bons) : façades, appartements, quais, éoliennes, pylônes, panneaux, glace, hochet, tétine ; la foule reste toujours en version moyenne ; lot 8 (images du Play Store, bannière, icône) à faire.
 
 ## Fabriquer et tester
 - `npm install` puis `npm run build` (esbuild) → `www/`. three est bloqué en 0.186.
@@ -124,8 +125,10 @@ Une WebView plein écran, sans permission internet (WebViewAssetLoader), vibrati
 ## Règles de Michaël
 Il rassemble ses remarques, aucune modification avant son GO. Expliquer simplement. Fin de projet = « Ave Maria ». Avant un store : sa liste de conformité.
 
-Véhicules ajoutés le 27/12 (branche `v2.10`, pas sur `main` sans le GO) :
+Véhicules ajoutés le 27/12 (v2.12.0) :
 - Bus articulé « Le Tantôt » : `V.p_bus` (avant) et `V.p_busarr` (arrière, suit le soufflet, `arriereBus` dans `render.js`). Avantage `bande` : bande d'arrêt d'urgence permise, et coup de balai (`BALAI`, `updateBalai` dans `game.js`).
 - « Le combi » de police : `V.p_combi`, avantage `police` : jamais flashé, ni radar ni bande d'arrêt d'urgence.
-- « Le Char-Lemagne » : `V.p_char` (caisse) et `V.p_chart` (tourelle, sert aussi de canon face au boss). Avantage `char` : `atout(k)` lui donne tous les autres, `ecrase` le rend indestructible, `large()` l'élargit, réglages dans `CHAR` (tir avant, canon arrière à chaque montée de vitesse, bond de 280 m avec une fusée). Pas dans les routes bonus.
+- « Le Char-Lemagne » : `V.p_char` (caisse) et `V.p_chart` (tourelle, sert aussi de canon face au boss). Avantage `char` : `atout(k)` lui donne tous les autres, `ecrase` le rend indestructible, `large()` l'élargit, réglages dans `CHAR` (tir avant, canon arrière à chaque montée de vitesse, bond de 280 m avec une fusée). Pas dans les routes bonus. Ne s'achète pas (`offert:true`) : `store.offreChar` le donne quand on a toutes les étoiles du jeu (`ETOILES` = 57 : deux tours de six étapes et sept niveaux spéciaux), avec l'écran « Mode Gros Bill ! » ; une sauvegarde qui les avait déjà toutes le reçoit au lancement.
 Noms et dessins inventés : ne jamais mettre le nom, l'insigne ou le logo d'une vraie société de transport ou d'un vrai corps de police.
+
+Sans-faute (27/12, branche `v2.10`, pas sur `main` sans le GO) : `D.parfaits` dans `store.js`, noté par `noteParfait` quand les trois étoiles viennent de la même partie (jamais avec le Char-Lemagne) ; classe CSS `super` pour les étoiles brillantes. 19 sans-faute (`PARFAITS`) doivent ouvrir un niveau caché : sa carte « ??? » existe (`secret()` dans `ui.js`), le niveau lui-même reste à créer, Michaël choisit l'idée.
