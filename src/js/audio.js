@@ -92,7 +92,6 @@ const FX = {
   storm(){ noise(.9, { f:400, to:4200, v:.5, a:.15, q:.6 }); for(let i = 0; i < 12; i++) tone(300 + Math.random()*900, .1, { type:'square', v:.07, t:i*.05, lp:2000 }); tone(70, .7, { to:180, v:.4 }); },
   rocket(){ noise(1.5, { f:260, to:1900, v:.5, a:.12, q:.5 }); tone(80, 1.2, { type:'sawtooth', to:420, v:.18, lp:900 }); },
   land(){ tone(120, .22, { to:45, v:.5 }); noise(.16, { f:700, v:.3 }); noise(.3, { f:2400, v:.12, t:.05 }); },
-  near(){ noise(.22, { f:1500, to:4200, v:.16, q:1.2 }); tone(988, .1, { type:'triangle', v:.16, t:.03 }); tone(1480, .16, { type:'triangle', v:.16, t:.09 }); },
   mult(m){ const f = 440*Math.pow(2, (m*2)/12); [0, 7, 12].forEach((n, i) => tone(f*Math.pow(2, n/12), .2, { type:'square', v:.07, t:i*.06, lp:3200 })); },
   checkpoint(){ [0, 4, 7, 12].forEach((n, i) => { tone(392*Math.pow(2, n/12), .3, { type:'sawtooth', v:.12, t:i*.08, lp:2400 }); }); noise(.8, { f:6000, v:.06, t:.2 }); },
   good(){ tone(659, .12, { type:'triangle', v:.22 }); tone(988, .22, { type:'triangle', v:.22, t:.09 }); },

@@ -125,6 +125,7 @@ Noms et dessins inventés : ne jamais mettre le nom, l'insigne ou le logo d'une 
 
 Sans-faute (27/12) : `D.parfaits` dans `store.js`, noté par `noteParfait` quand les trois étoiles viennent de la même partie (jamais avec le Char-Lemagne) ; classe CSS `super` pour les étoiles brillantes. 19 sans-faute (`PARFAITS`) doivent ouvrir un niveau caché : sa carte « ??? » existe (`secret()` dans `ui.js`), le niveau lui-même reste à créer, Michaël choisit l'idée.
 
+Chauffards éjectés (v2.16.0) : objectif `fous`, à la place des ric-rac (`near`, supprimés). `compteFou` compte chaque chauffard sorti par le joueur (huile, flanc, canette, frites, étoile, canon, char) ; `fournitFous` en envoie jusqu'à ce que l'objectif soit atteint (réglages `FOUS`).
 Voyage (v2.15.0) : les étapes suivent la carte, de la mer à la Hollande (`LEVELS` : bxl Ostende → Ring, mons, val, ard, liege, anv). La première part des polders (`theme:'cote'`) et change de décor dans le tunnel (`tunnel`, `vers`). Les sauvegardes d'avant sont reclassées (`reclasse`, drapeau `ordre`). Carte du menu : `carte.js` (`TRAJET`, `DETOUR_LIEU`, `VILLES`), dessinée sur une toile, avec des points HTML `.pt` par-dessus ; partagée avec l'Apple TV.
 Chauffeurs (v2.15.0) : le baraki au volant est un modèle à part, `pil_<véhicule>` (`tools/sculpture/equipage.py`, table `PIL` dans `render.js`) : il disparaît du siège quand le héros descend, au final. Sa famille reste sur le cuistax (`famille()`).
 
