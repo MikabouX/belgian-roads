@@ -1,7 +1,7 @@
 // Belgian Roads – l'image : route courbe, lumières, météo, voitures, effets.
 // Le jeu (game.js) raisonne sur une route droite ; la courbe et les bosses sont ajoutées par la carte graphique.
 import * as THREE from 'three';
-import { S, on, PPOS, vel, rand, pick, clamp, unlocked } from './game.js';
+import { S, on, PPOS, vel, rand, pick, clamp, unlocked, shuffle} from './game.js';
 import { BONUS, ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
 import { fourche, largeur, ILOT } from './fourche.js';
 import { BASC, bascule, ecart } from './bascule.js';
@@ -121,7 +121,7 @@ class Pool {
   }
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; } this.n = 0; }
 }
-const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, house2:20, house3:20, pilote:3, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
+const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
 Object.assign(CAP, { facadeV:80, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
@@ -567,6 +567,16 @@ function drawOdin(dt, x, lift){
   }
   for(let i = bolts.length - 1; i >= 0; i--){ const b = bolts[i]; b.t += dt; if(b.t > b.life){ bolts.splice(i, 1); continue; } const k = (1 - b.t/b.life)*1.5, q = Math.min(1, .35 + k); boltP[b.n].put(b.x, b.y, b.z, b.w*b.f*q, 0, null, 0, b.rz, b.h, 1); if(b.h > 8){ glow.put(b.x, .7, b.z + .3, 4.6, 0, _c.setRGB(.9*k, .62*k, .12*k)); streaksOnRoad.put(b.x, .05, b.z, 7, 0, _c.setRGB(.5*k, .36*k, .06*k), 0, 0, 1, 7); } }
 }
+// Les ouvriers sont très occupés, mais pas à travailler. Un sac de scènes mélangées : on les voit toutes avant de revoir la même.
+let sacScenes = []; const tireScene = () => { if(!sacScenes.length) sacScenes = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]); return sacScenes.pop(); };
+const SCENES = ['ch_cartes', 'ch_barbecue', 'ch_benne', 'ch_hamac', 'ch_quilles', '', 'ch_tricot', 'ch_peche', ''];
+function saynete(n, x, z, g){
+  const a = (g % 1 - .5)*.3, t = time + g*9, k = 1.18, y0 = n === 2 || n === 7 || n === 8 ? 0 : .37*k; if(y0) put('ch_palette', x, 0, z, k, a*.3);   // les autres sont montés sur des palettes, pour qu'on les voie bien
+  if(n === 5){ put('ch_radio', x + .1, y0, z + 1.0, 1.3 + .04*Math.abs(Math.sin(t*7)), a); for(let i = 0; i < 3; i++){ const b = t*7 + i*.5; put('ch_danseur', x + (i - 1)*.98, y0 + Math.abs(Math.sin(b))*.16, z - (i === 1 ? .9 : .1), k, a + (i - 1)*-.25 + Math.sin(b*.5)*.45, null, 0, Math.sin(b)*.13); } }      // la danse, tous en rythme autour de la radio
+  else if(n === 8){ const h = (t*.62 + 50) % 1, y = 4*h*(1 - h); put('ch_trampo', x, 0, z, k); put('ch_sauteur', x, .72 + y*2.1, z, k, a + (Math.floor(t*.62 + 50) % 3 === 0 ? h*Math.PI*2 : 0), null, 0, Math.sin(t*3)*.06); }                               // le trampoline, une pirouette de temps en temps
+  else put(SCENES[n], x, y0, z, k, a);
+  if(n === 1 && z > -90 && Math.random() < .09) burst(x - .4, 1.6, -z, 'smoke', 1);
+}
 // Le chantier du basculement : balises et barrières qui guident, et la chaussée de droite livrée aux ouvriers (qui regardent).
 function drawBascule(b, z0){
   const D = s => ecart(s, b), R = BASC.rampe, vu = (s, m = -230) => { const z = Z(s); return z < 14 && z > m ? z : null; };
@@ -574,13 +584,14 @@ function drawBascule(b, z0){
   for(let u = Math.ceil(Math.max(0, z0 - 12)/3)*3; u < b.len && z0 - u > -190; u += 3){ const k = D(b.s + u); if(k > .6) put('separateur', -7.45, 0, z0 - u, 1, 0, Math.round(u/3) % 2 ? '#e8402c' : '#f4f1e8'); }   // entre nous et ceux d'en face
   for(let u = Math.ceil(Math.max(0, z0 - 12)/6)*6; u < b.len && z0 - u > -200; u += 6){ const k = D(b.s + u); if(k > .5 && k < 13.4) put('baril', 4.35, 0, z0 - u); }                                    // le bord droit pendant la traversée
   for(const [u, sens] of [[R*.5, 1], [R*.62, 1], [R*.74, 1]]) { const z = vu(b.s + u); if(z !== null) put('chevron', 5.6, 0, z, 1.35); }
+  const sc = i => { b.sc = b.sc || {}; return b.sc[i] === undefined ? b.sc[i] = tireScene() : b.sc[i]; };
   const barre = u => { const z = vu(b.s + u); if(z === null) return; const k = D(b.s + u); for(let x = -5.6; x < 7; x += 2.8) if(x + k > 5.4){ put('barrier', x + k, 0, z, 1.15); if(Math.floor(time*3 + x) % 2) for(const q of [-1, 1]) glow.put(x + k + q*1.1, 1.4, z + .1, 1.8, 0, _c.setRGB(1, .5, .08)); } };
   barre(R*.8); barre(b.len - R*.8);
   for(let u = R*.9, i = 0; u < b.len - R*.85; u += 21, i++){ const z = vu(b.s + u); if(z === null) continue; const k = D(b.s + u), h = (b.seed*97 + i*37) % 1, q = i % 4;
-    if(q === 0){ put('digger', k + 1.5, 0, z, 1.25, -.7 + h); for(let j = 0; j < 3; j++) put('worker', k - 3 + j*.9, 0, z + 3 - j, 1.05, .6 - j*.5); }
+    if(q === 0){ put('digger', k + 1.5, 0, z, 1.25, -.7 + h); saynete(sc(i), k - 2.6, z + 2.4, h); }
     else if(q === 1) for(let j = 0; j < 7; j++) put('cone', k - 5 + j*1.6, 0, z - j*1.1);
-    else if(q === 2){ put('truck', k + 3, 0, z, 1, .12, '#f08a1e'); put('worker', k - 1.4, 0, z - 3, 1.05, -.6); put('worker', k - 2.3, 0, z - 3.6, 1.05, .7); }
-    else { for(let j = 0; j < 4; j++) put('baril', k - 4 + j*2.6, 0, z - (j % 2)*1.6); put('barrier', k, 0, z - 5, 1.1, .2); } }
+    else if(q === 2){ put('truck', k + 3, 0, z, 1, .12, '#f08a1e'); saynete(sc(i), k - 1.6, z - 3, h); }
+    else { for(let j = 0; j < 4; j++) put('baril', k - 4 + j*2.6, 0, z - (j % 2)*1.6); put('barrier', k, 0, z - 5, 1.1, .2); saynete(sc(i), k + .6, z + 4.5, h); } }
 }
 function drawFourche(f, s0){                                           // la borne à la pointe, et des jalons le long de l'îlot
   const z = Z(s0); if(z > -ZFAR && z < 14){ put('musoir', 0, 0, z, 1.05); shadowBlob(0, z - .7, 1.6, 1.6); if(Math.floor(time*3) % 2) glow.put(0, 1.8, z - .5, 2.4, 0, _c.setRGB(1, .65, .1)); }
@@ -625,7 +636,7 @@ function drawObjects(dt){
       case 'works': {
         put('worksign', o.x + (o.lane ? -1.3 : 1.3), 0, z + 5, 1.05); put('barrier', o.x, 0, z - .2, 1.1); put('barrier', o.x, 0, z - o.l, 1.1);
         for(let i = 0; i < o.l; i += 4.2) for(const s of [-1, 1]) put('cone', o.x + s*1.45, 0, z - i - 1);
-        if(o.l > 32) put('digger', o.x, 0, z - o.l*.5, .82, .12); const nW = 2 + (o.seed > .5 ? 1 : 0); for(let i = 0; i < nW; i++) put('worker', o.x - .7 + i*.7, 0, z - 6 - i*1.1, 1.05, .5 - i*.5);
+        if(o.l > 32) put('digger', o.x, 0, z - o.l*.62, .82, .12); o.sc = o.sc || [tireScene(), tireScene()]; saynete(o.sc[0], o.x, z - 3.6, o.seed || 0); if(o.l > 38) saynete(o.sc[1], o.x, z - o.l + 6, (o.seed || 0) + .4);
         if(Math.floor(time*3 + o.seed*2) % 2) for(const s of [-1, 1]) glow.put(o.x + s*1.1, 1.36, z, 1.8, 0, _c.setRGB(1, .5, .08)); break; }
       case 'acc': put('car1', o.x - .4, 0, z - .4, 1, .5, o.c1, 0, .03); put('car0', o.x + .5, .12, z - 4.6, 1, -2.2, o.c2, 0, -.12); shadowBlob(o.x, z - 3.4, 3.4, 7); put('triangle', o.x, 0, z + 5); if(Math.floor(time*2.4) % 2) glow.put(o.x - .9, .8, z + .2, 1.6, 0, _c.setRGB(1, .5, .08)); if(z > -120 && Math.random() < dt*7) burst(o.x, 1.2, -z + 3.6, 'smoke', 1); break;
       case 'panne': put('car2', o.x + .2, 0, z, 1, .06, o.color); shadowBlob(o.x, z - 1.8, 2, 4); put('triangle', o.x, 0, z + 7); put('panneman', o.x + 1.6, 0, z - 1, 1, -.6); if(Math.floor(time*2.2) % 2) for(const s of [-1, 1]) glow.put(o.x + s*.75, .75, z + .1, 1.5, 0, _c.setRGB(1, .55, .1)); break;
