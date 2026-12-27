@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { S, on, PPOS, vel, rand, pick, clamp, unlocked, shuffle} from './game.js';
 import { BONUS, ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
 import { fourche, largeur, ILOT } from './fourche.js'; import { faitHerbe, regleHerbe, montreHerbe } from './herbe.js'; import { faitCiel, regleCiel, suitCiel, faitPluie, uSolP, uSolC } from './ciel.js';
-import { BASC, bascule, ecart } from './bascule.js'; import { VIFS, REPOS, patchVif, ombreVif, geoVive } from './vif.js';
+import { BASC, bascule, ecart } from './bascule.js'; import { VIFS, REPOS, geste as gestePour, patchVif, ombreVif, geoVive } from './vif.js';
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { figure, nomFigure } from './figures.js';
 const model = n => n.includes('+') ? figure(n) : simple(n);
@@ -147,7 +147,7 @@ const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
 export function put(objet, ...a){ const name = nomFigure(objet, a[2]), loin = a[2] < OMBRE, k = loin ? name + '~' : name; let p = pools[k]; if(!p) p = pools[k] = new Pool(model(name), CAP[name.replace(/\+\d?$/, '')] || 14, matFx, { cast:!loin && !NOCAST[name], receive:true, vif:VIFS.test(name) }); p.put(...a); }
 // quelqu'un qui bouge : g = [phase, marche, bras, tête] (vif.js)
-let geste = null; export function vivant(objet, g, ...a){ geste = g; put(objet, ...a); geste = null; }
+let geste = null; export function vivant(objet, g, ...a){ geste = gestePour(objet, g); put(objet, ...a); geste = null; }
 
 export let beam, glow, blob;
 let railD, rails = [], bolts = [], boltP = [], ground, uG, skyMesh, silMesh, silC, rain, streaks, smoke, sparks, bits, noiseTex, flashQ;

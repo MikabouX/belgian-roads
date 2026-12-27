@@ -14,7 +14,9 @@ class tenu:
     def __init__(s,f,m): s.f,s.m=f,m
     def __enter__(s): s.a=s.f.m; s.f.m=s.m
     def __exit__(s,*x): s.f.m=s.a
-def main(f,s): return tenu(f,(3 if s<0 else 4) if not getattr(f,'dos',0) else (4 if s<0 else 3))
+def main(f,s): return tenu(f,lado)                                       # serré dans la main : tourne avec l'avant-bras (le côté se lit à la fin, car « demi » échange la gauche et la droite)
+def pendu(f,s): return tenu(f,lambda v: np.full(len(v),6 if v[:,0].mean()<0 else 7))   # sac, bâton, ballon : suit la main mais reste d'aplomb
+TIENS=lambda s: [((s*.205,1.28,0),(s*.285,1.05,-.05),(s*.245,.90,.16)) if q==s else B0[(q+1)//2] for q in (-1,1)]      # un bras replié, qui serre quelque chose contre la hanche
 def chapeau(f,g,c,mat=MATTE,n=260,**o):
     with tenu(f,5): f.part(vue(g,C,np.eye(3,dtype=F)),c,mat,n,h=R*.07,B=R*3.2,centre=C,**o)
 bonnet=lambda k=1.13,y=.28,vis=True: un(inter(ell((0,.05*R,-.02*R),(k*R,k*1.03*R,k*R)),plan((0,-1,0),-y*R),k=.03*R),*([inter(ell((0,(y+.07)*R,.78*R),(.78*R,.10*R,.82*R)),plan((0,0,-1),0),k=.03*R)] if vis else []),k=.05*R)
@@ -44,40 +46,40 @@ def pieton(i):
         f.part(box((0,1.06,.235),(.085,.055,.045),.02),NO,METAL,90,B=.4,centre=(0,1.06,.235)); f.brut(tour([(.040,.0),(.040,.05),(.030,.055),(0,.045)],10,c=(0,1.06,.275),M=vers((0,0,1))),'#59636d',METAL); [T(f,[(s*.075,1.10,.235),(s*.13,1.30,.12),(s*.09,1.40,-.06)],.010,NO,MATTE,4,1) for s in (-1,1)]
     elif i==1:                                                            # la dame en robe d'été
         gars(f,bas=PE[0],soulier='#c8202b',cheveux='#e9c46a',coiffure='long',bouche='rire',g=1.02,**K); robe(f,.50,1.04,.37,.165); f.brut(anneau((0,1.035,0),.170,.018,seg=16,s2=4),'#c8202b',MATTE)
-        with main(f,1): m=MAIN(1); f.part(box(tuple(m+A((.02,-.22,0))),(.045,.115,.145),.03),'#c8202b',PAINT,80,B=.4,centre=tuple(m-A((0,.2,0)))); T(f,[tuple(m+A((.02,-.11,-.09))),tuple(m+A((0,.02,0))),tuple(m+A((.02,-.11,.09)))],.010,'#c8202b',MATTE,4,1)
+        with pendu(f,1): m=MAIN(1); f.part(box(tuple(m+A((.02,-.22,0))),(.045,.115,.145),.03),'#c8202b',MATTE,80,B=.4,centre=tuple(m-A((0,.2,0)))); T(f,[tuple(m+A((.02,-.11,-.09))),tuple(m+A((0,.02,0))),tuple(m+A((.02,-.11,.09)))],.010,'#c8202b',MATTE,4,1)
     elif i==2:                                                            # le randonneur
         gars(f,bas='#6b5a3a',soulier='#7a5530',cheveux='#3b2a20',manches='longues',**K); f.part(un(box((0,1.12,-.255),(.18,.25,.105),.08),box((0,1.0,-.36),(.115,.09,.04),.035),k=.02),'#3f7f55',MATTE,240,B=.7,centre=(0,1.1,-.27)); f.part(cap((-.16,1.42,-.24),(.16,1.42,-.24),.058,.058),'#d9a531',MATTE,90,B=.5,centre=(0,1.42,-.24)); [T(f,[(s*.125,1.36,-.14),(s*.135,1.40,.02),(s*.125,1.22,.165),(s*.135,1.0,.06)],.020,'#2f5f40',MATTE,4,1) for s in (-1,1)]; chapeau(f,bonnet(),'#d9282e')
-        with main(f,-1): m=MAIN(-1); T(f,[tuple(m+A((-.01,.10,.02))),tuple(m+A((-.03,-.75,.05)))],.014,'#8a5a30',MATTE,5)
+        with pendu(f,-1): m=MAIN(-1); T(f,[tuple(m+A((-.01,.10,.02))),tuple(m+A((-.03,-.75,.05)))],.014,'#8a5a30',MATTE,5)
     elif i==3:                                                            # la mamie et son caddie à roulettes
         gars(f,bras=[((-.205,1.28,0),(-.34,1.06,-.06),(-.40,.96,-.20)),B0[1]],fixe=(0,),bas='#6b5a78',soulier='#5b4030',cheveux='#dfe3e8',manches='longues',**K); robe(f,.44,1.06,.29,.17); chignon(f,'#dfe3e8',0,1.835,-.06,.095); lunettes(f); f.brut(anneau((0,1.385,.0),.105,.030,rot(.1),seg=14,s2=6),'#8d5bd6',MATTE)
         f.part(box((-.48,.42,-.32),(.17,.27,.125),.05),'#7d3f86',MATTE,140,B=.6,centre=(-.48,.42,-.32)); [f.brut(tour([(.0,-.03),(.07,-.03),(.07,.03),(.0,.03)],12,c=(-.48+s*.15,.08,-.34),M=rot(0,0,PI/2)),NO,MATTE) for s in (-1,1)]; T(f,[(-.48,.66,-.36),(-.48,.92,-.32),(-.41,.96,-.22)],.014,'#dfe4ea',METAL,5,1); f.part(un(*[ell((-.54+i*.06,.74+.05*(i%2),-.32),(.03,.13,.03),rot(0,0,.2*(i-1))) for i in range(3)],k=.02),'#5fa94e',MATTE,80,B=.4,centre=(-.48,.75,-.32))
     elif i==4:                                                            # l'ado : casque audio, capuche, planche à roulettes
-        gars(f,bas='#3a4358',soulier='#f4f1ea',cheveux='#2a1d14',coiffure='epis',manches='longues',peau=PE[1],g=1.16,**K); f.part(un(ell((0,1.36,-.10),(.17,.10,.11)),cap((-.11,1.36,-.02),(.11,1.36,-.02),.075,.075),k=.05),W,PAINT,130,h=.024,B=.5,centre=(0,1.36,-.05)); f.part(box((0,.98,.170),(.105,.065,.030),.03),W,PAINT,60,B=.4,centre=(0,.98,.17))
+        gars(f,bas='#3a4358',soulier='#f4f1ea',cheveux='#2a1d14',coiffure='epis',manches='longues',peau=PE[1],g=1.16,bras=TIENS(1),fixe=(1,),**K); f.part(un(ell((0,1.36,-.10),(.17,.10,.11)),cap((-.11,1.36,-.02),(.11,1.36,-.02),.075,.075),k=.05),W,PAINT,130,h=.024,B=.5,centre=(0,1.36,-.05)); f.part(box((0,.98,.170),(.105,.065,.030),.03),W,PAINT,60,B=.4,centre=(0,.98,.17))
         with tenu(f,5): f.brut(anneau(C,.222,.018,rot(PI/2),seg=18,s2=5,arc=PI,a0=PI),NO,PAINT); [f.brut(tour([(0,-.03),(.070,-.03),(.080,.0),(.060,.035),(0,.035)],12,c=(s*.215,1.61,.01),M=vers((s,0,0))),'#e8413a',PAINT) for s in (-1,1)]
-        with main(f,1): f.part(box((.40,.92,.02),(.022,.13,.40),.02,rot(0,0,.12)),'#d9a531',MATTE,90,B=.8,centre=(.4,.92,0)); [f.brut(tour([(0,-.02),(.035,-.02),(.035,.02),(0,.02)],8,c=(.455,.92+y,z),M=rot(PI/2)),'#f4f4f0',MATTE) for y in (-.07,.07) for z in (-.24,.28)]
+        with tenu(f,0): f.part(box((.40,.92,.02),(.022,.13,.40),.02,rot(0,0,.12)),'#d9a531',MATTE,90,B=.8,centre=(.4,.92,0)); [f.brut(tour([(0,-.02),(.035,-.02),(.035,.02),(0,.02)],8,c=(.455,.92+y,z),M=rot(PI/2)),'#f4f4f0',MATTE) for y in (-.07,.07) for z in (-.24,.28)]
     elif i==5:                                                            # la dame en manteau, porte-documents
         gars(f,bas='#2a2a33',soulier='#22252c',cheveux='#17120f',coiffure='court',manches='longues',peau=PE[3],bouche='rire',g=1.04,**K); robe(f,.38,1.10,.27,.172,plis=5); chignon(f,'#17120f',0,1.79,-.13,.10); f.brut(anneau((0,1.375,.01),.112,.040,rot(.12),seg=14,s2=6),'#ffd23f',MATTE); f.brut(nappe(lambda u,v: (.05+(v-.5)*.10,1.34-.34*u,.175+.05*np.sin(u*2.4)),6,2,.014),'#ffd23f',MATTE); [f.part(sph((0,y,.19+.05*(1.1-y)),.017),NO,PAINT,20,h=.01,B=.1,centre=(0,y,.2),ombre=False) for y in (1.02,.88,.74)]
-        with main(f,-1): m=MAIN(-1); f.part(box(tuple(m+A((-.01,-.19,.0))),(.030,.12,.18),.02),'#7a4a26',PAINT,70,B=.5,centre=tuple(m-A((0,.18,0)))); T(f,[tuple(m+A((-.01,-.08,-.06))),tuple(m+A((-.01,.0,0))),tuple(m+A((-.01,-.08,.06)))],.012,'#5b3620',MATTE,4,1)
+        with pendu(f,-1): m=MAIN(-1); f.part(box(tuple(m+A((-.01,-.19,.0))),(.030,.12,.18),.02),'#7a4a26',MATTE,70,B=.5,centre=tuple(m-A((0,.18,0)))); T(f,[tuple(m+A((-.01,-.08,-.06))),tuple(m+A((-.01,.0,0))),tuple(m+A((-.01,-.08,.06)))],.012,'#5b3620',MATTE,4,1)
     elif i==6:                                                            # l'enfant au ballon (rapetissé par le jeu)
         gars(f,bas='#2f6fb0',soulier='#e8413a',cheveux='#c98a3a',coiffure='epis',peau=PE[2],bouche='rire',g=1.14,**K); f.part(box((0,1.04,.165),(.115,.115,.022),.02),'#2f6fb0',MATTE,60,B=.4,centre=(0,1.04,.16)); [T(f,[(s*.09,1.13,.17),(s*.11,1.34,.10),(s*.10,1.36,-.08),(s*.08,1.0,-.17)],.022,'#2f6fb0',MATTE,4,1) for s in (-1,1)]
-        m=MAIN(-1); T(f,[tuple(m),(-.36,1.4,-.05),(-.33,2.15,-.10)],.006,'#f4f4f0',MATTE,4,1); f.part(un(ell((-.33,2.52,-.10),(.29,.35,.29)),cone((-.33,2.15,-.10),.03,.045,.015,.01),k=.03),W,PAINT,300,h=.04,B=.9,centre=(-.33,2.5,-.1))
+        with pendu(f,-1): m=MAIN(-1); T(f,[tuple(m),(-.36,1.4,-.05),(-.33,2.15,-.10)],.006,'#f4f4f0',MATTE,4,1); f.part(un(ell((-.33,2.52,-.10),(.29,.35,.29)),cone((-.33,2.15,-.10),.03,.045,.015,.01),k=.03),W,PAINT,300,h=.04,B=.9,centre=(-.33,2.5,-.1))
     else:                                                                 # le monsieur au béret, sa baguette sous le bras
-        gars(f,bas='#5f4a34',soulier='#2a1d14',cheveux='#6b6660',manches='longues',g=1.24,**K); moustache(f,'#6b6660'); chapeau(f,un(ell((.03,1.02*R,-.02),(.245,.075,.235)),cap((.03,1.02*R+.05,-.02),(.035,1.02*R+.115,-.02),.014,.010),k=.03),'#2b3a55',n=170)
+        gars(f,bas='#5f4a34',soulier='#2a1d14',cheveux='#6b6660',manches='longues',g=1.24,bras=TIENS(1),fixe=(1,),**K); moustache(f,'#6b6660'); chapeau(f,un(ell((.03,1.02*R,-.02),(.245,.075,.235)),cap((.03,1.02*R+.05,-.02),(.035,1.02*R+.115,-.02),.014,.010),k=.03),'#2b3a55',n=170)
         for y in (.95,1.03,1.11,1.19): f.brut(anneau((0,y,0),.168+.020*(y-.95)/.24,.013,seg=18,s2=4),'#2b3a55',MATTE)
-        with main(f,1): f.part(un(cap((.34,.88,.42),(.34,.965,-.36),.045,.040),k=0),'#d99a4a',MATTE,90,h=.02,B=.7,centre=(.34,.92,0),teinte=lambda v,n,c: cl(c*(1+.28*np.sin(v[:,2:3]*42+v[:,0:1]*20)*(n[:,1:2]>0))))
+        with tenu(f,0): f.part(un(cap((.34,.88,.42),(.34,.965,-.36),.045,.040),k=0),'#d99a4a',MATTE,90,h=.02,B=.7,centre=(.34,.92,0),teinte=lambda v,n,c: cl(c*(1+.28*np.sin(v[:,2:3]*42+v[:,0:1]*20)*(n[:,1:2]>0))))
     return fini(demi(peindre(f)))
 # ---------- à la plage ----------
 def baigneur(k=0):
     f=Figure(['baigneur','baigneuse','enfantplage'][k])
     if k==0: gars(f,haut=PE[2],bas=PE[2],soulier=PE[2],peau=PE[2],cheveux='#7a4a26',bouche='rire',g=1.14,ourlet=False,q=.7); f.part(un(ell((0,.80,0),(.200,.13,.175)),*[cap((s*.10,.76,0),(s*.116,.56,.005),.122,.122) for s in (-1,1)],k=.04),W,PAINT,300,h=.022,B=.6,centre=(0,.7,0)); f.brut(anneau((0,1.0,0),.245,.078,rot(.05),seg=20,s2=7),'#ffd23f',MATTE,lambda v,n,c: np.where((np.sin(np.arctan2(v[:,0:1],v[:,2:3])*4)>0),rgb('#ffffff'),rgb('#e8413a')))
     elif k==1:
-        gars(f,haut=W,bas=PE[1],soulier=PE[1],peau=PE[1],cheveux='#2a1d14',coiffure='long',bouche='rire',g=1.0,ourlet=False,q=.7); f.part(un(ell((0,.82,0),(.172,.12,.152)),k=0),W,PAINT,120,h=.024,B=.5,centre=(0,.8,0)); lunettes(f,NO,.052,PAINT,'#1c2733')
+        gars(f,haut=W,bas=PE[1],soulier=PE[1],peau=PE[1],cheveux='#2a1d14',coiffure='long',bouche='rire',g=1.0,ourlet=False,q=.7,bras=TIENS(1),fixe=(1,)); f.part(un(ell((0,.82,0),(.172,.12,.152)),k=0),W,PAINT,120,h=.024,B=.5,centre=(0,.8,0)); lunettes(f,NO,.052,PAINT,'#1c2733')
         with tenu(f,5): f.brut(tour([(.0,.10),(.40,.055),(.42,.075),(.40,.095),(.215,.125),(.20,.21),(.12,.265),(.0,.26)],20,c=C),'#f7efd8',MATTE); f.brut(tour([(.216,.13),(.222,.135),(.212,.175)],20,c=C),'#e8413a',MATTE)
-        with main(f,1): f.part(sph((.42,.92,.06),.17),W,PAINT,180,h=.04,B=.6,centre=(.42,.92,.06),teinte=lambda v,n,c: np.where(np.sin(np.arctan2(v[:,0:1]-.42,v[:,2:3]-.06)*3)>0,rgb('#ffd23f'),rgb('#2f74c4')))
+        with tenu(f,0): f.part(sph((.42,.92,.06),.17),W,PAINT,180,h=.04,B=.6,centre=(.42,.92,.06),teinte=lambda v,n,c: np.where(np.sin(np.arctan2(v[:,0:1]-.42,v[:,2:3]-.06)*3)>0,rgb('#ffd23f'),rgb('#2f74c4')))
     else:
         gars(f,haut=PE[0],bas=PE[0],soulier=PE[0],cheveux='#e9c46a',coiffure='court',bouche='rire',g=1.12,ourlet=False,q=.7); f.part(un(ell((0,.80,0),(.20,.13,.175)),*[cap((s*.10,.76,0),(s*.114,.62,.005),.122,.122) for s in (-1,1)],k=.04),W,PAINT,240,h=.024,B=.6,centre=(0,.7,0)); chapeau(f,bonnet(1.14,.30),'#ffd23f')
-        with main(f,-1): m=MAIN(-1); f.brut(tour([(0,-.30),(.075,-.30),(.105,-.12),(.112,-.11),(.09,-.12),(0,-.14)],12,c=tuple(m)),'#e8413a',PAINT); T(f,[tuple(m+A((-.10,-.12,0))),tuple(m+A((0,.0,0))),tuple(m+A((.10,-.12,0)))],.008,'#ffffff',MATTE,4,1)
-        with main(f,1): m=MAIN(1); T(f,[tuple(m),tuple(m+A((.0,-.30,.03)))],.014,'#2f74c4',PAINT,5); f.part(ell(tuple(m+A((0,-.38,.04))),(.055,.09,.018)),'#2f74c4',PAINT,50,B=.3,centre=tuple(m-A((0,.38,0))))
+        with pendu(f,-1): m=MAIN(-1); f.brut(tour([(0,-.30),(.075,-.30),(.105,-.12),(.112,-.11),(.09,-.12),(0,-.14)],12,c=tuple(m)),'#e8413a',MATTE); T(f,[tuple(m+A((-.10,-.12,0))),tuple(m+A((0,.0,0))),tuple(m+A((.10,-.12,0)))],.008,'#ffffff',MATTE,4,1)
+        with main(f,1): m=MAIN(1); T(f,[tuple(m),tuple(m+A((.0,-.30,.03)))],.014,'#2f74c4',MATTE,5); f.part(ell(tuple(m+A((0,-.38,.04))),(.055,.09,.018)),'#2f74c4',MATTE,50,B=.3,centre=tuple(m-A((0,.38,0))))
     return fini(demi(peindre(f)))
 # ---------- le public ----------
 def tricolore(f,p,d,l=.42,h=.30,m=1.):
