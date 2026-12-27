@@ -1,6 +1,6 @@
 // Belgian Roads – règles du jeu. Aucun affichage ni son ici : le jeu envoie des événements (emit)
 // que l'image (render.js), le son (audio.js) et l'interface (ui.js) écoutent.
-import { VOIE, regleVoies, LIMITE, SERIE, ROUES, ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, FRITERIE, HOG, FINAL, ENTREE, CANETTE, GARDE, FRITES20, REPARE, CHOU, PHARES, SAUT, ARR_DETOUR, RADAR, rampeX } from './data.js';
+import { VOIE, regleVoies, LIMITE, SERIE, ROUES, VIES, ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, FRITERIE, HOG, FINAL, ENTREE, CANETTE, GARDE, FRITES20, REPARE, CHOU, PHARES, SAUT, ARR_DETOUR, RADAR, rampeX } from './data.js';
 import { projette, murs, quand, moment, gene, PAS } from './issue.js';
 import { trajet, DUR } from './ambulance.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startDoudou, startSortie, updateStation, passeStation } from './detours.js';
@@ -65,7 +65,7 @@ function fillWorld(){
 }
 function resetRun(){
   S.bebe = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
-  S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
+  S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.arrivee = null; S.roueAt = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
   S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
@@ -76,7 +76,7 @@ function preSpawn(a){ const A = portee(); while(a < A) a += spawnRow(a); S.nextS
 // Ce qui suit d'une étape à l'autre : cornets, fusées, temps restant de la mayonnaise et du speculoos, et la vie en plus.
 export const reste = () => ({ cornets:S.cornets, roadstars:S.roadstars, mayo:Math.round(S.mayo), slowT:Math.round(S.slowT), lives:S.lives, roues:S.roues });
 function coffre(o){                                                   // de quoi partir : la réserve, le petit plus du véhicule, et l'option « 20 cornets »
-  const k = o.stock || {}; S.cans = o.cans || 0; S.roues = Math.min(ROUES, k.roues || 0); S.serie = -1; S.serieT = S.series = 0; S.elan = S.balai = null; const plein = atout('life') ? 4 : 3; S.maxLives = plein + S.roues; S.lives = clamp(k.lives || 0, plein, S.maxLives + 1);
+  const k = o.stock || {}; S.cans = o.cans || 0; S.roues = Math.min(ROUES, k.roues || 0); S.serie = -1; S.serieT = S.series = 0; S.elan = S.balai = null; const plein = atout('life') ? 4 : 3; S.maxLives = Math.min(VIES, plein + S.roues); S.lives = clamp(k.lives || 0, S.maxLives, Math.min(VIES, S.maxLives + 1));   // on démarre toujours la jauge pleine
   S.frites = S.cornets = Math.max(o.frites20 ? FRITES20 : 0, k.cornets || 0); S.roadstars = (k.roadstars || 0) + (atout('rocket') ? 1 : 0);
   S.mayo = k.mayo || 0; S.slowT = k.slowT || 0; S.slowOn = S.slowT > 0;
 }
@@ -92,11 +92,13 @@ export function startLevel(o){
   fillWorld();
   S.marks = [{ at:165, kind:'gantry', city:'to', km:lv.km }, { at:lv.len/3, kind:'gantry', city:'mid0', km:Math.round(lv.km*2/3), cp:1 },
     { at:lv.len*2/3, kind:'gantry', city:'mid1', km:Math.max(1, Math.round(lv.km/3)), cp:2 }, { at:lv.len, kind:'gantry', city:'to', final:true, country:lv.country }];
+  if(!lv.country) S.marks.push({ at:lv.len - 4, kind:'sortie', len:ENTREE.len });      // pas de frontière au bout : on quitte l'autoroute par la sortie
+  S.roueAt = lv.len*rand(.25, .6);
   if(lv.id === 'bxl') S.marks.push({ at:lv.len*.47, kind:'tunnel', len:170 });
   S.marks.sort((a, b) => a.at - b.at);
   S.sched = lv.sched.map(x => ({ at:x[0]*lv.len, kind:x[1] }));
   S.bridgeNext = S.pos + 260; S.entreeNext = S.pos + rand(150, 450); S.radioNext = rand(.12, .38); S.fogNext = rand(10, 25);
-  if(S.level > 0 || S.tour) prevoitBascule(ARR + 110, lv.len*(lv.boss ? FINAL.at : 1) - 90); prevoit(); if(o.tutorial) tutDebut();
+  if(S.level > 0 || S.tour) prevoitBascule(ARR + 110, lv.len*(lv.boss ? FINAL.at : 1) - (lv.boss ? 90 : 260)); prevoit(); if(o.tutorial) tutDebut();
   else preSpawn(d === 0 ? 150 : 110);
   setMode('play');
   emit('start', 'level');
@@ -108,14 +110,14 @@ export function startEndless(o){
   S.bonus = null; S.score = 0;
   S.base = S.speed = o.bebe ? BEBE.base : 28.5; S.bebe = null;
   resetRun(); if(o.bebe) S.bebe = { n:0 }; coffre(o); setTheme('bxl'); fillWorld();
-  S.marks = [{ at:S.leg - 130, kind:'tunnel', len:180, leg:true }];
+  S.marks = [{ at:S.leg - 130, kind:'tunnel', len:180, leg:true }]; S.roueAt = S.leg*rand(.3, .7);
   S.bridgeNext = S.pos + 200; S.entreeNext = S.pos + rand(300, 600); S.radioNext = 10; S.fogNext = rand(10, 25);
-  if(S.bebe){ S.marks = []; S.entreeNext = S.radioNext = S.fogNext = 1e12; preSpawn(60); setMode('play'); emit('start', 'bebe'); return; }
+  if(S.bebe){ S.roueAt = 0; S.marks = []; S.entreeNext = S.radioNext = S.fogNext = 1e12; preSpawn(60); setMode('play'); emit('start', 'bebe'); return; }
   prevoitBascule(ARR + 110, S.leg - 130); preSpawn(110); setMode('play'); emit('start', 'endless');
 }
 const LEG_THEMES = ['bxl','mons','val','liege','ard','anv'];
 function nextLeg(){                                                 // au milieu du tunnel : on change de région
-  S.legN++; S.d = Math.min(11, 1 + S.legN); S.radioNext = rand(9, 16);
+  S.legN++; S.roueAt = S.dist + S.leg*rand(.3, .6); S.d = Math.min(11, 1 + S.legN); S.radioNext = rand(9, 16);
   S.base = Math.min(40, 26.5 + S.d*2);
   const i = S.legN % 6, lv = LEVELS[i];
   S.lv = { ...S.lv, folk:lv.folk, theme:lv.theme, jam:lv.jam, works:lv.works, id:lv.id };
@@ -128,13 +130,14 @@ export function startBonus(kind, o = {}){
   const bo = BONUS[kind];
   S.bonus = { kind, n:0, len:bo.len, detour:!!bo.detour }; S.endless = false;
   S.base = S.speed = bo.speed; if(bo.detour) Object.assign(S, { level:0, tour:0, d:3, score:0, perk:null, lv:{ id:kind, len:bo.len, km:0, folk:[] } });
-  resetRun(); if(bo.detour) coffre(o); setTheme(bo.theme); S.smoothFrom = -1e9;   // les routes sont lisses à l'étranger
+  resetRun(); if(bo.detour){ coffre(o); S.roueAt = kind === 'doudou' ? 300 : bo.len*rand(.25, .6); } setTheme(bo.theme); S.smoothFrom = -1e9;   // les routes sont lisses à l'étranger
   fillWorld();
   if(bo.detour){
     S.marks = kind === 'doudou' || kind === 'balade' ? [] : [...(kind === 'digue' ? [{ at:bo.len*.46, kind:'horloge' }] : []), ...(kind === 'dinant' ? [{ at:bo.len*.5, kind:'pontsax' }] : []), { at:bo.len, kind:'arche', final:true, bonusEnd:true }];
     if(kind === 'doudou') startDoudou(); S.bridgeNext = S.radioNext = 1e9; preSpawn(kind === 'doudou' ? 60 : 75); setMode('play'); emit('start', 'detour'); if(kind === 'balade' && o.scene) debutBalade(); return;
   }
-  S.marks = [{ at:90, kind:'vms', bonus:kind }]; if(bo.scene) S.marks.push({ at:bo.len - 4, kind:'sortie', len:ENTREE.len });
+  S.marks = [{ at:44, kind:'gantry', final:true, country:kind }, { at:90, kind:'vms', bonus:kind }];   // le niveau démarre sur la frontière
+  if(bo.scene) S.marks.push({ at:bo.len - 4, kind:'sortie', len:ENTREE.len });
   const plan = planBonus(kind); S.marks.push(...plan.marks); Object.assign(S.bonus, { mult:bo.chrono ? 7 : 1, verts:0, bande:2, fourches:plan.fourches, peages:plan.marks.filter(m => m.kind === 'toll').map(m => m.at) }); if(fige()) S.gear = 2;
   S.marks.push({ at:bo.scene ? bo.len - 26 : bo.len, kind:'gantry', final:true, bonusEnd:true }); S.marks.sort((a, b) => a.at - b.at);
   S.bridgeNext = S.pos + 200; S.radioNext = 1e9;
@@ -182,7 +185,7 @@ function addBridge(){
 const surBretelle = (x, s, m = 1.5) => x > 7 && S.bridges.some(b => b.kind === 'entree' ? s > b.s - ENTREE.avant && s < b.s + b.len && Math.abs(x - rampeX(s - b.s)) < ENTREE.demi + m : b.kind === 'sortie' && s > b.s && s < b.s + b.len + 60 && Math.abs(x - rampeX(b.len - s + b.s)) < ENTREE.demi + m);
 // La bretelle est décidée avant de remplir cette partie de la route (voir rangee) : loin de tout ouvrage, et sans autre obstacle à l'endroit où ça se joue.
 function addEntree(){
-  const s = S.pos + ARR + 75, a = s - 70, b = s + ENTREE.len + 30, fin = S.endless ? 1e9 : S.lv.len*(S.lv.boss ? FINAL.at : 1) - 60;
+  const s = S.pos + ARR + 75, a = s - 70, b = s + ENTREE.len + 30, fin = S.endless ? 1e9 : S.lv.len*(S.lv.boss ? FINAL.at : 1) - (S.lv.boss ? 60 : 330);
   if(S.dist + b - S.pos > fin) return 1e9;
   if(S.marks.some(m => { const q = S.pos + m.at - S.dist; return q + (m.len || 0) > a && q < b; }) || S.bridges.some(q => q.s + (q.len || 0) > a && q.s < b)) return 30;
   S.bridges.push({ kind:'entree', s, len:ENTREE.len }); return rand(650, 1000) - S.d*30;
@@ -266,25 +269,27 @@ function rangee(arr){
   const pr = S.endless ? .3 + .5*progress() : (S.dist + arr)/lv.len;
   const phase = pr < .2 ? 1.35 : pr > .86 ? .78 : 1 - (pr - .2)*.28;
   let gap = (rand(27, 38) - Math.min(4, d*.6) + (d === 0 ? 9 : 0)) * phase;   // la vitesse monte déjà : les rangées ne se resserrent presque plus
-  if(S.dist + arr > lv.len - 45) return gap;
+  if(S.dist + arr > lv.len - (lv.boss ? 45 : 140)) return gap;           // la route se vide avant l'arrivée
   const at = spd => P + arr*(1 - spd/b);
   if(S.bridges.some(q => q.kind === 'entree' && meet > q.s + ENTREE.ou + ENTREE.vide[0] && meet < q.s + ENTREE.ou + ENTREE.vide[1])){ cubLine(pick([0, 1, 2]), meet, 3); return 16; }   // place au chauffard
   const free = l => meet > S.laneEnd[l] + 20;
   const take = (l, len = 5) => { S.laneEnd[l] = meet + len; };
+  if(S.roueAt && S.dist + arr >= S.roueAt && S.maxLives < VIES){ const l = pick([0, 1, 2].filter(free)); if(l !== undefined){ S.roueAt = 0; S.objs.push({ type:'roue', lane:l, x:LANE_X[l], s:meet, w:1.9, l:1.9, spd:0, bonus:true, seed:Math.random() }); take(l, 1); return gap*.72; } }   // la roue du niveau
   const open = shuffle([0,1,2].filter(free));
   const maxBlock = Math.max(0, [0,1,2].filter(free).length - 1);     // toujours garder une bande praticable
+  const bout = !lv.boss && S.dist > lv.len - 420;                      // trop près de l'arrivée pour qu'on nous double encore
   const U = unlocked, ard = lv.id === 'ard' || S.tour > 0;
   let kind = weighted([
     ['traffic',28], ['hole',16], ['works',lv.works], ['acc',6], ['truck',9], ['panne',5],
     ['jam', d > 0 ? lv.jam : 3], ['frite', 12 + Math.min(8, d*1.6)], ['gaufre',5], ['roadstar',3.5], ['cam', U('cam') ? 5 : 0], ['police', U('cam') ? 4 : 0],
-    ['amb', S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane) ? 0 : (d > 0 ? 6 : 3)],
+    ['amb', bout || S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane) ? 0 : (d > 0 ? 6 : 3)],
     ['pepe', U('pepe') ? 5 : 0], ['tracteur', U('tracteur') ? 4 : 0],
-    ['speeder', U('speeder') && S.mode === 'play' && !S.amb && !hog() ? 13 : 0],
+    ['speeder', !bout && U('speeder') && S.mode === 'play' && !S.amb && !hog() ? 13 : 0],
     ['caravan', U('caravan') ? 5 : 0], ['choux', U('choux') ? 4 : 0], ['convoi', U('convoi') ? 4 : 0],
     ['boar', U('boar') && ard ? 5 : 0], ['ice', U('ice') && ard ? 6 : 0],
-    ['praline', U('praline') ? 3 : 0], ['speculoos', U('speculoos') ? 3 : 0], ['pistolet', U('pistolet') ? (S.lives < S.maxLives ? 2.4 : .8) : 0], ['roue', U('roue') && S.roues < ROUES && !S.objs.some(o => o.type === 'roue') ? 1.4 : 0], ['mayo', U('mayo') && S.mayo < 12 ? 3 : 0],
+    ['praline', U('praline') ? 3 : 0], ['speculoos', U('speculoos') ? 3 : 0], ['pistolet', U('pistolet') ? (S.lives < S.maxLives ? 2.4 : .8) : 0], ['mayo', U('mayo') && S.mayo < 12 ? 3 : 0],
   ]);
-  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !(HORS_BASCULE[S.sched[0].kind] && dedans(meet, 70, 30)) && !((S.sched[0].kind === 'amb' || S.sched[0].kind === 'speeder') && (S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane)))) kind = S.sched.shift().kind;
+  if(S.sched.length && S.dist + arr*.2 >= S.sched[0].at && !(HORS_BASCULE[S.sched[0].kind] && dedans(meet, 70, 30)) && !((S.sched[0].kind === 'amb' || S.sched[0].kind === 'speeder') && (bout || S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane)))) kind = S.sched.shift().kind;
   if(HORS_BASCULE[kind] && (dedans(meet, 70, 30) || (kind === 'tracteur' && dedans(at(b*.16), 70, 30)))) kind = 'traffic';
   const push = o => { S.objs.push(o); return o; };
   const veh = (type, l, spd, w, len, extra) => { push({ type, lane:l, x:LANE_X[l], s:at(spd), w, l:len, spd, v0:spd, hit:true, solid:true, seed:Math.random(), ...extra }); take(l, len + 2); };
@@ -307,7 +312,7 @@ function rangee(arr){
       take(1, 18); take(2, 18); gap += 14; break; }
     case 'boar': push({ type:'boar', lane:-1, x:11, s:meet, w:1.7, l:1.4, spd:0, hit:true, free:true, dir:-1 }); break;
     case 'ice': shuffle([0,1,2,3].filter(free)).slice(0, Math.random() < .5 ? 2 : 1).forEach(l => { push({ type:'ice', lane:l, x:LANE_X[l], s:meet, w:3, l:7, spd:0, hit:true }); take(l, 7); }); break;
-    case 'frite': case 'gaufre': case 'roadstar': case 'praline': case 'speculoos': case 'pistolet': case 'roue': case 'mayo': { const l = pick([0,1,2,3]); if(free(l)){ item(kind, l); take(l, 1); } gap *= .72; break; }
+    case 'frite': case 'gaufre': case 'roadstar': case 'praline': case 'speculoos': case 'pistolet': case 'mayo': { const l = pick([0,1,2,3]); if(free(l)){ item(kind, l); take(l, 1); } gap *= .72; break; }
     case 'traffic': {
       const n = Math.min(maxBlock, Math.random() < .3 + d*.05 ? 2 : 1);
       open.slice(0, n).forEach(l => { const spd = b*rand(.42, .62); addCar(l, at(spd) + rand(0, 3), spd); take(l); }); break; }
@@ -795,7 +800,7 @@ function checkpoint(br){
 function pushMark(m){
   const s = PPOS() + (m.at - S.dist), b = { ...m, s };
   if(m.kind === 'tunnel'){ S.bridges = S.bridges.filter(x => x.s + 10 < s - 20 || x.s > s + m.len + 25); S.deco = S.deco.filter(o => o.s < s - 6 || o.s > s + m.len + 6); }
-  else if(m.kind !== 'sortie') S.bridges = S.bridges.filter(x => x.kind === 'tunnel' || Math.abs(x.s - s) > 30);
+  else if(m.kind !== 'sortie') S.bridges = S.bridges.filter(x => x.kind === 'tunnel' || x.kind === 'sortie' || Math.abs(x.s - s) > 30);
   if(m.final && (m.country || m.bonusEnd)) S.smoothFrom = Math.min(S.smoothFrom, s - 40);
   S.bridges.push(b);
 }
@@ -833,6 +838,8 @@ export function update(dt){
   if(S.boss) updateBoss(dt, v); if(det) updateDetour(dt, v);
   if(S.mode !== 'play') return;
   if(scene && !S.auto && S.dist > len - 58){ S.auto = true; p.lane = 3; msg('station.sortie', 'gold'); sfx('good'); }   // on quitte l'autoroute, tout seul
+  if(!bo && !S.endless && !lv.boss && !S.bebe && S.dist > len - 220) videLaFin(v);
+  if(!bo && !S.endless && !lv.country && !S.auto && S.dist > len - 58){ bord(1); S.auto = true; p.lane = 3; }
 
   while(S.marks.length && S.marks[0].at - S.dist <= ZFAR + 15) pushMark(S.marks.shift());
   if(S.pos >= S.nextSpawn) S.nextSpawn = S.pos + spawnRow(portee());
@@ -1002,11 +1009,30 @@ export function update(dt){
       if(a.s - S.pos > 220) S.amb = null;
     }
   }
-  if(p.lane === 3 && !S.fly && !S.tut && !bo && !S.ravito && !exempt()){
+  if(p.lane === 3 && !S.auto && !S.fly && !S.tut && !bo && !S.ravito && !exempt()){
     S.bau += dt; if(S.bau > 3.4){ S.bau = 0; lose(150); pop('−150', 'bad'); msg('bau', 'warn'); sfx('bad'); emit('vib', 100); }
   } else S.bau = 0;
   if(!bo && lv.country && !S.endless && S.dist > lv.len*.72){ S.vibT -= dt; if(S.vibT <= 0){ S.vibT = rand(1.2, 2.8); emit('vib', 35); } }   // stress à l'approche de la frontière
-  if(S.dist >= len){ if(scene) startSortie(); else setMode(bo ? 'bonusdone' : 'leveldone'); }
+  if(S.dist >= len){ if(scene) startSortie(); else { S.arrivee = { v, r:bo ? null : S.bridges.find(b => b.kind === 'sortie') || null }; setMode(bo ? 'bonusdone' : 'leveldone'); } }
+}
+
+// ---------- l'arrivée : la route se vide, puis on prend la sortie (ou on passe la frontière) ; plus personne ne reste planté devant ----------
+const devantNous = (o, m = 0) => !o.ko && !o.skid && !o.taken && !o.bonus && o.type !== 'grease' && o.type !== 'ghost' && o.type !== 'separ' && o.s + o.l > PPOS() - m;
+function videLaFin(v){
+  if(S.amb && S.amb.warn > 0) S.amb = null;                             // celle qui attendait derrière passera une autre fois
+  for(const o of S.objs) if(o.spd > 0 && devantNous(o) && o.type !== 'insere' && o.type !== 'speeder' && o.s > PPOS() + 12){ o.jam = false; o.v0 = Math.max(o.v0 || 0, v*1.15); if(o.free) o.spd = Math.max(o.spd, v*1.05); }
+}
+export function apresArrivee(dt){                                       // appelé à la place de « frame » une fois l'étape finie
+  const a = S.arrivee, p = S.player, r = a.r; p.inv = 0; S.shake = Math.max(0, S.shake - dt); p.lift = Math.max(0, p.lift - dt*2); p.hop = Math.max(0, p.hop - dt*2.4);
+  const u = r ? PPOS() - r.s : 0, x0 = p.x; let v = r ? a.v*Math.sqrt(Math.max(0, 1 - u/(ENTREE.len + 22))) : S.bonus && S.bonus.detour ? (a.f = Math.max(0, (a.f === undefined ? 1 : a.f) - dt/1.6))*a.v : a.v*.85;
+  for(const o of S.objs) if(devantNous(o, -2)){                         // jamais à travers quelqu'un : on roule moins vite que lui, et lui s'éloigne
+    if(o.spd > 0) o.spd = o.v0 = Math.max(o.spd, Math.min(a.v*.95, o.spd + 14*dt)); else if(o.spd < 0 && Math.abs(o.x - p.x) < 2.2) o.spd = 0;
+    if(Math.abs(o.x - p.x) < (o.w || 2)/2 + 1.2) v = Math.min(v, Math.max(0, (o.spd || 0) + (o.s - PPOS() - 4)*1.6));
+  }
+  for(const o of S.objs) if(!o.bonus && !o.ko && o.spd > 0 && o.s + o.l <= PPOS() + 2 && Math.abs(o.x - p.x) < 2.4) o.spd = o.v0 = Math.min(o.spd, Math.max(0, v + (PPOS() - o.s - o.l - 5)));   // et celui qui suit ne nous rentre pas dedans
+  stepWorld(dt, v); for(const o of S.objs) if(o.free && !o.ko && !o.skid) o.s += (o.spd || 0)*dt;
+  if(S.amb){ S.amb.s += Math.max(a.v*1.25, 20)*dt; if(S.amb.s - S.pos > 220) S.amb = null; }
+  const w = PPOS() - (r ? r.s : 0), x = r ? (w < 0 ? LANE_X[3] : rampeX(ENTREE.len - w)) : S.objs.some(o => devantNous(o, 3) && o.s < PPOS() + 7 && Math.abs(o.x - LANE_X[p.lane]) < 2) ? p.x : LANE_X[p.lane]; p.x += (x - p.x)*Math.min(1, dt*12); p.vx = (p.x - x0)/Math.max(dt, .001)*(r ? 1 : .5);
 }
 
 function take(o){
@@ -1019,8 +1045,8 @@ function take(o){
     case 'roadstar': S.roadstars++; msg('got.roadstar', 'gold'); break;
     case 'praline': S.star = ODIN; msg('got.praline', 'odin'); emit('odin'); sfx('thunder'); break;
     case 'speculoos': S.slow = SLOW.t; S.slowOn = true; S.slowT = GARDE; msg('got.speculoos', 'gold'); break;
-    case 'roue': if(S.roues < ROUES){ S.roues++; S.maxLives++; S.lives = Math.min(S.lives + 1, S.maxLives + 1); msg('got.roue', 'gold'); emit('lives'); emit('vie'); sfx('vie'); } else gain(400, 'good'); break;
-    case 'pistolet': if(S.lives < S.maxLives + 1){ S.lives++; msg('got.pistolet', 'good'); emit('lives'); } else gain(400, 'good'); break;
+    case 'roue': if(S.maxLives < VIES){ S.roues++; S.maxLives++; S.lives++; msg('got.roue', 'gold'); emit('lives'); emit('vie'); sfx('vie'); } else gain(400, 'good'); break;
+    case 'pistolet': if(S.lives < Math.min(VIES, S.maxLives + 1)){ S.lives++; msg('got.pistolet', 'good'); emit('lives'); } else gain(400, 'good'); break;
     case 'mayo': S.mayo = GARDE; msg('got.mayo', 'gold'); break;
   }
   emit('burst', ...at, 'gold', 18); sfx('power', o.type); emit('skills'); emit('vib', 25);

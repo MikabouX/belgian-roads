@@ -158,7 +158,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 #prog i::after{content:"";position:absolute;right:-9px;top:-5px;width:20px;height:20px;border-radius:50%;background:#fff;border:5px solid var(--rouge);box-shadow:0 1px 4px #0008}
 #ticks b{position:absolute;top:0;width:3px;height:10px;background:#fff}#ticks b:first-child{left:33.300%}#ticks b:last-child{left:66.600%}
 #prog em{position:absolute;right:0;top:19px;font-style:normal;font-weight:800;font-size:14.500px;line-height:1;white-space:nowrap}
-#lives{display:flex;gap:2px;font-size:19px;color:#0009}#lives .on{color:#fff}#lives:empty{display:none}
+#lives{display:flex;gap:2px;font-size:19px;color:#0009}#lives .on{color:#fff}#lives:empty{display:none}#lives.lots{display:grid;grid-template-columns:repeat(5,auto);font-size:17px;gap:1px 2px}
 #lives.hit{animation:hit .5s}
 .h-sub{display:flex;justify-content:space-between;align-items:flex-start;margin-top:13px}
 .sc{display:flex;align-items:center;gap:10px}#score{font-size:33px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
