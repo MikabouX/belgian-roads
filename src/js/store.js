@@ -23,11 +23,13 @@ export const starsOf = (level, tour) => D.stars[starKey(level, tour)] || [0, 0, 
 export const nStars = a => a[0] + a[1] + a[2];
 export const totalStars = () => Object.values(D.stars).reduce((n, a) => n + nStars(a), 0);
 export const open = (level, tour) => tour === 0 ? level === 0 || starsOf(level - 1, 0)[0] > 0 : starsOf(LEVELS.length - 1, 0)[0] > 0 && (level === 0 || starsOf(level - 1, 1)[0] > 0);
-// Sans-faute : les trois étoiles dans la même partie. Les étoiles brillent alors plus fort. Le Char-Lemagne ne compte pas : il est invincible.
+// Sans-faute : les trois étoiles dans la même partie. Les étoiles brillent alors plus fort.
 export const PARFAITS = LEVELS.length*2 + DETOURS.length;
 export const parfait = k => !!D.parfaits[k];
 export const nParfaits = () => Object.keys(D.parfaits).length;
-export function noteParfait(k, got, perk){ if(perk === 'char' || perk === 'volante' || !got.every(Boolean) || D.parfaits[k]) return false; D.parfaits[k] = 1; return true; }
+// Avec le Char-Lemagne (« total » : les étoiles d'aujourd'hui et d'avant), pas besoin de tout réussir dans la même partie : elles brillent dès qu'elles sont là toutes les trois.
+export const complet = (got, perk, total) => perk !== 'volante' && (got.every(Boolean) || (perk === 'char' && !!total && total.every(Boolean)));
+export function noteParfait(k, got, perk, total){ if(!complet(got, perk, total) || D.parfaits[k]) return false; D.parfaits[k] = 1; return true; }
 export const starsDetour = k => D.stars['d-' + k] || [0, 0, 0];
 export const detourOpen = k => starsOf(BONUS[k].apres, 0)[0] > 0;
 export const endlessOpen = () => starsOf(2, 0)[0] > 0;

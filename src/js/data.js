@@ -119,7 +119,7 @@ export const VEHICLES = [
   { id:'combi',    price:7800, paint:5, perk:'police' },    // jamais flashé : ni radar, ni bande d'arrêt d'urgence
   { id:'roadstar', price:8400, paint:1, perk:'rocket' },    // démarre avec une fusée, vole plus longtemps
   { id:'volante',  price:0,    paint:0, perk:'volante', offert:true },  // offerte à la fin du niveau caché : elle survole toute la circulation
-  { id:'char',     price:0,    paint:3, perk:'char', offert:true },     // ne s'achète pas : offert à qui a toutes les étoiles du jeu (mode Gros Bill) ; tous les avantages, indestructible, plus large, canon devant et derrière
+  { id:'char',     price:10000, paint:3, perk:'char' },                 // s'achète, ou offert à qui a toutes les étoiles du jeu (mode Gros Bill) ; il compte pour tout, pour que les joueurs peu adroits aient aussi le dernier niveau ; tous les avantages, indestructible, plus large, canon devant et derrière
 ];
 // Canettes à lancer, débloquées avec le cuistax : prix en cuberdons (13 centimes pièce), bac, réserve maximale, cadeau à l'achat du cuistax ;
 // « vite » : vitesse par rapport à la voiture (m/s), « pause » entre deux lancers, « lourd » : canettes pour un poids lourd ou une touche de boss, « pv » : l'amende devant la police.

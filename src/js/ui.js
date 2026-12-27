@@ -2,7 +2,7 @@
 import { tutAction, tutFin, lecon, LECONS } from './didacticiel.js';
 import { leconsDe } from './lecons.js';
 import { ideal } from './fourche.js';
-import { fige, vitesses, S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, bord, shift, useCornets, friterie, tempetePrete, apresArrivee, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
+import { objDetour, fige, vitesses, S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, bord, shift, useCornets, friterie, tempetePrete, apresArrivee, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
 import { LEVELS, BONUS, DETOURS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, FRITERIE, REPARE } from './data.js';
 import * as store from './store.js';
 import { ecranBebe } from './bebe-ecran.js';
@@ -11,7 +11,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.13.1';
+export const VERSION = '2.14.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -34,6 +34,7 @@ const starRow = (a, c = '', k = '') => `<span class="stars ${c} ${store.parfait(
 const btn = (a, label, c = '', icon = '') => `<button class="btn ${c}" data-a="${a}">${icon ? ic(icon) : ''}<span>${label}</span></button>`;
 const plate = lv => `<span class="plate ${lv.ring ? 'ring' : ''}">${lv.route}</span>`;
 const cubs = n => `<span class="cubs">${im('cub')}<b>${num(n)}</b></span>`;
+const auChar = () => D().car === 'char';                                 // le Char-Lemagne au volant : il prête son blindage aux niveaux spéciaux
 const objTxt = o => o.k === 'item' ? fill(L.obj.item, { n:o.n, item:L.detours[detourVu].item }) : o.k === 'crash' ? L.obj.crash[o.n] : fill(L.obj[o.k], { n:o.n });
 
 // ---------- écrans ----------
@@ -70,7 +71,7 @@ function map(){
 function secret(){ const n = store.nParfaits(); if(store.secretOuvert()) return `<button class="stage secret" data-a="lieux"><i class="dot"></i><span class="pan"><span class="top"><b>${L.vol.titre}</b></span><small>${L.vol.sous}</small></span></button>`; return `<div class="stage secret"><i class="dot"></i><span class="pan"><span class="top"><b>???</b></span><small>${fill(L.ui.secret, { n:store.PARFAITS })}</small><span class="stars super">${ic('star', 'on')}<b>${n}/${store.PARFAITS}</b></span></span></div>`; }
 function detourSheet(k){
   if(!store.detourOpen(k)){ audio.sfx('no'); toast(fill(L.ui.needDetour, { n:BONUS[k].apres + 1 })); return; }
-  audio.prepare(AIR[k]); detourVu = k; const T = L.detours[k], st = store.starsDetour(k), o = BONUS[k].obj;
+  audio.prepare(AIR[k]); detourVu = k; const T = L.detours[k], st = store.starsDetour(k), o = objDetour(k, auChar());
   openSheet(`<div class="hero" style="background-image:url(img/sky_${k}.webp)"><div class="mini green"><b>${T.lieu}</b></div></div><h3>${T.name}</h3><p>${T.sub}</p>
    <ul class="objs ${store.parfait('d-' + k) ? 'super' : ''}">${[T.but, objTxt(o[0]), objTxt(o[1])].map((t, i) => `<li class="${st[i] ? 'on' : ''}">${ic('star')}${t}</li>`).join('')}</ul><p class="news">${im(ACT[BONUS[k].act])}<span>${T.act}</span></p>
    ${f20('detour:' + k)}<div class="two">${btn('close', L.ui.back, 'ghost')}${btn('godetour:' + k, L.ui.play, 'yellow')}</div>`);
@@ -89,7 +90,7 @@ function garage(){
   show('garage', head(L.ui.garage, cubs(D().cubs)) + `<div class="grow"></div><button class="round arrow l" data-a="gar:-1" aria-label="←">${ic('left')}</button><button class="round arrow r" data-a="gar:1" aria-label="→">${ic('right')}</button>
    <div class="panel"><div class="dots">${VEHICLES.map((x, i) => `<i class="${i === garageI ? 'on' : ''}"></i>`).join('')}</div><h3>${T.n}</h3><p>${T.d}</p><p class="perk">${ic('check')}${T.p}</p>
    ${own ? `<div class="paints" role="group" aria-label="${L.ui.color}">${PAINTS.map((c, i) => `<button data-a="paint:${i}" style="--c:${c}" class="${i === p ? 'on' : ''}" aria-label="${L.ui.color} ${i + 1}"></button>`).join('')}</div>${v.id === CANETTE.avec ? `<div class="cans">${im('canette')}<p><b>${fill(L.ui.canStock, { n:D().cans })}</b><small>${L.ui.canPrice}</small></p>${[1, CANETTE.bac].map(n => `<button class="${D().cubs < Math.min(n, CANETTE.max - D().cans)*CANETTE.prix || D().cans >= CANETTE.max ? 'dis' : ''}" data-a="cans:${n}"><b>+${n}</b><span>${im('cub')}${num(n*CANETTE.prix)}</span></button>`).join('')}</div>` : ''}${D().car === v.id ? btn('home', L.ui.used, 'green', 'check') : btn('drive', L.ui.use, 'yellow')}`
-     : v.id === 'volante' ? `<div class="btn dis">${ic('lock')}<b>???</b></div><p class="sub">${L.vol.garage}</p>` : v.offert ? `<div class="btn dis">${ic('star')}<b>${store.totalStars()} / ${store.ETOILES}</b></div><p class="sub">${L.ui.billLock}. ${L.ui.billSub}</p>` : `<button class="btn ${miss > 0 ? 'dis' : 'yellow'}" data-a="buy"><span>${L.ui.buy}</span>${im('cub')}<b>${num(v.price)}</b></button>${miss > 0 ? `<p class="sub">${fill(L.ui.missing, { n:num(miss) })}</p>` : ''}`}</div>`);
+     : v.id === 'volante' ? `<div class="btn dis">${ic('lock')}<b>???</b></div><p class="sub">${L.vol.garage}</p>` : `<button class="btn ${miss > 0 ? 'dis' : 'yellow'}" data-a="buy"><span>${L.ui.buy}</span>${im('cub')}<b>${num(v.price)}</b></button>${miss > 0 ? `<p class="sub">${fill(L.ui.missing, { n:num(miss) })}</p>` : ''}${v.id === 'char' ? `<p class="sub">${L.ui.billSub} (${store.totalStars()} / ${store.ETOILES})</p>` : ''}`}</div>`);
 }
 const paintOf = v => D().paint[v.id] === undefined ? v.paint : D().paint[v.id];
 export function applyCar(){ const v = VEHICLES.find(x => x.id === D().car); R.view.vehicle = v.id; R.view.paint = PAINTS[paintOf(v)]; return v; }
@@ -124,8 +125,8 @@ function goBonus(){ const k = LEVELS[last.level].bonus; begin(() => startBonus(k
 const AIR = { digue:'kermesse', doudou:'heros', terril:'course', ravel:'bonus-nl', dinant:'bonus-fr', dunes:'envol', balade:'loufoque' }, AIR_ETAPE = [['route', 'loufoque', 'course', 'heros', 'envol', 'route'], ['heros', 'route', 'loufoque', 'course', 'envol', 'heros']], AIR_BONUS = { fr:'bonus-fr', de:'bonus-de', nl:'bonus-nl', lux:'valse' };
 const airPays = () => AIR_ETAPE[0][Math.max(0, LEVELS.findIndex(l => l.id === S.lv.id))];   // route sans fin : la musique suit la région traversée
 const airNow = () => last.detour ? AIR[last.detour] : S.boss ? 'boss' : S.ravito ? 'kermesse' : last.endless ? airPays() : AIR_ETAPE[last.tour][last.level];
-function goDetour(k){ last = { detour:k }; detourVu = k; begin(() => { if(BONUS[k].car) R.view.vehicle = BONUS[k].car; startBonus(k, { stock:D().stock, frites20:D().frites20, scene:true }); }); audio.music(AIR[k]); const T = L.detours[k], el = $('intro'); el.innerHTML = `<div class="mini green"><b>${T.name}</b></div><p>${T.intro}</p>`; el.className = ''; void el.offsetWidth; el.className = 'on'; }
-const objsNow = () => S.bonus ? (S.bonus.detour ? BONUS[S.bonus.kind].obj : []) : S.endless ? [] : objectives(S.level, S.tour);
+function goDetour(k){ last = { detour:k }; detourVu = k; begin(() => { if(BONUS[k].car) R.view.vehicle = BONUS[k].car; startBonus(k, { stock:D().stock, frites20:D().frites20, scene:true, blinde:auChar() }); }); audio.music(AIR[k]); const T = L.detours[k], el = $('intro'); el.innerHTML = `<div class="mini green"><b>${T.name}</b></div><p>${T.intro}</p>`; el.className = ''; void el.offsetWidth; el.className = 'on'; }
+const objsNow = () => S.bonus ? (S.bonus.detour ? objDetour(S.bonus.kind, S.blinde) : []) : S.endless ? [] : objectives(S.level, S.tour);
 let bubbleT = 0;
 // ---------- mode bébé, caché : dans les réglages, cinq touches rapides sur le titre (sur Apple TV, cinq fois Lecture/Pause ou X) ----------
 let bb = null, coups = [];
@@ -151,8 +152,9 @@ function learn(i){ const w = D().words; if(i === undefined){ const f = [...Array
 function count(el, to, d = 700){ if(!el) return; const t0 = performance.now(); (function k(){ const f = clamp((performance.now() - t0)/d, 0, 1); el.textContent = num(to*(1 - (1 - f)**3)); if(f < 1 && el.isConnected) requestAnimationFrame(k); })(); }
 const extras = () => newFolk.slice(-2).map(id => `<div class="gift">${im('folk_' + id)}<span><small>${L.ui.newFolk}</small><b>${L.folk[id].n}</b></span></div>`).join('') + newWords.slice(-1).map(i => `<div class="gift word"><span><small>${L.ui.newWord}</small><b>${L.words[i][0]}</b>${L.words[i][1]}</span></div>`).join('');
 // sous les étoiles du résultat : le sans-faute, ou ce qu'il reste à aller chercher (ce qui est gagné reste gagné)
+const brille = (got, old) => store.complet(got, S.blinde && S.bonus ? 'char' : S.perk, got.map((g, i) => g || old[i]));
 function sansFaute(got, old){
-  if(got.every(Boolean)) return S.perk === 'char' ? '' : `<p class="parfait">${ic('star')}<b>${L.ui.parfait}</b> ${L.ui.parfaitSub}</p>`;
+  if(brille(got, old)) return `<p class="parfait">${ic('star')}<b>${got.every(Boolean) ? L.ui.parfait : L.ui.parfaitChar}</b> ${got.every(Boolean) ? L.ui.parfaitSub : L.ui.parfaitCharSub}</p>`;
   const tout = [0, 1, 2].every(i => got[i] || old[i]); return `<p class="sub">${tout ? L.ui.encoreParfait : L.ui.resteEtoile}</p>`;
 }
 // Une étape qui finit à une frontière : le bonus démarre tout de suite, et les étoiles gagnées se montrent après lui.
@@ -160,19 +162,19 @@ let etoiles = null; const versBonus = () => !S.fin && S.lv.country && S.mode ===
 function passeFrontiere(){ levelDone(true); const e = etoiles; goBonus(); etoiles = e; }
 function levelDone(direct){
   const { level, tour:tu } = last, lv = LEVELS[level], o = objectives(level, tu), got = [1, objMet(o[0]) ? 1 : 0, objMet(o[1]) ? 1 : 0], old = store.starsOf(level, tu), k = store.starKey(level, tu); let bonus = 0;
-  got.forEach((g, i) => { if(g && !old[i]) bonus += tu ? 80 : 50; }); if(LEVELS[level].bonus) audio.prepare(AIR_BONUS[LEVELS[level].bonus]); D().stars[k] = got.map((g, i) => g || old[i] ? 1 : 0); learn(); D().stock = reste(); D().rates = 0; bank(); const won = Math.max(0, runTot) + bonus; D().cubs += bonus; const sc = Math.round(S.score), rec = sc > (D().score[k] || 0) && (D().score[k] || 0) > 0; D().score[k] = Math.max(sc, D().score[k] || 0); D().best = Math.max(D().best, sc); store.noteParfait(k, got, S.perk); const bill = store.offreChar(); store.save();
+  got.forEach((g, i) => { if(g && !old[i]) bonus += tu ? 80 : 50; }); if(LEVELS[level].bonus) audio.prepare(AIR_BONUS[LEVELS[level].bonus]); D().stars[k] = got.map((g, i) => g || old[i] ? 1 : 0); learn(); D().stock = reste(); D().rates = 0; bank(); const won = Math.max(0, runTot) + bonus; D().cubs += bonus; const sc = Math.round(S.score), rec = sc > (D().score[k] || 0) && (D().score[k] || 0) > 0; D().score[k] = Math.max(sc, D().score[k] || 0); D().best = Math.max(D().best, sc); store.noteParfait(k, got, S.perk, D().stars[k]); const bill = store.offreChar(); store.save();
   const fin = level === 5 && tu === 0 && !old[0], neuf = tu === 0 && !old[0] && DETOURS.find(k => BONUS[k].apres === level), c = lv.country, hasNext = level < 5 || store.open(0, 1) && tu === 0;
   const montre = () => { audio.music(null); audio.music('gagne'); R.burst(0, 6, 24, 'confetti', 90); emit('vib', [80, 60, 80]); show('result', html); count($('cs'), sc); count($('cc'), won); got.forEach((g, i) => { if(g) setTimeout(() => screen === 'result' && audio.sfx('star'), 260 + i*320); }); };
-  const html = `<div class="grow"></div><div class="panel"><p class="kick">${L.levels[lv.id].from} → ${L.levels[lv.id].to}</p><h2>${bill ? L.ui.billTitre : fin ? L.ui.final : c ? L.ui.border : L.ui.done}</h2><p>${bill ? L.ui.billFin : S.perk === 'volante' && level === 5 ? '« ' + L.vol.solution + ' »' : fin ? L.ui.finalSub : pick(L.end[c || 'none'])}</p><div class="big ${got.every(Boolean) && S.perk !== 'char' ? 'super' : ''}">${[0, 1, 2].map(i => `<i class="${got[i] ? 'on' : old[i] ? 'old' : ''}" style="--d:${.25 + i*.32}s">${ic('star')}</i>`).join('')}</div>
+  const html = `<div class="grow"></div><div class="panel"><p class="kick">${L.levels[lv.id].from} → ${L.levels[lv.id].to}</p><h2>${bill ? L.ui.billTitre : fin ? L.ui.final : c ? L.ui.border : L.ui.done}</h2><p>${bill ? L.ui.billFin : S.perk === 'volante' && level === 5 ? '« ' + L.vol.solution + ' »' : fin ? L.ui.finalSub : pick(L.end[c || 'none'])}</p><div class="big ${brille(got, old) ? 'super' : ''}">${[0, 1, 2].map(i => `<i class="${got[i] ? 'on' : old[i] ? 'old' : ''}" style="--d:${.25 + i*.32}s">${ic('star')}</i>`).join('')}</div>
    <ul class="objs small">${o.map((x, i) => `<li class="${got[i + 1] || old[i + 1] ? 'on' : ''}">${ic('star')}${objTxt(x)}</li>`).join('')}</ul>${sansFaute(got, old)}<div class="sums"><div><small>${L.ui.score}${rec ? ' · ' + L.ui.newBest : ''}</small><b id="cs">0</b></div><div><small>${L.ui.cub}</small><b><span id="cc">0</span>${im('cub')}</b></div></div>${bill ? `<button class="btn yellow" data-a="bill"><span>${L.ui.billGo}</span></button>` : neuf ? `<button class="gift det" data-a="detour:${neuf}" style="--sky:url(img/sky_${neuf}.webp)"><span><small>${L.ui.newDetour}</small><b>${L.detours[neuf].name}</b></span>${ic('right')}</button>` : extras()}
    ${lv.bonus && !direct ? btn('bonus', L.ui.bonusGo + (L.code === 'fr' ? '\u00a0: ' : ': ') + L.bonus[lv.bonus].name, 'yellow') : hasNext ? btn('next', L.ui.next, 'yellow') : btn('map', L.ui.toMap, 'yellow')}<div class="two">${btn('restart', L.ui.again, 'blue', 'loop')}${btn('map', L.ui.map, 'blue', 'map')}</div></div>`;
   if(direct) etoiles = montre; else montre();
 }
 function detourDone(){
   $('fondu').className = '';                                             // le noir de la panne se lève sur le résultat
-  const b = S.bonus, k = b.kind, B = BONUS[k], T = L.detours[k], o = B.obj, got = [1, objMet(o[0]) ? 1 : 0, objMet(o[1]) ? 1 : 0], old = store.starsDetour(k), sc = Math.round(S.score); let won = Math.max(0, k === 'doudou' ? 60 : b.n*2);
-  got.forEach((g, i) => { if(g && !old[i]) won += 80; }); D().stars['d-' + k] = got.map((g, i) => g || old[i] ? 1 : 0); D().cubs += won; D().stock = reste(); D().best = Math.max(D().best, sc); learn(MOTS[k]); store.noteParfait('d-' + k, got, null); const bill = store.offreChar(); store.save(); audio.music(null); audio.music('gagne'); R.burst(0, 6, 24, 'confetti', 90); emit('vib', [80, 60, 80]);
-  show('result', `<div class="grow"></div><div class="panel"><p class="kick">${T.lieu}</p><h2>${bill ? L.ui.billTitre : T.fini}</h2><p>${bill ? L.ui.billFin : pick(T.end)}</p><div class="big ${got.every(Boolean) && S.perk !== 'char' ? 'super' : ''}">${[0, 1, 2].map(i => `<i class="${got[i] ? 'on' : old[i] ? 'old' : ''}" style="--d:${.25 + i*.32}s">${ic('star')}</i>`).join('')}</div>
+  const b = S.bonus, k = b.kind, B = BONUS[k], T = L.detours[k], o = objDetour(k, S.blinde), pk = S.blinde ? 'char' : null, got = [1, objMet(o[0]) ? 1 : 0, objMet(o[1]) ? 1 : 0], old = store.starsDetour(k), sc = Math.round(S.score); let won = Math.max(0, k === 'doudou' ? 60 : b.n*2);
+  got.forEach((g, i) => { if(g && !old[i]) won += 80; }); D().stars['d-' + k] = got.map((g, i) => g || old[i] ? 1 : 0); D().cubs += won; D().stock = reste(); D().best = Math.max(D().best, sc); learn(MOTS[k]); store.noteParfait('d-' + k, got, pk, D().stars['d-' + k]); const bill = store.offreChar(); store.save(); audio.music(null); audio.music('gagne'); R.burst(0, 6, 24, 'confetti', 90); emit('vib', [80, 60, 80]);
+  show('result', `<div class="grow"></div><div class="panel"><p class="kick">${T.lieu}</p><h2>${bill ? L.ui.billTitre : T.fini}</h2><p>${bill ? L.ui.billFin : pick(T.end)}</p><div class="big ${brille(got, old) ? 'super' : ''}">${[0, 1, 2].map(i => `<i class="${got[i] ? 'on' : old[i] ? 'old' : ''}" style="--d:${.25 + i*.32}s">${ic('star')}</i>`).join('')}</div>
    <ul class="objs small">${o.map((x, i) => `<li class="${got[i + 1] || old[i + 1] ? 'on' : ''}">${ic('star')}${objTxt(x)}</li>`).join('')}</ul>${sansFaute(got, old)}<div class="sums"><div><small>${L.ui.score}</small><b id="cs">0</b></div><div><small>${L.ui.cub}</small><b><span id="cc">0</span>${im('cub')}</b></div></div>${bill ? btn('bill', L.ui.billGo, 'yellow') : extras()}
    ${btn('detours', L.ui.toDetours, 'yellow')}<div class="two">${btn('restart', L.ui.again, 'blue', 'loop')}${btn('home', L.ui.home, 'blue')}</div></div>`);
   count($('cs'), sc); count($('cc'), won); got.forEach((g, i) => { if(g) setTimeout(() => screen === 'result' && audio.sfx('star'), 260 + i*320); });
