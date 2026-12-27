@@ -1,5 +1,6 @@
 // Belgian Roads – règles du jeu. Aucun affichage ni son ici : le jeu envoie des événements (emit)
 // que l'image (render.js), le son (audio.js) et l'interface (ui.js) écoutent.
+import { volTick } from './vol.js';
 import { VOIE, regleVoies, LIMITE, SERIE, ROUES, VIES, ZP, ZFAR, ZBACK, ARR, LANE_X, GEAR_SPEED, GEAR_SCORE, BOSS_X, THEMES, SKY, SKY2, LEVELS, OBJ2, BONUS, UNLOCK, CAR_COLORS, ODIN, SLOW, GREASE, FRITERIE, HOG, FINAL, ENTREE, CANETTE, GARDE, FRITES20, REPARE, CHOU, PHARES, SAUT, ARR_DETOUR, RADAR, rampeX } from './data.js';
 import { projette, murs, quand, moment, gene, PAS } from './issue.js';
 import { trajet, DUR } from './ambulance.js';
@@ -1063,7 +1064,7 @@ export function frame(dt){
     if(star && S.star <= 0) S.player.inv = Math.max(S.player.inv, .8);
     leconTick(dt); if(S.mode !== 'play') return; S.ts += ((S.slow > 0 ? SLOW.fort : S.slowOn ? SLOW.doux : 1)*leconRalenti() - S.ts)*Math.min(1, dt*7);
     update(dt*S.ts);
-  } else if(S.mode === 'finale') updateFinale(dt); else if(S.mode === 'station') updateStation(dt); else if(S.mode === 'balade') sceneBalade(dt);
+  } else if(S.mode === 'finale') updateFinale(dt); else if(S.mode === 'station') updateStation(dt); else if(S.mode === 'balade') sceneBalade(dt); else if(S.mode === 'vol') volTick(dt);
   else if(S.mode === 'dying'){
     S.t += dt; S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt);
     S.drag = 1; const v = vel()*Math.max(0, S.dieV = (S.dieV === undefined ? 1 : S.dieV) - dt*1.1); S.pos += v*dt;

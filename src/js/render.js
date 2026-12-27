@@ -8,8 +8,9 @@ import { BASC, bascule, ecart } from './bascule.js';
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { figure, nomFigure } from './figures.js';
 const model = n => n.includes('+') ? figure(n) : simple(n);
-import './modeles-detours.js'; import './modeles-balade.js';
+import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-vol.js';
 import * as RB from './rendu-balade.js';
+import * as RV from './rendu-vol.js';
 import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js';
 import { paintSky, paintSkyline, drawSign, SKY_W, SKY_H, HZ, SIL_W, SIL_H } from './scenery.js';
 
@@ -32,7 +33,7 @@ float pR(float u){ return u < 0. ? 0. : u < 60. ? u*u/120. : u - 30.; }
 float dec(float d){ return ${BASC.large.toFixed(2)}*( smoothstep( uDec.x, uDec.x + uDec.z, d ) - smoothstep( uDec.y - uDec.z, uDec.y, d ) ); }
 vec3 bendW(vec3 p){ float d = -p.z - ${ZP}.0;
   if( p.x > .05 ) p.x += fou(d);
-  p.x += ${C1}.0*(sin(uBA.x + d*${F1}) - uBA.w*0. - sin(uBA.x) - d*${F1}*uBC.x) + ${C2}.0*(sin(uBA.y + d*${F2}) - sin(uBA.y) - d*${F2}*uBC.y) - dec(d) + dec(0.) + d*uDec.w;
+  float dr = 1. - uBC.w; p.x += dr*( ${C1}.0*(sin(uBA.x + d*${F1}) - uBA.w*0. - sin(uBA.x) - d*${F1}*uBC.x) + ${C2}.0*(sin(uBA.y + d*${F2}) - sin(uBA.y) - d*${F2}*uBC.y) ) - dec(d) + dec(0.) + d*uDec.w;
   p.y += uBA.w*(sin(uBA.z + d*${F3}) - sin(uBA.z) - d*${F3}*uBC.z) - d*d*.000045 - uPen.z*( pR( d - uPen.x ) - pR( d - uPen.y ) - pR( -uPen.x ) + pR( -uPen.y ) ); return p; }
 #endif
 `;
@@ -121,7 +122,7 @@ class Pool {
   }
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; } this.n = 0; }
 }
-const CAP = { cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
+const CAP = { v_ilot:170, v_pignon:110, v_nuage:18, v_ballon:12, gp_lampe:10, cub:90, car0:40, car1:40, car2:40, car3:40, tree:70, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:60, fan2:40, fan3:40, fan4:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
 Object.assign(CAP, { facadeV:80, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
@@ -411,7 +412,7 @@ export function lights(x, z, w, y, front, brake){                              /
 }
 let penteIci = 0;                                                       // pente sous les roues, au terril
 export function draw(dt){
-  if(!R3) return; time += dt; autoQ();
+  if(!R3) return; time += dt; autoQ(); if(S.mode === 'vol' || S.mode === 'volpause' || view.vol){ dessineVol(dt); return; }
   const p = S.player, pos = S.pos || 0, P = PPOS(), playing = S.mode === 'play', garage = view.mode === 'garage';
   // courbe de la route
   const sp = pos + ZP; uBA.x = sp*F1 % (Math.PI*2); uBA.y = (sp*F2 + 1.3) % (Math.PI*2); uBA.z = sp*F3 % (Math.PI*2); uBA.w = Math.min(9, 1.5 + (uG.uHill.value)*5.5); uBC.x = Math.cos(uBA.x); uBC.y = Math.cos(uBA.y); uBC.z = Math.cos(uBA.z);
@@ -452,6 +453,20 @@ export function draw(dt){
   camera(dt, garage, v); for(const k in pools) pools[k].flush(); glow.flush(); blob.flush(); streaksOnRoad.flush(); smoke.flush(); sparks.flush(); bits.flush(); beam.flush(); for(const q of boltP) q.flush(); for(let i = signN; i < signs.length; i++) signs[i].visible = false;
   R3.render(scene, cam);
 }
+// le niveau caché : même moteur, mais la route, les champs et l'horizon des étapes sont rangés
+let solVol = null, ranges = null;
+function dessineVol(dt){
+  if(!solVol){ solVol = RV.creeSol(fx); scene.add(solVol); }
+  if(!view.vol){ view.vol = true; ranges = [ground, silMesh, valMesh, rain, streaks, ...rails].filter(m => m).map(m => [m, m.visible]); for(const [m] of ranges) m.visible = false; solVol.visible = true; uBC.w = 1; const c = sun.shadow.camera; view.ombre = [c.left, c.right, c.top, c.bottom, c.far]; RV.oublie(); }
+  if(S.mode !== 'vol' && !S.vol){ sortVol(); return; }
+  const v = S.vol, place = v.cy !== undefined, t = place ? Math.min(v.cy, 130) : 0; uFx.value.y = 0; uFx.value.z = 0; uDec.x = uPen.x = uFou.x = 1e6; uDec.w = uPen.z = uFou.w = 0; view.lights = 0; signN = 0; view.leger = lvlQ === 0;
+  hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*(place ? 1.25 : 1.05); if(place){ hemi.color.lerp(col('#ffe2bd'), .55); hemi.groundColor.lerp(col('#e0a45c'), .5); hemi.intensity *= 1.3; } R3.setClearColor(place && v.cy < 45 ? T.g[0] : T.haze, 1); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI;
+  const c = sun.shadow.camera, d = place ? 46 : 34, cx = v.x, cz = place ? -14 : -34; if(c.right !== d){ c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.far = 260; c.updateProjectionMatrix(); } sun.target.position.set(cx, 0, cz); sun.position.set(cx + (place ? -46 : 50), place ? 62 : 96, cz + (place ? 40 : 34)); uSunV.value.set(place ? -.5 : .4, .6, .4).normalize();
+  scene.fog.near = place ? 160 : 210; scene.fog.far = place ? 620 : 700; skyMesh.rotation.y = place ? .4 : 0; RV.dessine(dt);
+  drawParts(dt, v.v*.6); flashQ.visible = false; RV.camera(cam, dt, W/H < .8, W, H); skyMesh.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
+  for(const k in pools) pools[k].flush(); glow.flush(); blob.flush(); streaksOnRoad.flush(); smoke.flush(); sparks.flush(); bits.flush(); beam.flush(); for(const q of boltP) q.flush(); for(const g of signs) g.visible = false; R3.render(scene, cam);
+}
+export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m, o] of ranges) m.visible = o; solVol.visible = false; uBC.w = 0; R3.setClearColor(T.haze, 1); const c = sun.shadow.camera; [c.left, c.right, c.top, c.bottom, c.far] = view.ombre; c.updateProjectionMatrix(); }
 function camera(dt, garage, v){
   const p = S.player, port = W/H < .8, k = Math.min(1, dt*7), sh = (S.shake || 0), fl = p.lift || 0;
   if(garage){
@@ -480,12 +495,14 @@ let aireT = 0; const _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), 
 export const guy = { t:0, drink:0 };
 function local(x, y, z, ry){ const c = Math.cos(ry), s = Math.sin(ry); return [AX + x*c + z*s, y, AZ - x*s + z*c]; }
 export function limb(a, b, n = 'limb'){ put(n, a[0], a[1], a[2], 1); const p = pools[a[2] < OMBRE ? n + '~' : n], i = p.n - 1; _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = _d.length(); _q.setFromUnitVectors(UP, _d.normalize()); _m.compose(_p.set(...a), _q, _s.set(1, L, 1)); _m.toArray(p.mesh.instanceMatrix.array, i*16); }
+// l'avant-bras et la main au bout ; l'épaule et le coude sont arrondis par une boule de veste
+export function avantBras(a, b, tour = 0){ limb(a, b); put('coude', a[0], a[1], a[2], 1); put('poing', b[0], b[1], b[2], 1); const n = nomFigure('poing', b[2]), p = pools[b[2] < OMBRE ? n + '~' : n], i = p.n - 1; _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); _q.setFromUnitVectors(UP, _d); if(tour) _q.multiply(_q2.setFromAxisAngle(UP, tour)); _m.compose(_p.set(...b), _q, _s.set(1, 1, 1)); _m.toArray(p.mesh.instanceMatrix.array, i*16); }
 function drawAire(dt){
   aireT += dt; const y = .03, ry = 1.05, cyc = aireT % 4.6/4.6, k = cyc < .5 ? 0 : cyc < .6 ? (cyc - .5)*10 : cyc < .82 ? 1 : cyc < .92 ? 1 - (cyc - .82)*10 : 0, e = k*k*(3 - 2*k); guy.t = aireT; guy.drink = e;
   put('guyset', AX, y, AZ, 1, ry); put('tree', AX - 1.5, y - .1, AZ - 6.5, 1.35, 2); put('tree', AX + 6, y - .1, AZ - 9, 1.6, 1); put('bush', AX - 5, y - .1, AZ - 3.4, 1.1, 1);
   const g = local(0, y, -.62, ry), br = Math.sin(aireT*1.6)*.006; put('guybody', g[0], g[1] + br, g[2], 1, ry); const hd = local(0, y + 1.24 + br, -.62, ry); put('barakihead', hd[0], hd[1], hd[2], 1, ry + (1 - e)*Math.sin(aireT*.7)*.45, null, -.42*e + (1 - e)*Math.sin(aireT*.9)*.05);
   const L = (a, b, c) => local(a, y + b, c - .62, ry), sh = L(.29, 1.13, 0), mouth = [.05, 1.3, .3], tab = [.36, .9, .52], h = tab.map((v, i) => v + (mouth[i] - v)*e), el = L((.29 + h[0])/2 + .16, (1.13 + h[1])/2 - .12 - .06*e, h[2]/2 + .02), hand = L(...h);
-  limb(sh, el); limb(el, hand); limb(L(-.29, 1.13, 0), L(-.42, .86, .2)); limb(L(-.42, .86, .2), L(-.24, .84, .56)); const cn = L(h[0], h[1] - .07, h[2] + .05); put('can', cn[0], cn[1], cn[2], 1, ry, null, -1.35*e);
+  limb(sh, el); avantBras(el, hand); limb(L(-.29, 1.13, 0), L(-.42, .86, .2)); avantBras(L(-.42, .86, .2), L(-.24, .84, .56)); const cn = L(h[0], h[1] - .07, h[2] + .05); put('can', cn[0], cn[1], cn[2], 1, ry, null, -1.35*e);
   blob.put(AX, y + .04, AZ, 4, 0, null, 0, 0, 1, 3);
   for(let i = 0; i < 7; i++){ const sp = 21 + (i*7 % 5)*2.4, zz = 26 - ((aireT*sp + i*47) % 260), ln = i % 3; put(i === 4 ? 'truck' : CARV[i % 4], LANE_X[ln], 0, zz - 30, 1, 0, ['#d9423f', '#3f7fc4', '#f0f0ec', '#e6b045', '#3f9a5d', '#2c3038', '#dd6a34'][i]); shadowBlob(LANE_X[ln], zz - 32, 2, 4); lights(LANE_X[ln], zz - 30, .62, .74, false); const zo = -170 + ((aireT*(sp + 6) + i*39) % 230); put(i === 2 ? 'van' : CARV[(i + 1) % 4], OPP_X[ln], 0, zo, 1, Math.PI, ['#f2f2ee', '#7d3f86', '#d9423f', '#9aa3b0', '#2f74c4', '#eeb43a', '#1f8f95'][i]); }
 }
@@ -692,9 +709,9 @@ function drawFinale(dt){
   const T = (x, y, z) => { x *= s; y = (y + br)*s*h; z *= s; const X = x*cr - y*sr, Y = x*sr + y*cr; return [G[0] + X*cy + z*sy, Y, G[2] - X*sy + z*cy]; };
   put('baraki', G[0], br, G[2], s, ry, null, 0, rz, s*h); blob.put(G[0], .036, G[2], 1.5, 0, null, 0, 0, 1, 1.3);
   const hd = T(0, 1.42, 0); put('barakihead', hd[0], hd[1], hd[2], s, ry + (1 - e)*Math.sin(t*.8)*.3*lean, null, -.42*e + (1 - e)*Math.sin(t*1.1)*.05, rz*.4);
-  const el = mix(T(-.38, 1.06, .02), C(A.e[0], A.e[1], A.e[2]), lean), ha = mix(T(-.34, .8, .12), C(A.e[0] + .3, A.e[1] + .05, A.e[2] - .12), lean); limb(T(-.29, 1.33, 0), el); limb(el, ha);
+  const el = mix(T(-.38, 1.06, .02), C(A.e[0], A.e[1], A.e[2]), lean), ha = mix(T(-.34, .8, .12), C(A.e[0] + .3, A.e[1] + .05, A.e[2] - .12), lean); limb(T(-.29, 1.33, 0), el); avantBras(el, ha);
   const gl = [.36, .82, .16], ch = [.2, 1.1, .36], mo = [.04, 1.48, .31], hh = mix(mix(gl, ch, up), mo, e), sec = t > 4.05 && t < 4.3 ? Math.sin(t*90)*.012 : 0, hl = T(hh[0] + sec, hh[1], hh[2]), eb = T((.29 + hh[0])/2 + .15, (1.33 + hh[1])/2 - .1 - .05*e, hh[2]/2 + .02);
-  limb(T(.29, 1.33, 0), eb); limb(eb, hl); canP = T(hh[0] + sec, hh[1] - .06, hh[2] + .05); put('can', canP[0], canP[1], canP[2], 1.15, ry, null, -1.35*e);
+  limb(T(.29, 1.33, 0), eb); avantBras(eb, hl); canP = T(hh[0] + sec, hh[1] - .06, hh[2] + .05); put('can', canP[0], canP[1], canP[2], 1.15, ry, null, -1.35*e);
 }
 function grandsPhares(x, lift){                                         // pleins feux : un long faisceau blanc et deux halos devant la voiture
   const w = view.calm ? 1 : .82 + .18*Math.sin(time*27), k = Math.min(1, S.feu/.25)*w, q = k*(1.25 - .3*view.lights), z = -ZP - 3.5;
