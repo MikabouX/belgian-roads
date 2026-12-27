@@ -38,3 +38,4 @@
 | 27/12/2026 | v2.16.0 | Les « ric-rac » disparaissent. À leur place, un objectif plus amusant : éjecter des chauffards de la route, avec l'huile de friture, un coup de flanc, une canette, une tempête de frites, l'étoile ou le char. Le compte s'affiche à chaque chauffard, et le jeu en envoie assez pour réussir. |
 | 27/12/2026 | v2.16.1 | Le niveau caché s'annonce quand il s'ouvre : sur l'écran de résultat (même quand le Char-Lemagne est offert en même temps), à l'accueil et au-dessus des étapes, jusqu'à ce qu'on le lance. |
 | 27/12/2026 | v2.16.2 | À la fourche des péages, un véhicule large (surtout le Char-Lemagne) ne s'étire plus par-dessus l'îlot : chaque objet suit le côté de la route où se trouve son centre (`bendW`). |
+| 27/12/2026 | v2.16.3 | La Titine volante n'apparaît plus au garage tant que le niveau caché n'est pas fini. |
