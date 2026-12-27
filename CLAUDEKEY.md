@@ -61,6 +61,7 @@ Luxembourg : à 58 m de la fin, `S.auto` range la voiture, `startSortie()` prend
 
 Didacticiel (v2.9) : `src/js/didacticiel.js` (ordre dans `ETAPES`, décor dans `DECOR`, reprise après un raté dans `RETOUR`), textes `L.tut`, contrôle par `node tools/didacticiel.mjs`. Frein devant un radar : `radarDevant()` et `RADAR`.
 
+Apple TV : ne plus compiler ni vérifier sur GitHub (demande de Michaël, 27 décembre 2026) ; il compile sur son Mac avec le menu 19.
 Manette Apple TV : L1 et R1 amènent la voiture au bord en une fois (`bord()`), R2 fait la deuxième action.
 Mode bébé (27 décembre 2026) : dans le jeu, **caché** : Réglages, cinq touches rapides sur le titre (`toquer` dans `ui.js` ; Apple TV : cinq fois Lecture/Pause ou X). `src/js/bebe.js` (règles), `src/js/bebe-ecran.js` (deux flèches, compteur, sortie : 2 s sur « Parents », ou Menu/Retour/Échap trois fois). Textes `bebe…` dans `src/js/lang`. Contrôle : `node tools/bebe.mjs`. Avant une sortie publique sur l'App Store, le signaler dans les notes pour la vérification (Apple refuse les fonctions cachées non déclarées).
 Frites (27 décembre 2026, demande de Michaël) : les cornets ne protègent plus, ils ne servent qu'à la tempête (trois cornets) et à chauffer la friteuse. Friterie ambulante (`FRITERIE`, `friterie()`, `tempetePrete()`) : tempête gratuite avec 10 s de mayonnaise, une fois par minute (`S.tempT`), friteuse toujours chaude ; le char en profite aussi. Mode ODIN : 10 s (`ODIN`), la voix de Victor ne dit plus la durée. Avec `tools/humain.mjs`, le jeu est nettement plus dur sans ce bouclier.

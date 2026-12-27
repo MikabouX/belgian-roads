@@ -1,9 +1,6 @@
 name: Compiler et essayer le prototype Apple TV
 
-on:
-  push:
-    branches: [appletv]
-    paths: ['tv/**', '.github/workflows/tv.yml', 'tools/essai-tv.sh']
+on:                    # à la main seulement : Michaël compile sur son Mac (menu 19)
   workflow_dispatch:
 
 permissions:
