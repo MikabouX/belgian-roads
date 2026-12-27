@@ -31,7 +31,7 @@ export function weighted(t){ let s = 0; for(const x of t) s += x[1]; let r = Mat
 // ---------- état ----------
 export const S = { mode:'boot', player:{ lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 } };
 export const PPOS = () => S.pos + ZP;                              // arrière de la voiture du joueur
-const STAT0 = () => ({ cub:0, crash:0, holes:0, amb:0, near:0, flash:0, fast:0, mult:1, cpCrash:0, passed:0, grease:0, temps:0, figures:0, said:{} });
+const STAT0 = () => ({ cub:0, crash:0, holes:0, amb:0, fous:0, flash:0, fast:0, mult:1, cpCrash:0, passed:0, grease:0, temps:0, figures:0, said:{} });
 export const fige = () => !!S.bebe || !!S.bonus && !!BONUS[S.bonus.kind].fige;        // routes bonus : une seule vitesse, 150 km/h
 const allure = g => fige() ? LIMITE : GEAR_SPEED[g];
 export const vitesses = () => S.bonus || S.tut ? 3 : 4;                 // combien de vitesses ici
@@ -58,7 +58,7 @@ export function initState(){
     nextSpawn:0, objs:[], deco:[], bridges:[], opp:[], amb:null, bau:0, shake:0, flash:0, stop:0, drag:0,
     t:0, sirenT:0, gear:1, cornets:0, roadstars:0, fly:0, decoNext:0, oppNext:0, bridgeNext:200, vibT:2, camBeep:0,
     mult:1, multP:0, laneEnd:[0,0,0,0], smoothFrom:1e9, bonus:null, star:0, slow:0, slowOn:false, slowT:0, ts:1, mayo:0, chouT:0, feu:0, conts:0, frites:0, grease:0, lock:0, fog:0, fogT:0, fogNext:0,
-    radioNext:0, sprint:false, st:STAT0(), marks:[], sched:[], nearC:null, buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, entreeNext:0, ravito:null, shots:[], tir:0, recul:0, fin:null, cans:0, canT:0, jets:[], actT:0, actT2:0, saut:null, haut:0, figure:null, vols:[], mouette:null, doudou:null, george:null, station:null, scene:null, auto:false, murNext:0, murs:0,
+    radioNext:0, sprint:false, st:STAT0(), marks:[], sched:[], buf:null, tut:null, boss:null, bossDone:false, bossDist:0, veille:0, entreeNext:0, ravito:null, shots:[], tir:0, recul:0, fin:null, cans:0, canT:0, jets:[], actT:0, actT2:0, saut:null, haut:0, figure:null, vols:[], mouette:null, doudou:null, george:null, station:null, scene:null, auto:false, murNext:0, murs:0,
     theme:'bxl', sky:'aube', tunnel:0, legN:0, perk:null });
   S.player = { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 };
 }
@@ -73,7 +73,7 @@ function fillWorld(){
 function resetRun(){
   S.bebe = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
   S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.arrivee = null; S.roueAt = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
-  S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.nearC = null; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
+  S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
 }
@@ -103,7 +103,7 @@ export function startLevel(o){
   S.roueAt = lv.len*rand(.25, .6);
   if(lv.tunnel) S.marks.push({ at:lv.len*lv.tunnel, kind:'tunnel', len:170, vers:lv.vers }, { at:lv.len*lv.tunnel + 390, kind:'bridge', folk:lv.folk[0] });      // le tunnel mène des polders à Bruxelles, où Manneken-Pis attend sur le premier pont
   S.marks.sort((a, b) => a.at - b.at);
-  S.sched = lv.sched.map(x => ({ at:x[0]*lv.len, kind:x[1] }));
+  S.sched = lv.sched.map(x => ({ at:x[0]*lv.len, kind:x[1] })); S.fouT = 6;
   S.bridgeNext = S.pos + 260; S.entreeNext = S.pos + rand(150, 450); S.radioNext = rand(.12, .38); S.fogNext = rand(10, 25);
   if(S.level > 0 || S.tour) prevoitBascule(ARR + 110, lv.len*(lv.boss ? FINAL.at : 1) - (lv.boss ? 90 : 260)); prevoit(); if(o.tutorial) tutDebut();
   else preSpawn(d === 0 ? 150 : 110);
@@ -289,7 +289,7 @@ function rangee(arr){
   let kind = weighted([
     ['traffic',28], ['hole',16], ['works',lv.works], ['acc',6], ['truck',9], ['panne',5],
     ['jam', d > 0 ? lv.jam : 3], ['frite', 12 + Math.min(8, d*1.6)], ['gaufre',5], ['roadstar',3.5], ['cam', U('cam') ? 5 : 0], ['police', U('cam') ? 4 : 0],
-    ['amb', bout || S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane) ? 0 : (d > 0 ? 6 : 3)],
+    ['amb', bout || S.amb || hog() || S.mode !== 'play' || !place(S.player.lane === 3 ? 2 : S.player.lane) ? 0 : objectives(S.level, S.tour).some(o => o.k === 'fous') && !S.endless ? 2 : (d > 0 ? 6 : 3)],
     ['pepe', U('pepe') ? 5 : 0], ['tracteur', U('tracteur') ? 4 : 0],
     ['speeder', !bout && U('speeder') && S.mode === 'play' && !S.amb && !hog() ? 13 : 0],
     ['caravan', U('caravan') ? 5 : 0], ['choux', U('choux') ? 4 : 0], ['convoi', U('convoi') ? 4 : 0],
@@ -304,11 +304,7 @@ function rangee(arr){
   switch(kind){
     case 'pepe': { const l = open.find(x => x < 2); if(l !== undefined && maxBlock > 0) veh('pepe', l, b*.24, 2, 3.4); break; }
     case 'tracteur': if(free(3)) veh('tracteur', 3, b*.16, 2.3, 4.2); break;
-    case 'speeder': {                                                 // il choisit sa bande tout de suite : le rétro et ses phares la montrent
-      const pl = S.player.lane, l = [...shuffle([pl - 1, pl + 1]), ...shuffle([0,1,2,3])].find(x => x >= 0 && x <= (dedans(P, 400) ? 2 : 3) && x !== pl && laneClear(x, 45) && place(x));
-      if(l === undefined) break;
-      push({ type:'speeder', lane:l, x:LANE_X[l], s:P - HOG.back, w:2, l:3.6, spd:0, hit:false, solid:true, free:true, warn:HOG.warn, wait:1.5, color:pick(['#16181d','#262a33','#4a0f12']) });
-      sfx('horn2'); if(S.grease <= 0) say('hog', 'warn'); break; }
+    case 'speeder': lanceFou(); break;
     case 'caravan': { const l = open[0]; if(l !== undefined && maxBlock > 0){ veh('caravan', l, b*.38, 2.2, 9, { free:true, ph:Math.random()*6, color:pick(['#9aa3b0','#f2f2ee','#2f74c4']) }); gap += 4; } break; }
     case 'choux': { const l = open.find(x => x > 0); if(l !== undefined && maxBlock > 0){ veh('truck', l, b*.42, 2.5, 11, { choux:7, drop:0, color:'#3f9a5d' }); gap += 8; } break; }
     case 'convoi': {
@@ -392,6 +388,26 @@ function knock(o, soft){                                              // l'obsta
   const dir = o.x > S.player.x + .3 ? 1 : o.x < S.player.x - .3 ? -1 : pick([-1, 1]);
   o.ko = { vx:dir*rand(5, 10), vy:soft ? 3 : rand(5, 9), y:0, r:0, vr:dir*rand(3, 8), t:0 }; o.hit = false; o.solid = false;
 }
+// Un chauffard sorti de la route par le joueur, de n'importe quelle façon (huile, coup de flanc, canette, frites, étoile, canon, char) : il compte une fois pour les étoiles.
+export const FOUS = { pause:8, encore:.5, de:.05, a:.92 };       // tant que l'objectif n'est pas atteint : secondes entre deux chauffards, nouvel essai si la route est bouchée, et où ils passent
+const estFou = o => o.type === 'speeder' || o.type === 'insere';
+function compteFou(o){
+  if(!o || !estFou(o) || o.compte || S.bonus || S.tut) return; o.compte = true; const n = ++S.st.fous, but = !S.endless && objectives(S.level, S.tour).find(q => q.k === 'fous');
+  addMult(2); if(but && n <= but.n){ pop(n + '/' + but.n, 'gold'); if(n === but.n) sfx('good'); } if(n === (but ? but.n : 3)) say('fous', 'good');
+}
+// Un chauffard derrière nous : il choisit sa bande tout de suite, le rétro et ses phares la montrent.
+function lanceFou(){
+  const P = PPOS();
+  const pl = S.player.lane, l = [...shuffle([pl - 1, pl + 1]), ...shuffle([0,1,2,3])].find(x => x >= 0 && x <= (dedans(P, 400) ? 2 : 3) && x !== pl && laneClear(x, 45) && place(x));
+  if(l === undefined) return false;
+  S.objs.push({ type:'speeder', lane:l, x:LANE_X[l], s:P - HOG.back, w:2, l:3.6, spd:0, hit:false, solid:true, free:true, warn:HOG.warn, wait:1.5, color:pick(['#16181d','#262a33','#4a0f12']) });
+  sfx('horn2'); if(S.grease <= 0) say('hog', 'warn'); return true;
+}
+function fournitFous(dt){
+  const but = !S.bonus && !S.endless && !S.tut && !S.bebe && !S.boss && objectives(S.level, S.tour).find(q => q.k === 'fous'); if(!but || S.st.fous >= but.n) return;
+  if(S.objs.some(o => o.type === 'speeder' && !o.ko && !o.skid && !o.dead)){ S.fouT = FOUS.pause; return; }
+  if((S.fouT -= dt) > 0 || S.dist < S.lv.len*FOUS.de || S.dist > S.lv.len*FOUS.a) return; S.fouT = FOUS.encore; if(!S.amb && !hog() && !dedans(PPOS(), 90) && place(S.player.lane === 3 ? 2 : S.player.lane)) lanceFou();
+}
 const KNOCKABLE = { car:1, pepe:1, panne:1, chou:1, bcone:1, baril:1, velo:0, speeder:1, insere:1 };
 export function crash(type, o){
   const p = S.player, det = S.bonus && S.bonus.detour;
@@ -401,7 +417,6 @@ export function crash(type, o){
   if(char()){ ecrase(type, o); return; }
   if(type === 'chou'){ toucheChou(o); return; }
   if(blinde()){ if(o) knock(o); p.inv = 1; S.shake = .2; msg('blinde', 'good'); sfx('smash'); emit('vib', 45); emit('burst', p.x, 1, ZP + 3.4, 'spark', 14); return; }
-  S.nearC = null;
   emit('impact', type);
   if(o && (KNOCKABLE[type] || det)) knock(o);
   if(S.bonus && !det){                                                        // en bonus : pas de vie perdue, mais des objets
@@ -418,7 +433,7 @@ export function crash(type, o){
 }
 // Le char ne craint rien : ce qu'il touche s'envole, il ne perd ni vie, ni bonus, ni vitesse. Seule exception, l'ambulance bloquée : elle coûte des points.
 function ecrase(type, o){
-  const p = S.player; if(o){ emit('burst', o.x, 1, o.s - S.pos + 1, 'spark', 16); if(type !== 'hole') knock(o); }
+  const p = S.player; if(o){ emit('burst', o.x, 1, o.s - S.pos + 1, 'spark', 16); if(type !== 'hole'){ knock(o); compteFou(o); } }
   S.shake = Math.max(S.shake, .16); sfx('smash'); emit('vib', 45);
   if(type === 'amb'){ p.inv = .6; lose(300); pop('−300', 'bad'); msg('crash.amb', 'bad'); return; }
   if(type === 'boss'){ p.inv = .6; bossHit(1); return; }
@@ -440,8 +455,8 @@ function pousser(o, dir){
   emit('burst', p.x + dir, .8, Math.max(z, ZP) + 1.4, 'spark', 16); sfx('flanc'); emit('vib', 45); S.shake = Math.max(S.shake, .16); if(S.tut) tutFait('flanc');
   if(S.bonus){ ecarte(o, dir); gain(60, 'good'); msg('pousse', 'good'); return; }
   const fou = o.type === 'speeder' || o.type === 'insere'; o.skid = { t:0, r:0, dir, flanc:true, dv:fou ? 9 : -1.5 }; o.hit = o.solid = false; o.warn = 0; o.vise = -1; o.jam = false; o.free = true;
-  if(fou){ o.note = true; gain(200, 'gold'); msg('pousse.fou', 'gold'); } else { gain(60, 'good'); msg('pousse', 'good'); }
-  addMult(1); sfx('skid');
+  if(fou){ o.note = true; gain(200, 'gold'); msg('pousse.fou', 'gold'); compteFou(o); } else { gain(60, 'good'); msg('pousse', 'good'); addMult(1); }
+  sfx('skid');
 }
 // Canettes : on les lance droit devant. Une seule fait déguerpir une voiture, les poids lourds en demandent trois.
 export function useCanette(){
@@ -471,7 +486,7 @@ function updateJets(dt, v){
     const o = S.objs.find(o => o.hit && !o.bonus && !o.ko && (o.solid || o.type === 'panne') && j.s > o.s - .6 && j.s < o.s + o.l && Math.abs(j.x - o.x) < o.w/2 + .5);
     if(o){
       fin(1); emit('vib', 25);
-      if(o.type === 'speeder' || o.type === 'insere'){ o.skid = { t:0, r:0, dir:o.lane >= 2 ? 1 : -1 }; o.hit = o.solid = false; o.warn = 0; o.vise = -1; o.note = true; gain(200, 'gold'); addMult(1); msg('pousse.fou', 'gold'); sfx('skid'); continue; }
+      if(o.type === 'speeder' || o.type === 'insere'){ o.skid = { t:0, r:0, dir:o.lane >= 2 ? 1 : -1 }; o.hit = o.solid = false; o.warn = 0; o.vise = -1; o.note = true; gain(200, 'gold'); msg('pousse.fou', 'gold'); compteFou(o); sfx('skid'); continue; }
       if(LOURD[o.type]){ o.cans = (o.cans || 0) + 1; if(o.cans < CANETTE.lourd){ pop(o.cans + '/' + CANETTE.lourd, 'gold'); continue; } } else if(!POUSSE[o.type]){ msg('canette.non', 'warn'); continue; }
       const d = [-1, 1].sort((a, b) => (o.lane + a === p.lane) - (o.lane + b === p.lane) || Math.random() - .5).find(d => o.lane + d !== p.lane && placeEn(o, o.lane + d));
       if(d === undefined || (o.free && LOURD[o.type]) || o.type === 'tracteur'){ knock(o); msg('pousse.out', 'good'); } else { o.lane += d; o.choc = 1; o.jam = false; o.cans = 0; msg('canette.ok', 'good'); }
@@ -496,7 +511,7 @@ const ELAN = { geste:.55, garde:.9 };
 const lance = (o, dir) => S.elan && S.elan.dir === dir && S.t - S.elan.t < ELAN.garde && (o.lane - S.elan.de)*dir >= 2 && LOURD[o.type];
 const barre = n => S.objs.find(o => o.pare && !o.ko && !o.skid && o.lane === n && o.s < PPOS() + 5 && o.s + o.l > PPOS() - .5);
 function bousculer(o, dir){
-  const p = S.player, z = o.s - S.pos; S.elan = null; S.nearC = null; p.lane = o.lane; o.pare = true;
+  const p = S.player, z = o.s - S.pos; S.elan = null; p.lane = o.lane; o.pare = true;
   emit('burst', p.x + dir, .8, Math.max(z, ZP) + 1.4, 'spark', 30); sfx('flanc'); sfx('horn2'); emit('vib', [60, 40, 90]); S.shake = Math.max(S.shake, .34); gain(150, 'gold'); addMult(1); if(S.tut){ o.lache = true; tutFait('camion'); }
   if(!o.free && placeEn(o, o.lane + dir)){ o.lane += dir; o.jam = false; o.choc = 1; o.tangue = { t:0, dir }; o.v0 *= .92; o.glisse = .9; o.cote = dir; o.brake = true; msg('elan', 'gold'); }
   else { knock(o); o.ko.vx = dir*8; o.ko.vr = dir*4; sfx('skid'); msg('elan.out', 'gold'); }
@@ -516,10 +531,6 @@ export function move(dir, suite = false){                                 // sui
   if(!survol() && ((n === 3 && separe()) || (n + from === 3 && borne()) || (S.fly <= 0 && S.star <= 0 && barre(n)))){ if(suite) return; sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
   p.lane = n; if(!suite) sfx('lane', n === 3); if(atout('bande') && !S.bonus) S.balai = { dir, lane:n, t:BALAI.t, n:0 };
   S.elan = S.elan && S.elan.dir === dir && S.t - S.elan.t < ELAN.geste ? { ...S.elan, t:S.t } : { dir, de:from, t:S.t };
-  // « ric-rac » : on se déporte au tout dernier moment devant un obstacle
-  const P = PPOS() + 3.2, v = vel();
-  const q = S.objs.find(o => o.hit && !o.bonus && o.type !== 'ice' && Math.abs(o.x - LANE_X[from]) < 1.8 && o.s > P - .5 && o.s - P < (v - (o.spd || 0))*.36 + 1);
-  if(q && auSol() && S.star <= 0) S.nearC = { o:q, t:.5 };
   if(S.tut) tutFait(dir > 0 ? 'right' : 'left');
 }
 export function shift(dir){
@@ -536,7 +547,7 @@ export function useCornets(){
   if(friterie() && S.tempT <= 0){ S.tempT = FRITERIE.pause; S.mayo = Math.max(S.mayo, FRITERIE.mayo); } else S.cornets -= 3; let n = 0;
   for(const o of S.objs){
     const z = o.s - S.pos;
-    if(z + o.l > 2 && z < 150 && o.hit && o.type !== 'separ'){ emit('burst', o.x, 1.2, z + o.l/2, 'fries', 14); knock(o); if(o.ko){ o.ko.vy += 4; if(!KNOCKABLE[o.type] && !S.bonus) o.gone = true; } else o.hit = false; n++; }
+    if(z + o.l > 2 && z < 150 && o.hit && o.type !== 'separ'){ emit('burst', o.x, 1.2, z + o.l/2, 'fries', 14); knock(o); compteFou(o); if(o.ko){ o.ko.vy += 4; if(!KNOCKABLE[o.type] && !S.bonus) o.gone = true; } else o.hit = false; n++; }
   }
   S.objs = S.objs.filter(o => !o.gone);
   if(S.amb && S.amb.warn <= 0) S.amb = null;
@@ -589,14 +600,14 @@ function canonArriere(){
 }
 function atterrit(){                                                      // il retombe de tout son poids : ce qui est autour s'envole
   const p = S.player, P = PPOS(); p.inv = .3; S.shake = Math.max(S.shake, .5); sfx('smash'); emit('vib', [90, 40, 140]); emit('burst', p.x, .3, ZP + 2, 'dust', 26);
-  for(const o of S.objs) if(o.hit && !o.bonus && !o.ko && CIBLE[o.type] && Math.abs(o.x - p.x) < 4.4 && o.s < P + 13 && o.s + o.l > P - 3){ knock(o); gain(40, 'good'); }
+  for(const o of S.objs) if(o.hit && !o.bonus && !o.ko && CIBLE[o.type] && Math.abs(o.x - p.x) < 4.4 && o.s < P + 13 && o.s + o.l > P - 3){ knock(o); compteFou(o); gain(40, 'good'); }
 }
 function updateObus(dt, v){
   S.prop = Math.max(0, S.prop - dt); S.propC = Math.max(0, S.propC - dt); if(!S.obus.length) return;
   for(const b of S.obus){
     b.t += dt; const s0 = b.s; b.s += (v + CHAR.vite)*dt; b.y += (1.1 - b.y)*Math.min(1, dt*1.5);
     const o = S.objs.find(o => o.hit && !o.bonus && !o.ko && CIBLE[o.type] && s0 < o.s + o.l && b.s > o.s - .5 && Math.abs(b.x - o.x) < o.w/2 + .8);
-    if(o){ b.fini = true; const z = o.s - S.pos; knock(o); if(o.ko) o.ko.vy += 5; emit('burst', b.x, 1.2, z, 'caramel', 22); emit('burst', b.x, 1, z, 'spark', 16); emit('burst', b.x, 1.2, z, 'smoke', 6); sfx('bosshit'); S.shake = Math.max(S.shake, .12); gain(60, 'good'); if(!S.obusDit || Math.random() < .12) msg('obus', 'gold'); S.obusDit = true; }
+    if(o){ b.fini = true; const z = o.s - S.pos; knock(o); compteFou(o); if(o.ko) o.ko.vy += 5; emit('burst', b.x, 1.2, z, 'caramel', 22); emit('burst', b.x, 1, z, 'spark', 16); emit('burst', b.x, 1.2, z, 'smoke', 6); sfx('bosshit'); S.shake = Math.max(S.shake, .12); gain(60, 'good'); if(!S.obusDit || Math.random() < .12) msg('obus', 'gold'); S.obusDit = true; }
     else if(b.s - b.s0 > CHAR.portee) b.fini = true;
   }
   S.obus = S.obus.filter(b => !b.fini);
@@ -624,7 +635,7 @@ export function useAction(n = 1){
 function skidOff(o){
   const p = S.player;
   o.skid = { t:0, r:0, dir:o.lane < p.lane ? -1 : o.lane > p.lane ? 1 : pick([-1, 1]) }; o.hit = false; o.solid = false; o.warn = 0;
-  S.st.grease++; gain(250, 'gold'); addMult(2); msg('grease.hit', 'gold'); sfx('skid'); emit('grease'); emit('vib', [40, 40, 110]);
+  S.st.grease++; gain(250, 'gold'); msg('grease.hit', 'gold'); compteFou(o); sfx('skid'); emit('grease'); emit('vib', [40, 40, 110]);
 }
 function updateSkid(o, dt, v){                                        // il tournoie à côté de toi, puis passe par-dessus la glissière
   const k = o.skid; k.t += dt;
@@ -779,7 +790,7 @@ const SCENE = [
 function startFinale(){
   const p = S.player, pts = 5000*(1 + S.tour), v = vel();
   S.score += pts; S.boss.st = 'dead'; S.flash = .45; S.shake = .8;
-  S.objs = S.objs.filter(o => o.ko); S.shots = []; S.jets = []; S.star = 0; S.fly = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.mayo = 0; S.chouT = 0; S.feu = 0; S.ts = 1; S.drag = 0; S.bau = 0; S.lock = 0; S.buf = null; S.nearC = null; S.fog = 0; S.fogT = 0; p.inv = 0; p.hop = 0;
+  S.objs = S.objs.filter(o => o.ko); S.shots = []; S.jets = []; S.star = 0; S.fly = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.mayo = 0; S.chouT = 0; S.feu = 0; S.ts = 1; S.drag = 0; S.bau = 0; S.lock = 0; S.buf = null; S.fog = 0; S.fogT = 0; p.inv = 0; p.hop = 0;
   S.bridges = S.bridges.filter(b => b.s < PPOS() - 4); S.marks = [];
   pushMark({ at:S.dist + v*FINAL.stop/2 + 11, kind:'gantry', city:'to', final:true, country:S.lv.country });   // on s'arrête juste sous le panneau de la frontière
   S.fin = { t:0, v0:v, v, yaw:0, ev:0, stop:.16 };
@@ -843,8 +854,7 @@ export function update(dt){
   if(fight) S.dist = Math.min(S.dist, S.bossDist);                     // la route n'avance pas tant que le boss est là
   if(!S.tut) S.score += v*dt*(1 + S.d*.2)*GEAR_SCORE[S.gear]*(bo && !det ? .5 : S.mult);
   if(S.gear >= 2 && !bo) S.st.fast += v*dt;
-  if(S.nearC){ S.nearC.t -= dt; if(S.nearC.t <= 0){ S.nearC = null; S.st.near++; gain(60, 'near'); addMult(2); sfx('near'); emit('near'); if(S.st.near === 5) say('near5', 'good'); } }
-  if(S.boss) updateBoss(dt, v); if(det) updateDetour(dt, v);
+  fournitFous(dt); if(S.boss) updateBoss(dt, v); if(det) updateDetour(dt, v);
   if(S.mode !== 'play') return;
   if(scene && !S.auto && S.dist > len - 58){ S.auto = true; p.lane = 3; msg('station.sortie', 'gold'); sfx('good'); }   // on quitte l'autoroute, tout seul
   if(!bo && !S.endless && !lv.boss && !S.bebe && S.dist > len - 220) videLaFin(v);
@@ -974,7 +984,7 @@ export function update(dt){
         if(S.star <= 0 && !char()){ p.lane = clamp(p.lane + (p.lane === VOIE.min ? 1 : p.lane === VOIE.max ? -1 : pick([-1, 1])), VOIE.min, VOIE.max); S.lock = .7; msg(o.type === 'ice' ? 'ice' : o.boue ? 'boue' : 'remous', 'ice'); sfx('skid'); emit('vib', 60); }
         continue;
       }
-      if(S.star > 0){ emit('burst', o.x, 1, z, 'spark', 14); emit('strike', o.x, z + 1); knock(o); gain(50, 'gold'); sfx('smash'); continue; }
+      if(S.star > 0){ emit('burst', o.x, 1, z, 'spark', 14); emit('strike', o.x, z + 1); knock(o); compteFou(o); gain(50, 'gold'); sfx('smash'); continue; }
       if(o.type === 'hole' && atout('holes')){ o.hit = false; p.hop = 1; sfx('thump', .5); gain(20, 'good'); continue; }
       if(p.inv > 0){ if(o.type !== 'works' && o.type !== 'convoi') o.hit = o.type === 'hole' ? false : o.hit; continue; }
       o.hit = false;

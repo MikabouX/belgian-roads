@@ -180,7 +180,7 @@ function updateDoudou(dt){
     case 'arrive': d.off += (LOIN - d.off)*Math.min(1, dt*2); if(d.off < LOIN + 2) d.st = 'court'; break;
     case 'court': d.off += (LOIN - d.off)*Math.min(1, dt*3.4); d.bouge -= dt; if(d.bouge <= 0){ d.bouge = rand(1.9, 3) - rage*.7; d.tx = pick([-4.6, -1.75, 0, 1.75, 4.6].filter(x => Math.abs(x - d.tx) > 1)); } d.attente -= dt; if(d.attente <= 0) viser(d); break;
     case 'vise': d.vise -= dt; if(d.vise <= 0){ d.st = 'fouette'; d.f = 0; sfx('fouet'); } break;
-    case 'fouette': d.f += dt; d.off += ((d.f < .42 ? PRES : LOIN) - d.off)*Math.min(1, dt*10); if(!d.touche && d.f > .14 && d.f < .44 && d.cible.some(l => Math.abs(LANE_X[l] - p.x) < 1.5) && S.fly <= 0){ d.touche = true; crash('queue'); if(S.mode !== 'play') return; } if(d.f > .62){ d.st = 'court'; d.cible = []; if(!d.touche){ gain(60, 'near'); addMult(1); } d.attente = rand(1.7, 2.6) - rage*.7; } break;
+    case 'fouette': d.f += dt; d.off += ((d.f < .42 ? PRES : LOIN) - d.off)*Math.min(1, dt*10); if(!d.touche && d.f > .14 && d.f < .44 && d.cible.some(l => Math.abs(LANE_X[l] - p.x) < 1.5) && S.fly <= 0){ d.touche = true; crash('queue'); if(S.mode !== 'play') return; } if(d.f > .62){ d.st = 'court'; d.cible = []; if(!d.touche){ gain(60, 'good'); addMult(1); } d.attente = rand(1.7, 2.6) - rage*.7; } break;
     case 'pris': d.fin += dt; d.off += (13 - d.off)*Math.min(1, dt*1.5); d.tx = 0; if(d.fin > 4.6){ setMode('bonusdone'); return; } break;
   }
   d.x += (d.tx - d.x)*Math.min(1, dt*(d.st === 'fouette' ? 1 : 2.4));

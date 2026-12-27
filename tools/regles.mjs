@@ -63,4 +63,9 @@ const file = (perk, types) => { net({ perk }); va(1); S.objs = types.map((type, 
 }
 // un cornet protège la vie, pas l'étoile « aucun accrochage »
 for(const cornets of [3, 0]){ net(); S.cornets = cornets; va(1); const v = S.lives; S.objs = [{ type:'panne', lane:1, x:LANE_X[1], s:P() + 20, w:2, l:4, spd:0, hit:true, solid:true, free:true, color:'#fff', v:1 }]; roule(2); verifie(cornets ? 'cornets : ils ne protègent plus' : 'sans cornet : une vie et un accrochage', S.st.crash === 1 && v - S.lives === 1 && S.cornets === cornets, S.st.crash + ' accrochage, ' + (v - S.lives) + ' vie'); }
+// chauffards éjectés : chaque façon de les sortir de la route compte une fois ; en prendre un de plein fouet ne compte pas
+const devantFou = (l = 1, d = 14, m = {}) => { const o = { type:'speeder', lane:l, x:LANE_X[l], s:P() + d, w:2, l:3.6, spd:0, v0:0, hit:true, solid:true, free:true, warn:0, cut:true, wait:1, color:'#111', ...m }; S.objs.push(o); return o; };
+const FACONS = { 'huile':() => { fou(2); G.useAction(); }, 'coup de flanc':() => { devantFou(2, -1); G.move(1); }, 'canette':() => { S.cans = 1; devantFou(1, 16); G.useCanette(); }, 'tempête de frites':() => { S.cornets = 3; devantFou(2, 30); G.useCornets(); }, 'étoile':() => { S.star = 5; devantFou(1, -9); } };
+for(const k in FACONS){ net(); S.st.fous = 0; va(1); FACONS[k](); if(k === 'huile') S.objs.find(o => o.type === 'speeder').warn = .05; roule(2); verifie('chauffard éjecté : ' + k, S.st.fous === 1, S.st.fous + ''); }
+net(); va(1); S.st.fous = 0; devantFou(1, -9); roule(1.5); verifie('chauffard pris de plein fouet : ne compte pas', S.st.fous === 0 && S.lives === 2, S.st.fous + ' compté, ' + S.lives + ' vies');
 console.log(rate ? rate + ' raté(s)' : 'tout est bon'); process.exit(rate ? 1 : 0);
