@@ -25,7 +25,7 @@ export function essai({ G, S, R, UI, store }){
   function aller([, k]){
     const av = f => { for(let n = 0; n < 24000 && !f(); n++){ S.player.inv = 5; S.lives = 3; S.shake = S.flash = 0; G.frame(.05); } };
     if(typeof k === 'string' && k[1] === ':') return k[0] === 'd' ? UI.dev.goDetour(k.slice(2)) : UI.dev.bonusK(k.slice(2)); if(k === 'v4'){ D.vus = ['frein','hole','amb','graisse','insere','choux','praline','roue','bascule','pistolet','speculoos','caravan']; UI.dev.goStage(1, 0); G.shift(1); return; }
-    if(k === 'bill'){ D.cars = D.cars.filter(c => c !== 'char'); if(D.car === 'char') D.car = 'titine'; delete D.stars['1-5']; UI.dev.goStage(5, 1); for(let i = 0; i < 40; i++) G.frame(.05); return UI.dev.fini(); }
+    if(k === 'bill'){ D.cars = D.cars.filter(c => c !== 'char'); if(D.car === 'char') D.car = 'titine'; for(const t of [0, 1]) for(let i = 0; i < 6; i++) D.stars[t + '-' + i] = [1, 1, 1]; for(const d of ['digue', 'doudou', 'terril', 'ravel', 'dinant', 'dunes', 'balade']) D.stars['d-' + d] = [1, 1, 1]; D.stars['1-5'] = [0, 1, 1]; UI.dev.goStage(5, 1); for(let i = 0; i < 40; i++) G.frame(.05); return UI.dev.fini(); }
     const vh = /^(bus|combi|char)([GR])$/.exec(k); if(vh){ if(!D.cars.includes(vh[1])) D.cars.push(vh[1]); D.car = vh[1]; store.save(); return vh[2] === 'G' ? UI.dev.A.garage() : (UI.dev.goStage(1, 0), vh[1] === 'char' && (S.roadstars = 5, document.getElementById('nR').textContent = 5, document.getElementById('kR').classList.add('ready'))); }
     if(k === 'panneB'){ UI.dev.goDetour('balade'); G.skipFinale(); for(let i = 0; i < 22; i++) G.frame(.05); G.skipFinale(); S.dist = S.bonus.len - 45; S.objs = S.objs.filter(o => !o.hit); S.nextSpawn = 1e9; return; }
     if(k === 'bebe') return modeBebe({ G, S, UI });

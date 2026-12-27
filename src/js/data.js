@@ -116,7 +116,7 @@ export const VEHICLES = [
   { id:'bus',      price:6900, paint:2, perk:'bande' },     // articulé : l'arrière balaie toute une file ; la bande d'arrêt d'urgence est sa bande bus (ni amende, ni flash)
   { id:'combi',    price:7800, paint:5, perk:'police' },    // jamais flashé : ni radar, ni bande d'arrêt d'urgence
   { id:'roadstar', price:8400, paint:1, perk:'rocket' },    // démarre avec une fusée, vole plus longtemps
-  { id:'char',     price:0,    paint:3, perk:'char', offert:true },     // ne s'achète pas : offert à qui termine le Tour 2 (mode Gros Bill) ; tous les avantages, indestructible, plus large, canon devant et derrière
+  { id:'char',     price:0,    paint:3, perk:'char', offert:true },     // ne s'achète pas : offert à qui a toutes les étoiles du jeu (mode Gros Bill) ; tous les avantages, indestructible, plus large, canon devant et derrière
 ];
 // Canettes à lancer, débloquées avec le cuistax : prix en cuberdons (13 centimes pièce), bac, réserve maximale, cadeau à l'achat du cuistax ;
 // « vite » : vitesse par rapport à la voiture (m/s), « pause » entre deux lancers, « lourd » : canettes pour un poids lourd ou une touche de boss, « pv » : l'amende devant la police.
