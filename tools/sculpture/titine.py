@@ -31,7 +31,7 @@ def figure():
     for i in range(3): f.trait([(-.20+.02*i,.645-.055*i),(.20-.02*i,.645-.055*i)],'z',-1,NO,.022,.006)
     for q in (-1,1):
         c=A((q*.47,.80,-3.10)); M=vers((q*.05,.06,-1)); f.brut(tour([(.0,-.17),(.085,-.13),(.140,-.03),(.152,.035),(.140,.055),(.122,.050)],18,c=c,M=M),'#ffffff',PAINT,sdf=sph(tuple(c),.13)); f.brut(tour([(.146,.030),(.157,.045),(.146,.062),(.124,.055)],18,c=c,M=M),CH,METAL); f.brut(tour([(.126,.045),(.09,.075),(.0,.092)],16,c=c,M=M),BL,GLOW)
-        f.part(ell((q*.60,.99,-2.86),(.028,.028,.045)),OR,GLOW,40,B=.3,centre=(q*.6,.99,-2.86))
+        p=touche(b,[(q*.60,2.86)],'y',1)[0]; print('clignotant',p); f.part(ell(tuple(p+A((0,.012,0))),(.028,.024,.045)),OR,GLOW,40,B=.3,centre=tuple(p))
         c=A((q*.585,.70,-.10)); M=vers((q*.25,.10,1)); f.brut(tour([(.0,-.06),(.070,-.02),(.076,.028),(.064,.036)],14,c=c,M=M),CH,METAL); f.brut(tour([(.064,.032),(.045,.056),(.0,.066)],14,c=c,M=M),RO,GLOW); c=c+A((0,-.135,.012)); f.brut(tour([(.0,-.05),(.048,-.02),(.052,.022),(.044,.028)],12,c=c,M=M),CH,METAL); f.brut(tour([(.044,.026),(.03,.042),(.0,.048)],12,c=c,M=M),OR,GLOW)
         z=2.12; p=touche(b,[(z,1.10)],'x',q)[0]; f.brut(tube([tuple(p),tuple(p+A((q*.07,.05,-.02)))],.010,4),CH,METAL); f.brut(tour([(.0,-.035),(.055,-.025),(.074,.0),(.070,.012),(.0,.014)],14,c=p+A((q*.10,.075,-.02)),M=vers((q*.15,0,1))),CH,METAL)
     # pare-chocs tubulaires chromés, plaque, échappement
@@ -39,11 +39,13 @@ def figure():
         f.brut(tube([(-.70,y,z-s*.20),(-.64,y,z-s*.05),(-.40,y,z),(.40,y,z),(.64,y,z-s*.05),(.70,y,z-s*.20)],.036,8,lisse=1),CH,METAL,sdf=chain([(-.66,y,z-s*.06),(-.4,y,z),(.4,y,z),(.66,y,z-s*.06)],[.04]*4))
         for x in (-.30,.30): f.brut(tube([(x,y-.085,z+s*.006),(x,y+.10,z+s*.006)],.022,6),CH,METAL)
     f.plaque(.60,w=.44); f.trait([(-.17,.70),(.17,.70)],'z',1,CH,.030,.030,METAL); f.brut(tube([(.30,.31,-.3),(.30,.31,.10)],.028,8),'#8d949e',METAL)
-    f.trait([(-.44,.96),(-.38,.70),(-.33,.52),(.33,.52),(.38,.70),(.44,.96)],'z',1,'#2d3540',.010); f.part(ell((0,.80,.045),(.055,.020,.022)),CH,METAL,40,B=.3,centre=(0,.8,.04))
+    f.trait([(-.44,.96),(-.38,.70),(-.33,.52),(.33,.52),(.38,.70),(.44,.96)],'z',1,'#2d3540',.010); p=touche(b,[(0,.80)],'z',1)[0]; print('logo',p); f.part(ell(tuple(p+A((0,0,.006))),(.055,.020,.022)),CH,METAL,40,B=.3,centre=tuple(p))
     # galerie et valises à l'arrière du toit
-    f.part(box((.0,1.80,-.62),(.33,.105,.17),.035,rot(-.42)),'#a9683a',MATTE,260,B=.8,centre=(0,1.8,-.62))
-    for x in (-.17,.17): f.part(box((x,1.80,-.62),(.022,.112,.178),.01,rot(-.42)),'#5f3b20',MATTE,70,B=.8,centre=(0,1.8,-.62))
-    f.brut(tube([(-.06,1.91,-.61),(-.05,1.945,-.625),(.05,1.945,-.625),(.06,1.91,-.61)],.011,5,lisse=1),'#5f3b20',MATTE)
+    # posée sur la pente du toit : on touche la tôle devant et derrière la valise pour connaître la pente
+    ya,yb=[float(touche(b,[(0,z)],'y',1)[0][1]) for z in (.86,.56)]; te=np.arctan2(ya-yb,.30); M=rot(te); n=A((0,np.cos(te),np.sin(te))); base=A((0,(ya+yb)/2,-.71)); c=base+n*.108; v=lambda x,h,d: tuple(c+n*h+A((x,0,0))+A((0,-np.sin(te),np.cos(te)))*d); print('valise',ya,yb,te)
+    f.part(box(tuple(c),(.33,.105,.17),.035,M),'#a9683a',MATTE,260,B=.8,centre=tuple(c))
+    for x in (-.17,.17): f.part(box(v(x,0,0),(.022,.112,.178),.01,M),'#5f3b20',MATTE,70,B=.8,centre=tuple(c))
+    f.brut(tube([v(-.06,.10,0),v(-.05,.145,0),v(.05,.145,0),v(.06,.10,0)],.011,5,lisse=1),'#5f3b20',MATTE)
     # sièges et volant, vus par l'ouverture
     for x in (-.24,.24): f.part(box((x,1.28,-1.10),(.17,.22,.05),.05,rot(-.15)),'#b5763d',MATTE,120,B=.7,centre=(x,1.28,-1.1))
     f.roues((.62,2.70),.655,.32,w=.19,jante=CH,style='flanc')
