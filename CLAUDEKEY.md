@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 26/12/2026 (v2.11.0, en ligne sur `main`). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 26/12/2026 (v2.12.0, en ligne sur `main`). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -105,7 +105,7 @@ Une WebView plein écran, sans permission internet (WebViewAssetLoader), vibrati
 ## Règles de Michaël
 Il rassemble ses remarques, aucune modification avant son GO. Expliquer simplement. Fin de projet = « Ave Maria ». Avant un store : sa liste de conformité.
 
-Véhicules ajoutés le 27/12 (branche `v2.10`, pas sur `main` sans le GO) :
+Véhicules ajoutés le 27/12 (v2.12.0) :
 - Bus articulé « Le Tantôt » : `V.p_bus` (avant) et `V.p_busarr` (arrière, suit le soufflet, `arriereBus` dans `render.js`). Avantage `bande` : bande d'arrêt d'urgence permise, et coup de balai (`BALAI`, `updateBalai` dans `game.js`).
 - « Le combi » de police : `V.p_combi`, avantage `police` : jamais flashé, ni radar ni bande d'arrêt d'urgence.
 - « Le Char-Lemagne » : `V.p_char` (caisse) et `V.p_chart` (tourelle, sert aussi de canon face au boss). Avantage `char` : `atout(k)` lui donne tous les autres, `ecrase` le rend indestructible, `large()` l'élargit, réglages dans `CHAR` (tir avant, canon arrière à chaque montée de vitesse, bond de 280 m avec une fusée). Pas dans les routes bonus. Ne s'achète pas (`offert:true`) : `store.offreChar` le donne quand on a toutes les étoiles du jeu (`ETOILES` = 57 : deux tours de six étapes et sept niveaux spéciaux), avec l'écran « Mode Gros Bill ! » ; une sauvegarde qui les avait déjà toutes le reçoit au lancement.
