@@ -134,6 +134,7 @@ const FX = {
   canette(){ noise(.03, { f:3800, v:.6 }); tone(1500, .04, { type:'square', to:2600, v:.12 }); noise(.85, { f:7200, to:4200, v:.42, q:.6, t:.04, a:.01 }); noise(.3, { f:2600, to:1200, v:.16, t:.05 }); },
   glou(){ for(let i = 0; i < 4; i++) tone(230 + i*18, .13, { to:420 + i*22, v:.24, t:i*.2 }); },
   bossroar(){ tone(70, 1.5, { type:'sawtooth', to:48, v:.5, a:.1, lp:500 }); tone(93, 1.5, { type:'square', to:60, v:.25, a:.15, lp:420 }); noise(1.4, { f:240, v:.4, a:.2 }); for(const t of [0, .5, 1]) tone(1000, .22, { type:'square', v:.07, t, lp:3000 }); },
+  artifice(){ tone(420, .5, { type:'sine', to:1500, v:.16 }); for(const [t, f] of [[.42, 1], [.75, 1.25], [1.1, .85]]){ noise(.7, { f:900*f, to:120, v:.4, q:.5, type:'lowpass', t }); for(let i = 0; i < 9; i++) tone((1200 + Math.random()*2200)*f, .16, { type:'triangle', v:.05, t:t + .08 + Math.random()*.5 }); } },
   boom(k = 1){ k = Math.min(1.2, k); noise(1.6, { f:500, to:60, v:.9*k, q:.4, type:'lowpass' }); tone(90, 1.1, { to:28, v:.7*k }); for(let i = 0; i < 10; i++) tone(700 + Math.random()*2600, .3, { type:'triangle', v:.05, t:.1 + Math.random()*.9 }); },
   siren(){}, star(){ tone(1047, .1, { type:'triangle', v:.2 }); tone(1568, .35, { type:'triangle', v:.24, t:.08 }); noise(.4, { f:7000, v:.08, t:.05 }); },
   tap(){ noise(.03, { f:2200, v:.14 }); tone(740, .05, { type:'triangle', v:.1 }); }, buy(){ [0, 4, 7, 11, 12].forEach((n, i) => tone(523*Math.pow(2, n/12), .25, { type:'triangle', v:.18, t:i*.07 })); noise(.12, { f:6000, v:.2 }); noise(.12, { f:7500, v:.2, t:.1 }); },

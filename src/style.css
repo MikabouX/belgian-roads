@@ -277,10 +277,12 @@ body.bebe #hud,body.bebe #pops,body.bebe #toast,body.bebe #sheet,body.bebe #scre
 #bb .f{position:absolute;bottom:calc(var(--sb) + 18px);width:min(45vw,320px);height:min(36vh,300px);border-radius:44px;display:grid;place-items:center;box-shadow:0 12px 0 #0004;transition:transform .08s,box-shadow .08s;pointer-events:none}
 #bb .g{left:2.5vw;background:#ffd02ee6;color:#1c1c21}#bb .d{right:2.5vw;background:#e23a2ee6;color:#fff}
 #bb .f svg{width:min(34vw,220px);height:min(30vh,220px);fill:currentColor;stroke:currentColor;stroke-width:2.4;stroke-linejoin:round}
+#bb .a{position:absolute;left:0;right:0;bottom:calc(var(--sb) + min(18vh,260px) + 34px);display:flex;justify-content:center;gap:min(2.200vw,14px)}#bb .a button{width:min(17.500vw,84px);aspect-ratio:1;padding:0;border:4px solid #fff;border-radius:50%;display:grid;place-items:center;box-shadow:0 6px 0 #0004}#bb .a svg,#bb .a img{width:66%;height:66%;object-fit:contain;pointer-events:none}#bb .a button.on{animation:bba .45s}@keyframes bba{30%{transform:scale(1.28) rotate(-9deg)}65%{transform:scale(.94) rotate(6deg)}}
 #bb .f.on{transform:translateY(10px) scale(.96);box-shadow:0 2px 0 #0004}
 #bb .n{position:absolute;left:18px;top:calc(var(--st) + 14px);display:flex;align-items:center;gap:8px;padding:8px 18px 4px 10px;border-radius:40px;background:#0d1320a6;color:#fff;font-size:44px;font-weight:900;line-height:1.1}
 #bb .n img{width:52px;height:52px;object-fit:contain;margin-top:-6px}#bb .n.pop{animation:bbp .3s}@keyframes bbp{40%{transform:scale(1.18)}}
 #bb .x{position:absolute;right:14px;top:calc(var(--st) + 16px);width:112px;padding:9px 10px 6px;border:0;border-radius:16px;overflow:hidden;background:#0d132080;color:#fff;font:inherit;font-size:13px;font-weight:700;line-height:1.2}
 #bb .x i{position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--jaune)}#bb .x.on i{width:100%;transition:width 2s linear}
-@media (orientation:portrait){#bb .f{height:min(25vh,300px)}#bb .f svg{width:min(38vw,240px);height:min(21vh,240px)}}
-@media (prefers-reduced-motion:reduce){#bb .n.pop{animation:none}}
+@media (orientation:portrait){#bb .f{height:min(18vh,260px)}#bb .f svg{width:min(36vw,220px);height:min(16vh,220px)}}
+@media (orientation:landscape){#bb .a{left:50%;right:auto;bottom:calc(var(--sb) + 14px);transform:translateX(-50%);gap:10px}#bb .a button{width:min(15vh,8.500vw,72px)}#bb .f{width:min(24vw,320px)}#bb .f svg{width:min(18vw,220px)}}
+@media (prefers-reduced-motion:reduce){#bb .n.pop,#bb .a button.on{animation:none}}

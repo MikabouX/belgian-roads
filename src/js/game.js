@@ -7,7 +7,7 @@ import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDeto
 import { debutBalade, sceneBalade, passeBalade } from './balade.js';
 export { lacheMouette } from './detours.js';
 import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
-import { BEBE, rangeeBebe, objetBebe, secousseBebe } from './bebe.js';
+import { BEBE, rangeeBebe, objetBebe, secousseBebe, bebeTick } from './bebe.js';
 import { chronoTick, planBonus, rangeeBonus, borne, pres } from './fourche.js';
 import { prevoitBascule, poseBascule, basculeTick, separe, dedans, HORS_BASCULE } from './bascule.js';
 import { prevoit, leconRalenti, leconFaite, leconTick, leconChoc } from './lecons.js';
@@ -810,7 +810,7 @@ export function update(dt){
   const p = S.player, lv = S.lv, bo = S.bonus, len = bo ? bo.len : lv.len, pr = progress();
   if(S.stop > 0){ S.stop -= dt; return; }                              // arrêt sur image d'un centième au choc
   const det = bo && bo.detour, scene = bo && BONUS[bo.kind].scene; if(det) S.speed = S.base*(1 + (BONUS[bo.kind].pente ? .3 : .2)*pr)*(S.doudou && S.doudou.st === 'pris' ? Math.max(.02, 1 - S.doudou.fin/1.5) : 1);
-  if(S.bebe){ S.speed = S.base; S.bau = S.drag = S.chouT = 0; S.lives = 3; }
+  if(S.bebe){ S.speed = bebeTick(dt); S.bau = S.drag = S.chouT = 0; S.lives = 3; }
   else if(!bo) S.speed = S.base*(1 + .1*pr + (!S.endless && pr > .86 ? .06 : 0));   // ça accélère au fil de l'étape
   if(!bo && lv.boss && !S.bossDone && pr >= FINAL.at){ S.bossDone = true; startRavito(); }
   if(S.ravito && PPOS() > S.ravito.end){ S.ravito = null; startBoss(); }

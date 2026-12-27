@@ -22,4 +22,22 @@ export function objetBebe(o, dt){
   if(Math.abs(o.x - p.x) > .5) o.fuit = Math.sign(o.x - p.x);
   o.x += o.fuit*11*dt; if(o.s < P + 3.6 && Math.abs(o.x - p.x) < d - .25) o.x = p.x + o.fuit*(d - .25);
 }
+// ---------- un bouton = une surprise : grand saut, feu d'artifice, pirouette, pouët, pluie de frites, turbo ----------
+export const ACTES = ['feu', 'saut', 'tour', 'klaxon', 'turbo', 'frites'], TURBO = { cran:.5, force:.9, tient:3, retombe:.4 };   // deux appuis pour aller à fond ; après « tient » secondes, l'allure revient toute seule
+export function acteBebe(k, sens = 1){
+  const b = S.bebe, p = S.player; if(!b || S.mode !== 'play') return; emit('vib', 25);
+  if(k === 'saut'){ if(!b.saut){ b.saut = .001; sfx('saut'); } else secousseBebe(); }
+  else if(k === 'feu'){ sfx('artifice'); emit('artifice'); }
+  else if(k === 'tour'){ if(!b.tour){ b.tour = .001; b.sens = sens; } sfx('figure'); emit('burst', p.x, 1.2, 10, 'confetti', 16); }
+  else if(k === 'klaxon'){ sfx('klaxon'); p.hop = 1; for(const o of S.objs) if(!o.bonus && o.hit && o.s > PPOS() && o.s < PPOS() + 70) emit('burst', o.x, 2.2, o.s - S.pos, 'confetti', 10); emit('burst', p.x, 1.6, 13, 'feather', 12); }
+  else if(k === 'frites'){ sfx('storm'); for(let i = -1; i < 2; i++) emit('burst', p.x + i*2.4, 2, 15 + Math.abs(i)*2, 'fries', 22); }
+  else if(k === 'turbo'){ b.turbo = Math.min(1, (b.but || 0) + TURBO.cran); b.but = b.turbo; b.tient = TURBO.tient; sfx('rocket'); emit('burst', p.x, .6, 9.4, 'fire', 7); }
+}
+export function bebeTick(dt){                                            // rend l'allure du moment
+  const b = S.bebe, p = S.player; b.but = b.but || 0; b.v = (b.v || 0) + (b.but - (b.v || 0))*Math.min(1, dt*2.2);
+  if(b.but > 0 && (b.tient -= dt) <= 0) b.but = Math.max(0, b.but - TURBO.retombe*dt); if(b.but > .3 && Math.random() < dt*22) emit('burst', p.x + rand(-.5, .5), .5, 9.4, 'fire', 1);
+  if(b.saut){ b.saut += dt/1.15; if(b.saut >= 1){ b.saut = 0; S.haut = 0; p.hop = .6; sfx('land'); emit('burst', p.x, .2, 11, 'dust', 12); } else S.haut = 3.4*4*b.saut*(1 - b.saut); }
+  if(b.tour){ b.tour += dt/.85; if(b.tour >= 1) b.tour = 0; } b.angle = b.tour ? b.sens*2*Math.PI*b.tour*b.tour*(3 - 2*b.tour) : 0;
+  return BEBE.base*(1 + TURBO.force*b.v);
+}
 export function secousseBebe(){ S.player.hop = 1; sfx('tap'); }          // au bord de la route : un petit bond, pour qu'il se passe toujours quelque chose
