@@ -488,14 +488,20 @@ function bousculer(o, dir){
   if(!o.free && placeEn(o, o.lane + dir)){ o.lane += dir; o.jam = false; o.choc = 1; o.tangue = { t:0, dir }; o.v0 *= .92; o.glisse = .9; o.cote = dir; o.brake = true; msg('elan', 'gold'); }
   else { knock(o); o.ko.vx = dir*8; o.ko.vr = dir*4; sfx('skid'); msg('elan.out', 'gold'); }
 }
-export function move(dir){
+// d'un coup jusqu'au bord (L1 et R1 à la manette) : toutes les bandes d'affilée, à droite jusqu'à la bande d'arrêt d'urgence, en s'arrêtant devant une bande fermée
+export function bord(dir){
+  if(S.lock > 0){ S.buf = dir*2; return; }
+  if(S.bebe){ move(dir); return; }
+  for(let i = 0; i < 3; i++){ const l = S.player.lane; move(dir, i > 0); if(S.player.lane === l) break; }
+}
+export function move(dir, suite = false){                                 // suite : dans un grand déplacement, sans répéter le bruit
   if(S.mode !== 'play' || S.auto) return;
   if(S.lock > 0){ S.buf = dir; return; }
   const p = S.player, n = clamp(p.lane + dir, VOIE.min, VOIE.max), from = p.lane;
   if(S.bebe){ if(n === from) secousseBebe(); else { p.lane = n; sfx('lane', dir); } return; }
   if(n === from) return;
-  if((n === 3 && separe()) || (n + from === 3 && borne()) || (S.fly <= 0 && S.star <= 0 && barre(n))){ sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
-  p.lane = n; sfx('lane', n === 3); if(atout('bande') && !S.bonus) S.balai = { dir, lane:n, t:BALAI.t, n:0 };
+  if((n === 3 && separe()) || (n + from === 3 && borne()) || (S.fly <= 0 && S.star <= 0 && barre(n))){ if(suite) return; sfx('poc'); emit('vib', 20); S.shake = Math.max(S.shake, .07); S.elan = null; return; }
+  p.lane = n; if(!suite) sfx('lane', n === 3); if(atout('bande') && !S.bonus) S.balai = { dir, lane:n, t:BALAI.t, n:0 };
   S.elan = S.elan && S.elan.dir === dir && S.t - S.elan.t < ELAN.geste ? { ...S.elan, t:S.t } : { dir, de:from, t:S.t };
   // « ric-rac » : on se déporte au tout dernier moment devant un obstacle
   const P = PPOS() + 3.2, v = vel();
@@ -811,7 +817,7 @@ export function update(dt){
   const P = PPOS();
   // la voiture
   const px0 = p.x;
-  if(S.lock > 0){ S.lock = Math.max(0, S.lock - dt); if(S.lock === 0 && S.buf){ const b = S.buf; S.buf = null; move(b); } }
+  if(S.lock > 0){ S.lock = Math.max(0, S.lock - dt); if(S.lock === 0 && S.buf){ const b = S.buf; S.buf = null; if(Math.abs(b) > 1) bord(Math.sign(b)); else move(b); } }
   p.x += (LANE_X[p.lane] - p.x)*Math.min(1, dt*(S.lock > 0 ? 6 : 13));
   p.vx += ((p.x - px0)/Math.max(dt, .001) - p.vx)*Math.min(1, dt*18);
   p.inv = Math.max(0, p.inv - dt); p.hop = Math.max(0, p.hop - dt*2.4);
