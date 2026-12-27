@@ -229,9 +229,9 @@ def visage(f,tete,R,M,peau='#f0bd96',cheveux='#5a3a22',coiffure='court',bouche='
     f.part(L(cr),peau,MATTE,N(560),h=R*.055,B=R*2,centre=tete,teinte=lambda v,n,c,C=C,M=M: joue(v,c,(v-C)@M,R))
     for s in (-1,1):
         if q>=.2:
-            f.part(L(ell((s*.345*R,.145*R,.845*R),(.185*R,.225*R,.135*R))),'#ffffff',MATTE,N(90),h=R*.035,B=R*2,centre=tete); f.part(L(ell((s*.315*R,.125*R,.955*R),(.098*R,.135*R,.048*R))),yeux,PAINT,N(56),h=R*.025,B=R*2,centre=tete,ombre=False)
+            f.part(L(ell((s*.345*R,.145*R,.845*R),(.185*R,.225*R,.135*R))),'#fcfcf9',MATTE,N(90),h=R*.035,B=R*2,centre=tete); f.part(L(ell((s*.315*R,.125*R,.955*R),(.098*R,.135*R,.048*R))),yeux,MATTE,N(56),h=R*.025,B=R*2,centre=tete,ombre=False)
             f.part(L(sph((s*.315*R+.040*R,.185*R,.995*R),.034*R)),'#ffffff',GLOW,24,h=R*.014,B=R*2,centre=tete,ombre=False)
-        else: f.part(L(ell((s*.36*R,.13*R,.905*R),(.115*R,.175*R,.075*R))),yeux,PAINT,N(46),h=R*.03,B=R*2,centre=tete)
+        else: f.part(L(ell((s*.36*R,.13*R,.905*R),(.115*R,.175*R,.075*R))),yeux,MATTE,N(46),h=R*.03,B=R*2,centre=tete)
         f.brut(bouge(tube([(s*.57*R,.475*R,.765*R),(s*.37*R,.555*R,.835*R),(s*.17*R,.475*R,.915*R)],[.030*R,.055*R,.040*R],5,lisse=1 if q>=.4 else 0),tete,M),cheveux,MATTE)
     if bouche=='rire':
         for c_,y,z,rx_,ry_,rz_ in (('#6e1a18',-.41,.79,.33,.185,.20),('#fefefe',-.325,.835,.27,.055,.18))+((('#dd6660',-.53,.86,.16,.05,.10),) if q>=.4 else ()): f.part(L(ell((0,y*R,z*R),(rx_*R,ry_*R,rz_*R))),c_,MATTE,N(110) if q>=.4 else 50,h=R*.045,B=R*2,centre=tete,ombre=False)
