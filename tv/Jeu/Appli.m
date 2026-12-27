@@ -98,7 +98,7 @@ static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallba
     GCExtendedGamepad *g = nil; GCMicroGamepad *t = nil; for (GCController *c in GCController.controllers) { if (c.extendedGamepad) { if (!g) g = c.extendedGamepad; } else if (c.microGamepad) t = c.microGamepad; }
     if (g) {
         float x = fabsf(g.dpad.xAxis.value) > .3 ? g.dpad.xAxis.value : g.leftThumbstick.xAxis.value, y = fabsf(g.dpad.yAxis.value) > .3 ? g.dpad.yAxis.value : g.leftThumbstick.yAxis.value; if (fabsf(x) > fabsf(y)*1.3f) y = 0; else if (fabsf(y) > fabsf(x)*1.3f) x = 0;
-        [self axe:x moins:@"gauche" plus:@"droite"]; [self axe:y moins:@"bas" plus:@"haut"]; [self touche:@"a" appui:g.buttonA.pressed]; [self touche:@"b" appui:g.buttonB.pressed]; [self touche:@"x" appui:g.buttonX.pressed]; [self touche:@"y" appui:g.buttonY.pressed]; [self touche:@"r1" appui:g.rightShoulder.pressed || g.rightTrigger.pressed]; [self touche:@"menu" appui:g.buttonMenu.pressed];
+        [self axe:x moins:@"gauche" plus:@"droite"]; [self axe:y moins:@"bas" plus:@"haut"]; [self touche:@"a" appui:g.buttonA.pressed]; [self touche:@"b" appui:g.buttonB.pressed]; [self touche:@"x" appui:g.buttonX.pressed]; [self touche:@"y" appui:g.buttonY.pressed]; [self touche:@"l1" appui:g.leftShoulder.pressed]; [self touche:@"r1" appui:g.rightShoulder.pressed]; [self touche:@"r2" appui:g.rightTrigger.pressed]; [self touche:@"menu" appui:g.buttonMenu.pressed];
     }
     if (t) {
         t.reportsAbsoluteDpadValues = NO; float x = t.dpad.xAxis.value, y = t.dpad.yAxis.value; if (fabsf(x) > fabsf(y)*1.2f) y = 0; else if (fabsf(y) > fabsf(x)*1.2f) x = 0;

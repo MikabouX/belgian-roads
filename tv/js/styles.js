@@ -185,7 +185,7 @@ input{width:560;height:66;dessin:curseur;radius:20}
 .items .bau{width:78;height:78;dessin:bande;display:block}
 .items b{display:block;size:33;color:#ffffff}
 .swipes{display:none}
-.manette{display:grid;cols:7;gap:16}
+.manette{display:grid;cols:4;gap:16}
 .manette div{background:#ffffff14;radius:22;padding:18 8;display:flex;align:center;gap:10;text-align:center;size:27}
 
 /* ---- en route ---- */

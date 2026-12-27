@@ -18,7 +18,7 @@ let nomEcran = '', vu = null;
 function retouche(){                                                    // réglages sans objet sur une télé, mode d'emploi à la manette
   const s = $('screen'), k = s._c.find(c => c.startsWith('scr-')), p = s.kids[0]; if(p === vu && p) return false; vu = p; const nom = k ? k.slice(4) : ''; const change = nom !== nomEcran; nomEcran = s.hidden ? '' : nom;
   if(nom === 'settings') for(const a of ['vib', 'buttons', 'cote']) for(const b of s.querySelectorAll('.line')) if(b.querySelectorAll('button').some(x => (x.a['data-a'] || '').startsWith('set:' + a + ':'))) b.hidden = true;
-  if(nom === 'how'){ const w = s.querySelector('.swipes'), t = aide(UI.L.code); if(w){ w.className = 'manette'; w.innerHTML = [[t.croix, 0], ['A', 1], ['B', 2], ['X', 3], ['Y', 4], ['R1', 5], ['Menu', 6]].map(([b, i]) => `<div><b>${b}</b><span>${t.aide[i]}</span></div>`).join(''); const q = document.createElement('p'); q.className = 'sub'; q.textContent = t.autres; q.parentNode = w.parentNode; w.parentNode.kids.splice(w.parentNode.kids.indexOf(w) + 1, 0, q); } }
+  if(nom === 'how'){ const w = s.querySelector('.swipes'), t = aide(UI.L.code); if(w){ w.className = 'manette'; w.innerHTML = [[t.croix, 0], ['A', 1], ['B', 2], ['X', 3], ['Y', 4], ['L1 / R1', 5], ['R2', 6], ['Menu', 7]].map(([b, i]) => `<div><b>${b}</b><span>${t.aide[i]}</span></div>`).join(''); const q = document.createElement('p'); q.className = 'sub'; q.textContent = t.autres; q.parentNode = w.parentNode; w.parentNode.kids.splice(w.parentNode.kids.indexOf(w) + 1, 0, q); } }
   if(nom === 'about'){ const l = s.querySelector('.list'); if(l){ const q = document.createElement('p'); q.className = 'sub'; q.textContent = 'Apple TV · ' + bilan(); l.append(q); } for(const a of s.querySelectorAll('a')) a.textContent = UI.SITE; }
   return change;
 }
@@ -37,17 +37,17 @@ function va(dx, dy){                                                    // bouto
 function valide(){ if(!vise) return; const n = vise; cle = n.a['data-a'] || n.a['data-k'] || ''; lance('click', { target:n }); }
 
 // ---------- commandes ----------
-const CLAVIER = { gauche:'ArrowLeft', droite:'ArrowRight', haut:'ArrowUp', bas:'ArrowDown', a:'e', b:'b', x:' ', y:'Enter', r1:'k', menu:'Escape' };
+const CLAVIER = { gauche:'ArrowLeft', droite:'ArrowRight', haut:'ArrowUp', bas:'ArrowDown', a:'e', b:'b', x:' ', y:'Enter', l1:'Home', r1:'End', r2:'k', menu:'Escape' };
 const jeu = k => lance('keydown', { target:body, key:CLAVIER[k], repeat:false });
 let telecommande = null;
-function pastilles(t){ if(t === telecommande) return; telecommande = t; for(const [c, m, r] of [['tA', 'A', '●'], ['tB', 'B', ''], ['tX', 'X', '▶'], ['tY', 'Y', '▶'], ['tR', 'R1', '']]) for(const u of body.querySelectorAll('.' + c)){ u.textContent = t ? r : m; u.hidden = t && !r; } }
+function pastilles(t){ if(t === telecommande) return; telecommande = t; for(const [c, m, r] of [['tA', 'A', '●'], ['tB', 'B', ''], ['tX', 'X', '▶'], ['tY', 'Y', '▶'], ['tR', 'R2', '']]) for(const u of body.querySelectorAll('.' + c)){ u.textContent = t ? r : m; u.hidden = t && !r; } }
 function touche(k){
   if(UI.enBebe()){ if(k.startsWith('r_')) return; audio.unlock(); jeu(k.startsWith('t_') ? k.slice(2) : k); return; }       // mode bébé : gauche, droite, n'importe quel autre bouton fait sauter la voiture, Menu trois fois pour sortir
   if(k.startsWith('r_')){ if(!ouvert()) return; k = k.slice(2); }                 // direction tenue : seulement dans les menus
   audio.unlock(); const tel = k.startsWith('t_'); if(tel) k = k.slice(2); if(tel !== telecommande && k !== 'menu') pastilles(tel);
   if(ouvert()){ switch(k){ case 'gauche': return va(-1, 0); case 'droite': return va(1, 0); case 'haut': return va(0, -1); case 'bas': return va(0, 1); case 'a': return valide(); case 'x': if(nomEcran === 'settings') UI.toquer(); return; case 'b': case 'menu': if(window.brBack()) audio.sfx('tap'); } return; }
   if(k === 'menu' && S.tut){ const b = $('tutX'); if(b){ lance('click', { target:b }); return; } }
-  if(tel && k === 'a'){ const a = G.action(); if(!(a && a.pret)){ const z = G.action(2); if(z && z.pret) return jeu('r1'); if(S.cans > 0 && !S.bonus && store.cansOpen()) return jeu('b'); } }
+  if(tel && k === 'a'){ const a = G.action(); if(!(a && a.pret)){ const z = G.action(2); if(z && z.pret) return jeu('r2'); if(S.cans > 0 && !S.bonus && store.cansOpen()) return jeu('b'); } }
   if(tel && k === 'x') return jeu(G.tempetePrete() ? 'x' : S.roadstars > 0 ? 'y' : 'x');
   jeu(k);
 }
