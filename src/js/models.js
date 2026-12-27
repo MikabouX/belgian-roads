@@ -253,6 +253,8 @@ V.p_bus = B => {        // l'avant ; le soufflet est à z = JOINT_BUS, l'arrièr
   mot(B, 'TANTO^T', .26, 'g', -2.0, .56, -.945, '#ffffff', MATTE);
   B.rbox(1.62, .86, .05, 0, 1.12, N - .01, VI, GLASS, .05); B.rbox(1.3, .24, .05, 0, 2.06, N - .02, '#14171c', MATTE, .03); B.box(1.1, .1, .03, 0, 2.13, N - .05, '#ffb02e', GLOW);
 };
+V.p_busmil = B => { B.rbox(1.84, 2.1, 1.22, 0, .34, .89, W, PAINT, .1); for(const s of [-1, 1]){ B.box(.03, .8, 1.0, s*.92, 1.3, .89, '#22303d', GLASS); B.wheel(s*.82, 1.02, .36, .22, '#c9ced6'); } };
+V.p_bussouf = B => { B.rbox(1.76, 2.0, .6, 0, .36, 0, '#6d727c', MATTE, .05); };
 V.p_busarr = B => {     // l'arrière : son origine est le soufflet, il s'étend vers +z
   const RG = '#d8262e', VI = '#22303d', X = .92, F = 3.1;
   for(let i = 0; i < 6; i++) B.cyl(i % 2 ? .8 : .88, i % 2 ? .8 : .88, .33, 0, .36 + i*.33, 0, i % 2 ? '#15171c' : '#30343d', MATTE, { seg:16 });                 // le soufflet
