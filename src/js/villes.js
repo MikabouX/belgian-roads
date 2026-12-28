@@ -41,6 +41,7 @@ VILLES.gplace = {
   parcs:[ g(384,664, 470,700, 446,780, 366,742), g(346,560, 392,570, 384,640, 340,628), g(470,370, 520,380, 500,440, 462,420), g(520,700, 640,650, 700,790, 580,840) ],
   gros:[ ['v_cour', 0, 40, 0, 1, [-28, 20, 28, 62]], ['', 0, 0, 0, 1, [-46, -36, 46, 34]], ['v_cath', ...G(600,378), 2.5, 1, 26], ['v_bourse', ...G(56,432), -PI/2, 1, 20], ['v_justice', ...G(140,1010), .3, 1, 40], ['v_eglise', ...G(188,392), .6, .8, 10], ['v_eglise', ...G(362,878), .2, 1.1, 14], ['v_eglise', ...G(44,180), 1, 1.1, 14], ['v_galerie', ...G(308,412), 1.72, 1, 9], ['v_palais', ...G(560,850), -.8, 1, 24], ['v_eglise', ...G(496,812), 1.2, 1, 12] ],
 };
+VILLES.bruges.cap = Math.atan2(.64, -.77); VILLES.cinq.cap = Math.atan2(.965, -.262); VILLES.gplace.cap = Math.atan2(-.64, -.77);      // cap : où regarde l'avion, compté depuis le nord
 export function ellipse(x, s, a, b){ return [...Array(28)].map((_, i) => [x + Math.cos(i/28*2*PI)*a, s + Math.sin(i/28*2*PI)*b]); }
 
 // ---------- le relief : une grille de hauteurs, une par ville qui en a ----------
@@ -97,4 +98,13 @@ export function peintPlan(V, cv, n){
   const eaux = [...(V.ceinture ? [V.ceinture] : []), ...V.eaux]; for(const e of eaux) trait(e.p, e.l + 2.6, '#b3aa98'); for(const e of eaux) trait(e.p, e.l, EAU);
   if(V.fontaine){ const [a, s] = V.fontaine; for(const [r, c2] of [[26, '#6fae4e'], [13, '#cfc4b0'], [10, EAU]]){ x.beginPath(); x.arc(X(a), Y(s), r*k, 0, 2*PI); x.fillStyle = c2; x.fill(); } }
   return cv;
+}
+// ---------- de quoi poser : { modèle:[[x, y, z, échelles, angle, couleur]…] }, maisons, arbres, ponts et grands bâtiments ----------
+export const hh = (a, b) => { const x = Math.sin(a*127.1 + b*311.7)*43758.5453; return x - Math.floor(x); };
+const AU_SOL = { v_bueren:1, v_lion:1, v_asc:1, v_mons:1, v_dinant:1 };
+export function lots(V, b){
+  const L = {}, met = (n, ...a) => (L[n] = L[n] || []).push(a), pres = (x, s) => V === VILLES.bruges && x > -50 && x < 52 && s > -94 && s < 4, H0 = (x, s) => V.G ? haut(V, x, s) : 0;
+  for(const n in b.maisons) for(const [x, s, ry, w, H, c, d] of b.maisons[n]){ const y = V.G ? Math.min(H0(x, s), H0(x - Math.sin(ry)*d, s + Math.cos(ry)*d)) : 0; if(n === 'm_brug' && pres(x, s) && Math.abs(x) + Math.abs(s + 42) > 40){ met('v_pignon', x, 0, -s, w/6, .82*H + .1, d/10, ry, c); if(Math.sin(ry) < -.5 || Math.cos(ry) < -.5) met('v_auvent', x + Math.sin(ry)*.1, 0, -s + Math.cos(ry)*.1, w/6, 1, 1, ry, Math.round(x + s) % 3 ? '#1f7a4a' : '#c9302c'); } else met(n, x, y, -s, w, n === V.maison ? H : .8 + (H - .85), d, ry, c); }
+  for(const [x, s, k, j] of b.arbres) met(j === 2 ? 'm_foret' : j ? 'm_buisson' : 'm_arbre', x, H0(x, s) - .3, -s, k, k*(.9 + hh(x, s)*.3), k, x, ['#ffffff', '#e6f0cf', '#d8e8d8'][Math.floor(hh(s, x)*3)]); if(!V.ponts2) for(const [x, s, a, l, w] of b.ponts) if(l < 40) met('m_pont', x, -.1, -s, l + 7, 1, w + 1.6, a, null); if(V.ponts2) for(const [x, s, a, l] of b.ponts) if(l > 40) met('v_pontville', x, 0, -s, (l + 8)/34, 1.1, 1, a, null);
+  for(const [n, x, s, ry, k] of V.gros) if(n) met(n, x, AU_SOL[n] ? 0 : H0(x, s), -s, k, n === 'v_pontville' ? 1 : k, n === 'v_pontville' ? 1 : k, ry, null); return Object.entries(L);
 }

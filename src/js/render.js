@@ -10,7 +10,7 @@ import { figure, nomFigure } from './figures.js';
 const model = n => n.includes('+') ? figure(n) : simple(n);
 import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-rue.js'; import './modeles-vol.js';
 import * as RB from './rendu-balade.js';
-import * as RV from './rendu-vol.js';
+import * as RV from './rendu-vol.js'; import * as RL from './rendu-libre.js';
 import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js';
 import { paintSkyline, drawSign, SIL_W, SIL_H } from './scenery.js';
 
@@ -34,8 +34,8 @@ float dec(float d){ return ${BASC.large.toFixed(2)}*( smoothstep( uDec.x, uDec.x
 // « o » : centre de l'objet ; un véhicule posé d'un côté de la fourche reste entier, même si un coin dépasse le milieu
 vec3 bendW(vec3 p, float o){ float d = -p.z - ${ZP}.0;
   if( o > .05 || ( o > -.05 && p.x > .05 ) ) p.x += fou(d);
-  float dr = 1. - uBC.w; p.x += dr*( ${C1}.0*(sin(uBA.x + d*${F1}) - uBA.w*0. - sin(uBA.x) - d*${F1}*uBC.x) + ${C2}.0*(sin(uBA.y + d*${F2}) - sin(uBA.y) - d*${F2}*uBC.y) ) - dec(d) + dec(0.) + d*uDec.w;
-  p.y += uBA.w*(sin(uBA.z + d*${F3}) - sin(uBA.z) - d*${F3}*uBC.z) - d*d*.000045 - uPen.z*( pR( d - uPen.x ) - pR( d - uPen.y ) - pR( -uPen.x ) + pR( -uPen.y ) ); return p; }
+  float dr = max( 0., 1. - uBC.w ); p.x += dr*( ${C1}.0*(sin(uBA.x + d*${F1}) - uBA.w*0. - sin(uBA.x) - d*${F1}*uBC.x) + ${C2}.0*(sin(uBA.y + d*${F2}) - sin(uBA.y) - d*${F2}*uBC.y) ) - dec(d) + dec(0.) + d*uDec.w;
+  p.y += uBA.w*(sin(uBA.z + d*${F3}) - sin(uBA.z) - d*${F3}*uBC.z) - d*d*.000045*step( uBC.w, 1.5 ) - uPen.z*( pR( d - uPen.x ) - pR( d - uPen.y ) - pR( -uPen.x ) + pR( -uPen.y ) ); return p; }
 #endif
 `;
 THREE.ShaderChunk.project_vertex = `
@@ -141,7 +141,7 @@ class Pool {
   }
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; if(this.iv){ this.iv.clearUpdateRanges(); this.iv.addUpdateRange(0, this.n*4); this.iv.needsUpdate = true; } } this.n = 0; }
 }
-const CAP = { v_nuage:18, v_pont:8, v_ballon:22, gp_lampe:10, cub:90, car0:30, car1:30, car2:30, car3:30, car4:30, car5:30, car6:30, car7:30, tree:70, tree2:60, haie:70, lisiere:60, mur:60, murbois:60, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:40, fan2:40, fan3:40, fan4:40, fan5:40, fan6:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
+const CAP = { l_pales:30, windmill:14, sails:14, v_nuage:18, v_pont:8, v_ballon:22, gp_lampe:10, cub:90, car0:30, car1:30, car2:30, car3:30, car4:30, car5:30, car6:30, car7:30, tree:70, tree2:60, haie:70, lisiere:60, mur:60, murbois:60, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:40, fan2:40, fan3:40, fan4:40, fan5:40, fan6:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
 Object.assign(CAP, { serviette0:24, serviette1:24, cerfvolant:16, chateau:16, pieton4:40, pieton5:40, pieton6:40, pieton7:40, baigneuse:30, enfantplage:30, facadeV:80, facadeVa:24, facadeVb:24, facadeVc:24, facadea:30, facadeb:30, maisonquaia:16, maisonquaib:16, apparta:16, appartb:16, appartc:16, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
@@ -513,6 +513,7 @@ function dessineVol(dt){
   if(!solVol){ solVol = RV.creeSol(fx); scene.add(solVol); RV.attache(scene, matFx); }
   if(!view.vol){ view.vol = true; ranges = [ground, silMesh, valMesh, rain, streaks, ...rails].filter(m => m).map(m => [m, m.visible]); for(const [m] of ranges) m.visible = false; solVol.visible = true; uBC.w = 1; const c = sun.shadow.camera; view.ombre = [c.left, c.right, c.top, c.bottom, c.far]; RV.oublie(); }
   if(S.mode !== 'vol' && !S.vol){ sortVol(); return; }
+  if(S.vol.libre){ dessineLibre(dt); return; }
   const v = S.vol, place = v.cy !== undefined, t = place ? Math.min(v.cy, 130) : 0; montreHerbe(false, 0); uFx.value.y = 0; uFx.value.z = 0; uDec.x = uPen.x = uFou.x = 1e6; uDec.w = uPen.z = uFou.w = 0; view.lights = 0; signN = 0; view.leger = lvlQ === 0;
   hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*(place ? 1.25 : 1.05); if(place){ hemi.color.lerp(col('#ffe2bd'), .55); hemi.groundColor.lerp(col('#e0a45c'), .5); hemi.intensity *= 1.3; } R3.setClearColor(place && v.cy < 45 ? T.g[0] : T.haze, 1); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI;
   const c = sun.shadow.camera, carte = v.ph === 'carte', d = carte ? 60 : place ? 46 : v.ph === 'visite' ? v.tour.R + 18 : 40, cx = carte ? 0 : v.ph === 'visite' ? v.tour.x : v.x, cz = carte ? -40 : v.ph === 'visite' ? -(v.tour.s - S.pos) : place ? -14 : -34; if(c.right !== d){ c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.far = 260; c.updateProjectionMatrix(); } sun.target.position.set(cx, 0, cz); sun.position.set(cx + (place ? -46 : 50), place ? 62 : 96, cz + (place ? 40 : 34)); uSunV.value.set(place ? -.5 : .4, .6, .4).normalize();
@@ -520,8 +521,16 @@ function dessineVol(dt){
   drawParts(dt, v.v*.6); flashQ.visible = false; RV.camera(cam, dt, W/H < .8, W, H); cam.updateMatrixWorld(); suitCiel(time, dt, cam, W, H, R3.getPixelRatio(), view.calm); skyMesh.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
   for(const k in pools) pools[k].flush(); glow.flush(); blob.flush(); streaksOnRoad.flush(); smoke.flush(); sparks.flush(); bits.flush(); beam.flush(); for(const q of boltP) q.flush(); for(let i = signN; i < signs.length; i++) signs[i].visible = false; R3.render(scene, cam);
 }
-export const nommeVilles = t => RV.nomme(t);
-export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m, o] of ranges) m.visible = o; solVol.visible = false; RV.range(); uBC.w = 0; R3.setClearColor(T.haze, 1); const c = sun.shadow.camera; [c.left, c.right, c.top, c.bottom, c.far] = view.ombre; c.updateProjectionMatrix(); }
+// le vol libre : tout le pays, sans la courbure ni les vagues de la route
+function dessineLibre(dt){
+  const v = S.vol, port = W/H < .8; solVol.visible = false; uBC.w = 2; uBA.w = 0; montreHerbe(false, 0); uFx.value.y = 0; uFx.value.z = 0; uDec.x = uPen.x = uFou.x = 1e6; uDec.w = uPen.z = uFou.w = 0; view.lights = 0; signN = 0; view.leger = lvlQ === 0; view.moyen = lvlQ === 1;
+  hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*1.05; R3.setClearColor(T.haze, 1); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI; uSunV.value.set(.48, .82, .33).normalize(); scene.fog.near = RL.brume[0]; scene.fog.far = RL.brume[1]; skyMesh.rotation.y = -2.167;
+  RL.dessine(dt, cam, W, H, port); RL.ombre(sun, lvlQ === 2 ? 130 : 100); drawParts(dt, v.v*.6); flashQ.visible = false; cam.updateMatrixWorld(); suitCiel(time, dt, cam, W, H, R3.getPixelRatio(), view.calm); skyMesh.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
+  for(const k in pools) pools[k].flush(); glow.flush(); blob.flush(); streaksOnRoad.flush(); smoke.flush(); sparks.flush(); bits.flush(); beam.flush(); for(const q of boltP) q.flush(); for(let i = signN; i < signs.length; i++) signs[i].visible = false; R3.render(scene, cam);
+}
+export const chargeLibre = avance => RL.chargeLibre(scene, fx, avance);
+export const nommeVilles = t => { RV.nomme(t); RL.nomme(t); };
+export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m, o] of ranges) m.visible = o; solVol.visible = false; RV.range(); RL.range(); uBC.w = 0; cam.near = .3; cam.far = 2200; cam.updateProjectionMatrix(); sun.shadow.camera.near = 1; R3.setClearColor(T.haze, 1); const c = sun.shadow.camera; [c.left, c.right, c.top, c.bottom, c.far] = view.ombre; c.updateProjectionMatrix(); }
 function camera(dt, garage, v){
   const p = S.player, port = W/H < .8, k = Math.min(1, dt*7), sh = (S.shake || 0), fl = p.lift || 0;
   if(garage){

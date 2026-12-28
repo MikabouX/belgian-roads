@@ -1,7 +1,7 @@
 // Belgian Roads – sauvegarde. Elle vit sur l'appareil ; dans les applis, la progression (jamais les réglages) est aussi copiée sur le compte du joueur (iCloud) : voir compte.js.
 import { LEVELS, VEHICLES, CANETTE, BONUS, DETOURS } from './data.js'; import * as C from './compte.js';
 const KEY = 'br2';
-const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, parfaits:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], dites:[], vus:[], rates:0, seenStorm:false, ordre:1, secretVu:false, cans:0 });
+const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, parfaits:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], survol:[], dites:[], vus:[], rates:0, seenStorm:false, ordre:1, secretVu:false, cans:0 });
 export let D = fresh();
 // Depuis la v2.15, l'Ardenne passe avant Liège : on remet les étoiles et les scores déjà gagnés à leur nouvelle place.
 function reclasse(){ for(const t of [0, 1]) for(const o of [D.stars, D.parfaits, D.score]){ const a = t + '-3', b = t + '-4', x = o[a], y = o[b]; delete o[a]; delete o[b]; if(y !== undefined) o[a] = y; if(x !== undefined) o[b] = x; } D.ordre = 1; }

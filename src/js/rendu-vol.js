@@ -1,7 +1,7 @@
 // Belgian Roads – l'image du niveau caché : la campagne vue du ciel, l'avion, les visites, le saut et la Grand-Place.
 import * as THREE from 'three';
 import { S, clamp, rand } from './game.js';
-import { ZV, M0, ARCHE, PLACE, CIBLE, POSE, CARTE, ETAPES, PONT } from './vol.js'; import { VILLES, batit, peintPlan, haut, PAS } from './villes.js'; import './modeles-lieux.js';
+import { ZV, M0, ARCHE, PLACE, CIBLE, POSE, CARTE, ETAPES, PONT } from './vol.js'; import { VILLES, batit, lots, hh, peintPlan, haut, PAS } from './villes.js'; import './modeles-lieux.js';
 import { MAISONS_GP } from './modeles-vol.js'; import { LL, VILLE } from './modeles-ville.js';
 import { model } from './models.js';
 import { put, vivant, glow, blob, time, view, burst, limb, avantBras, putSign } from './render.js';
@@ -39,7 +39,6 @@ export function creeSol(fx){
   const g = new THREE.PlaneGeometry(1700, 1700, 60, 60); g.rotateX(-PI/2); sol = new THREE.Mesh(g, m); sol.frustumCulled = false; sol.receiveShadow = true; sol.visible = false; return sol;
 }
 // ---------- le décor au sol, toujours le même au même endroit ----------
-const hh = (a, b) => { const x = Math.sin(a*127.1 + b*311.7)*43758.5453; return x - Math.floor(x); };
 const cote = (x, s) => x + 34 + Math.max(0, s - 260)*.55 + 5*Math.sin(s*.03), route = (x, s) => Math.abs(x - 52*Math.sin(s*.0041 + 1) - 96) > 9;
 const LARGE = { anneaux:7.4, ponts:26 }, etape = () => ETAPES[S.vol.seg];
 const libre = (x, s) => { if(S.vol.seg === 0) return cote(x, s) > 46 && route(x, s) && (Math.abs(x) > 26 || s > 430); const V = VILLES[etape().id]; return Math.abs(x) > (LARGE[etape().jeu] || 12) + 16 && route(x, s) && (Math.abs(x) > V.larg + 12 || Math.abs(s - M0 - V.cs) > V.long + 12); };
@@ -69,13 +68,6 @@ function colline(V){
   const { nx, ny, h } = V.G, P = [], C = [], I = [], id = new Int32Array(nx*ny).fill(-1), at = (i, j) => h[Math.max(0, Math.min(ny - 1, j))*nx + Math.max(0, Math.min(nx - 1, i))]; const som = (i, j) => { const k = j*nx + i; if(id[k] < 0){ id[k] = P.length/3; const y = h[k], x = i*PAS - V.larg, s = j*PAS + V.cs - V.long, p = Math.hypot(at(i + 1, j) - at(i - 1, j), at(i, j + 1) - at(i, j - 1))/(2*PAS), r = clamp((p - .75)/.5, 0, 1), b = .88 + .24*hh(i, j); P.push(x + (r ? (hh(i, j + 3) - .5)*3 : 0), y > .05 ? y + (r ? (hh(i + 5, j) - .5)*2.4 : 0) : -.4, -s + (r ? (hh(i + 9, j) - .5)*3 : 0)); C.push(vf(.135, .36, r)*b, vf(.30, .34, r)*b, vf(.075, .29, r)*b, 1); } return id[k]; };
   for(let j = 0; j + 1 < ny; j++) for(let i = 0; i + 1 < nx; i++){ const k = j*nx + i; if(h[k] + h[k + 1] + h[k + nx] + h[k + nx + 1] < .2) continue; const a = som(i, j), b = som(i + 1, j), c = som(i + 1, j + 1), d = som(i, j + 1); I.push(a, b, c, a, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat3); m.frustumCulled = false; m.receiveShadow = true; return m;
-}
-const AU_SOL = { v_bueren:1, v_lion:1, v_asc:1, v_mons:1, v_dinant:1 };
-function lots(V, b){
-  const L = {}, met = (n, ...a) => (L[n] = L[n] || []).push(a), pres = (x, s) => V === VILLES.bruges && x > -50 && x < 52 && s > -94 && s < 4, H0 = (x, s) => V.G ? haut(V, x, s) : 0;
-  for(const n in b.maisons) for(const [x, s, ry, w, H, c, d] of b.maisons[n]){ const y = V.G ? Math.min(H0(x, s), H0(x - Math.sin(ry)*d, s + Math.cos(ry)*d)) : 0; if(n === 'm_brug' && pres(x, s) && Math.abs(x) + Math.abs(s + 42) > 40){ met('v_pignon', x, 0, -s, w/6, .82*H + .1, d/10, ry, c); if(Math.sin(ry) < -.5 || Math.cos(ry) < -.5) met('v_auvent', x + Math.sin(ry)*.1, 0, -s + Math.cos(ry)*.1, w/6, 1, 1, ry, Math.round(x + s) % 3 ? '#1f7a4a' : '#c9302c'); } else met(n, x, y, -s, w, n === V.maison ? H : .8 + (H - .85), d, ry, c); }
-  for(const [x, s, k, j] of b.arbres) met(j === 2 ? 'm_foret' : j ? 'm_buisson' : 'm_arbre', x, H0(x, s) - .3, -s, k, k*(.9 + hh(x, s)*.3), k, x, ['#ffffff', '#e6f0cf', '#d8e8d8'][Math.floor(hh(s, x)*3)]); if(!V.ponts2) for(const [x, s, a, l, w] of b.ponts) if(l < 40) met('m_pont', x, -.1, -s, l + 7, 1, w + 1.6, a, null); if(V.ponts2) for(const [x, s, a, l] of b.ponts) if(l > 40) met('v_pontville', x, 0, -s, (l + 8)/34, 1.1, 1, a, null);
-  for(const [n, x, s, ry, k] of V.gros) if(n) met(n, x, AU_SOL[n] ? 0 : H0(x, s), -s, k, n === 'v_pontville' ? 1 : k, n === 'v_pontville' ? 1 : k, ry, null); return Object.entries(L);
 }
 function dansVille(){                                                     // ce qui bouge : moulins, barques, passants, bus
   const v = ville; if(!v || v.etape < 3) return; v.g.visible = true; v.g.position.set(0, 0, S.pos - v.s); const X = (x, s) => [x, Z(v.s + s)], e = ETAPES[v.seg]; if(e.k !== 'visite') return;
