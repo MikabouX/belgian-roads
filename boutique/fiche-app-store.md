@@ -49,3 +49,12 @@ Adresse : https://mikaboux.github.io/belgian-roads/confidentialite.html
 | Nom affiché EN | Best stage score | Best Endless Ring score |
 
 L'image du classement est facultative.
+
+## À activer chez Apple (Michaël, une seule fois)
+
+1. developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → `com.mikaboux.belgianroads` → Edit : cocher **iCloud** (« Compatible with Xcode 5 » : le jeu n'utilise pas CloudKit, aucun conteneur à créer) et **Game Center**, puis Save et Confirm.
+2. App Store Connect → Belgian Roads → Game Center : créer les deux classements du tableau ci-dessus.
+3. App Store Connect → chaque version (iOS et tvOS) : cocher **Game Center**, et y joindre les deux classements.
+4. App Store Connect → Confidentialité de l'app : les réponses ci-dessus, au moment d'envoyer la version à Apple.
+
+Les profils de signature n'ont rien à faire à la main : `ios_sign.py` en crée un neuf à chaque envoi, et s'arrête avec un message clair si une activation manque.
