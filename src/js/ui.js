@@ -148,7 +148,7 @@ function vol(solo){
 }
 function place(){                                                       // la Grand-Place à pied : rien à gagner, on se promène
   begin(() => {}); setMode('place'); $('hud').hidden = true; audio.music(null); setTimeout(() => ev && ev.place && audio.sfx('bourdon', 3), 2600); R.view.mode = 'game';
-  ev = ecranPlace({ L, calme:D().calm, manette:!!globalThis.__tele, unlock:audio.unlock, sfx:audio.sfx, rendu:R.moteur, quitte(){ ev = null; setMode('title'); R.resize(); startTitle('mons'); vue = 2; map(); } });
+  ev = ecranPlace({ L, calme:D().calm, manette:!!globalThis.__gl, unlock:audio.unlock, sfx:audio.sfx, rendu:R.moteur, quitte(){ ev = null; setMode('title'); R.resize(); startTitle('mons'); vue = 2; map(); } });
 }
 const cartePlace = () => `<button class="stage grandplace" data-a="place" style="--sky:url(img/place_vue.webp)"><i class="dot"></i><span class="pan"><span class="top"><b>${L.place.titre}</b></span><small>${L.place.sous}</small></span></button>`;
 function lieux(){ show('lieux', head(L.vol.liste, '', 'detours') + `<div class="lieux"><button class="btn yellow" data-a="vol"><span>${L.vol.tout}</span></button>${ETAPES.map((e, i) => i ? `<button class="btn blue" data-a="lieu:${i}"><span>${L.vol.lieux[e.nom][0]}<small>${L.vol.villes[e.k === 'saut' ? 'bruxelles' : e.id]}</small></span></button>` : '').join('')}</div>`, { opaque:true }); }

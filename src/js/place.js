@@ -1,14 +1,11 @@
 // Belgian Roads – la Grand-Place de Bruxelles, à taille réelle (www/place.bin, fabriqué par tools/place). Rien n'est chargé tant qu'on ne la visite pas.
 // Les formes et la clarté sont calculées d'avance ; ici on ajoute le soleil et ses ombres, la matière des pierres, l'or, les vitres et les pavés.
-import * as THREE from 'three'; import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
+import * as THREE from 'three'; import { gonfle, de8, de16, de24 } from './outils.js';
 import { creeGens, GENS_SOMMET, GENS_FRAG } from './place-gens.js';
 const { PI, min, max, abs, floor, cos } = Math, HAUT = 28;                    // HAUT : nombres par exemplaire (repère 12, clarté 12, couleur 3, sans teinte 1)
 let P = null, cam, scene, ciel, U, ombreFaite = false, pose = null, listes = [], profondeur, taille = 4096;
 // ---------- lecture ----------
-const de8 = (b, o, n, l, v = l) => { const r = new Uint8Array(n*v); for(let a = 0; a < l; a++) for(let i = 0, w = 0; i < n; i++, o++){ w = (w + b[o]) & 255; r[i*v + a] = w; } return r; };
-const de16 = (b, o, n, l) => { const r = new Uint16Array(n*(l === 3 ? 4 : l)), v = l === 3 ? 4 : l, h = n*l; for(let a = 0; a < l; a++) for(let i = 0, w = 0; i < n; i++, o++){ const z = b[o] | b[o + h] << 8; w = (w + (z & 1 ? -((z + 1) >> 1) : z >> 1)) & 65535; r[i*v + a] = w; } return r; };
-const de24 = (b, o, n, grand) => { const r = grand ? new Uint32Array(n) : new Uint16Array(n); for(let i = 0, w = 0; i < n; i++, o++){ const z = b[o] | b[o + n] << 8 | b[o + 2*n] << 16; w += z & 1 ? -((z + 1) >> 1) : z >> 1; r[i] = w; } return r; };
-async function decomprime(r){ if(globalThis.DecompressionStream) try{ return new Uint8Array(await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }catch(e){} return globalThis.__gunzip ? globalThis.__gunzip(r) : gunzipSync(new Uint8Array(r)); }
+async function decomprime(r){ if(globalThis.DecompressionStream) try{ return new Uint8Array(await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }catch(e){} return gonfle(new Uint8Array(r)); }
 const image = (n, rep, mip = true) => new Promise((ok, non) => { const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = rep ? 8 : 1; t.needsUpdate = true; ok(t); }; im.onerror = non; im.src = 'img/place_' + n + '.webp'; });
 // ---------- les matières ----------
 const COMMUN = `
