@@ -7,7 +7,7 @@ F=np.float32; pi=np.pi
 PIERRE,BLEUE,OR,VERRE,BOIS,ARDOISE,TUILE,BRIQUE,BRONZE,PLOMB,PAVE,ENDUIT,TOILE,FER,FEUILLE,DALLE=range(16)
 def rgb(h):
     if not isinstance(h,str): return np.array(h,F)
-    h=h.lstrip('#'); return np.array([int(h[i:i+2],16)/255 for i in (0,2,4)],F)
+    h=h.lstrip('#'); h=h if len(h)==6 else ''.join(c*2 for c in h); return np.array([int(h[i:i+2],16)/255 for i in (0,2,4)],F)
 LISSE=np.cos(np.radians(38))
 class Maille:
     """Reçoit les morceaux ; `r` est le repère courant (matrice 3x4)."""
@@ -69,8 +69,8 @@ class Maille:
     def flancs(s,P,z0,z1,mat,col,grain=None,trous=True,dehors=True,lisse=True):
         """les côtés d'un polygone extrudé de z0 à z1"""
         for p in polys(P):
-            for k,r in enumerate(([p.exterior] if dehors else [])+(list(p.interiors) if trous else [])):
-                c=np.array(r.coords)[:-1]; c=c if (r.is_ccw)==(r is p.exterior) else c[::-1]; s.ruban(c,z0,z1,mat,col,True,grain,lisse)
+            for ext,r in ([(True,p.exterior)] if dehors else [])+([(False,i) for i in p.interiors] if trous else []):
+                c=np.array(r.coords)[:-1]; c=c if r.is_ccw==ext else c[::-1]; s.ruban(c,z0,z1,mat,col,True,grain,lisse)
     def ruban(s,c,z0,z1,mat,col,ferme=False,grain=None,lisse=True):
         """bande perpendiculaire à la façade le long du contour c (la matière est à gauche du sens de marche)"""
         c=np.asarray(c,float); g=grain or s.grain; Q=[c[0]]; pts=np.concatenate([c,c[:1]]) if ferme else c
@@ -85,8 +85,9 @@ class Maille:
                 if (ferme or j) and n[i]@n[j]>LISSE: h=n[i]+n[j]; h/=np.linalg.norm(h); nb[i]=h; na[j]=h
         A,B=Q[:-1],Q[1:]; o=np.ones(m); V=np.stack([np.c_[A,o*z1],np.c_[A,o*z0],np.c_[B,o*z0],np.c_[B,o*z1]],1).reshape(-1,3); N=np.stack([np.c_[na,o*0],np.c_[na,o*0],np.c_[nb,o*0],np.c_[nb,o*0]],1).reshape(-1,3); i=np.arange(m)*4; T=np.concatenate([np.stack([i,i+1,i+2],1),np.stack([i,i+2,i+3],1)]); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]
         uv=np.stack([np.c_[L[:-1],o*z1],np.c_[L[:-1],o*z0],np.c_[L[1:],o*z0],np.c_[L[1:],o*z1]],1).reshape(-1,2); s.add(V,N,T,mat,col,uv)
-    def relief(s,P,z0,z1,mat,col,biseau=0.,grain=None,cote=None):
+    def relief(s,P,z0,z1,mat,col,biseau=0.,grain=None,cote=None,dos=False):
         """forme découpée en saillie, avec une arête abattue"""
+        if dos: s.plaque(P,z0,mat,cote or col,grain,dos=True)
         for p in polys(P):
             if p.area<1e-5: continue
             p=sg.polygon.orient(p,1.)
@@ -105,7 +106,7 @@ class Maille:
     # ---------- moulures ----------
     def moulure(s,prof,path,plan='xz',base=0.,mat=BLEUE,col='#999',ferme=False,cols=None,bouts=True,grain=None,sens=1):
         """promène le profil [(sortie, hauteur)…] le long d'un tracé. plan 'xz' : corniche (tracé en plan, x puis z) ; plan 'xy' : bandeau dans la façade (tracé x,y), hauteur = saillie en z.
-        La sortie va vers la droite du sens de marche en 'xz' (dehors, si on va de gauche à droite), à gauche si sens=-1."""
+        La sortie va dehors si on va de gauche à droite (corniche : vers le spectateur ; arc : vers l'extérieur de l'arc) ; sens=-1 l'inverse. Le profil se suit avec la matière à main gauche : du dessous au dessus pour une corniche, de l'extérieur à l'intérieur pour un arc."""
         c=np.asarray(path,float); g=grain or s.grain*1.3
         if ferme and np.allclose(c[0],c[-1]): c=c[:-1]
         pts=np.concatenate([c,c[:1]]) if ferme else c; Q=[pts[0]]; dur=[]
@@ -113,15 +114,12 @@ class Maille:
             l=np.linalg.norm(b-a)
             if l<1e-6: continue
             m=max(1,int(np.ceil(l/g))); Q+=[a+(b-a)*(i+1)/m for i in range(m)]
-        Q=np.array(Q); d=np.diff(Q,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); m=len(d); n=np.stack([-d[:,1],d[:,0]],1)*sens if plan=='xz' else np.stack([d[:,1],-d[:,0]],1)*sens
-        if plan=='xz': n=-n if False else n
+        Q=np.array(Q); d=np.diff(Q,axis=0); d/=np.linalg.norm(d,axis=1,keepdims=True); m=len(d); n=np.stack([-d[:,1],d[:,0]],1)*sens
         # directions d'onglet
         H=np.zeros((m+1,2)); 
         for i in range(m+1):
             a=n[i-1] if i>0 else (n[-1] if ferme else n[0]); b=n[i] if i<m else (n[0] if ferme else n[-1]); h=a+b; k=(h@h)/2; H[i]=h/max(k,.18)
         P=np.asarray(prof,float); j=len(P); dp=np.diff(P,axis=0); lp=np.linalg.norm(dp,axis=1); keep=np.r_[True,lp>1e-7]; P=P[keep]; dp=np.diff(P,axis=0); dp/=np.linalg.norm(dp,axis=1,keepdims=True); j=len(P); pn=np.stack([dp[:,1],-dp[:,0]],1)      # normale du profil (sortie, hauteur)
-        if (pn*(P[:-1]+P[1:])).sum()==0: pass
-        # pn doit regarder dehors : le profil est donné du bas vers le haut, la matière côté mur
         pa,pb=pn.copy(),pn.copy()
         for i in range(j-2):
             if pn[i]@pn[i+1]>LISSE: h=pn[i]+pn[i+1]; h/=np.linalg.norm(h); pb[i]=h; pa[i+1]=h
@@ -131,12 +129,10 @@ class Maille:
             if (ferme or k) and n[i]@n[k]>LISSE: h=n[i]+n[k]; h/=np.linalg.norm(h); nb[i]=h; na[k]=h
         def p3(q,h): return (q[...,0],base+h,q[...,1]) if plan=='xz' else (q[...,0],q[...,1],base+h)
         O=Q[:,None]+H[:,None]*P[None,:,0:1]; hh=np.broadcast_to(P[None,:,1],O.shape[:2]); X=np.stack(p3(O,hh),-1)          # (m+1, j, 3)
-        def n3(nn,pp): v=nn*pp[:,None,0:1] if False else None
         V=np.stack([X[:-1,:-1],X[1:,:-1],X[1:,1:],X[:-1,1:]],2); no=lambda nn,pp: np.stack(p3n(nn,pp,plan),-1)
         N=np.stack([no(na,pa),no(nb,pa),no(nb,pb),no(na,pb)],2); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Q,axis=0),axis=1))]; W=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; a0,a1=np.broadcast_to(L[:-1,None],V.shape[:2]),np.broadcast_to(L[1:,None],V.shape[:2]); b0,b1=np.broadcast_to(W[None,:-1],V.shape[:2]),np.broadcast_to(W[None,1:],V.shape[:2]); U=np.stack([np.stack([a0,b0],-1),np.stack([a1,b0],-1),np.stack([a1,b1],-1),np.stack([a0,b1],-1)],2)
         # sens des triangles : vérifié sur la première normale
         q=V.reshape(-1,4,3); nn=N.reshape(-1,4,3); f=np.cross(q[:,1]-q[:,0],q[:,3]-q[:,0]); inv=(f*nn.sum(1)).sum(-1)<0
-        kinds=[(mat,col,None)] if cols is None else None
         if cols is None: s._grille(q,nn,U.reshape(-1,4,2),inv,mat,col)
         else:
             idx=np.tile(np.arange(j-1),m)
