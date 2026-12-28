@@ -89,6 +89,17 @@ h1{size:122;weight:900;line-height:.86}
 #sheet{couche:8;marge:0;left:0;right:0;top:0;bottom:0;display:flex;align:center;justify:center;dessin:fiche;anim:fond .15}
 .card{width:960;background:#161c29;radius:36;padding:36;border:3 #ffffff40;display:flex;gap:22}
 .card h3{size:46}
+.haut .card{width:1240;gap:18}
+.alerte{color:#ffcf2e}
+.formule b{color:#ffcf2e;weight:900}
+.saisie{background:#0b1019;border:3 #ffffff70;radius:18;padding:14 26;size:40;weight:800;min-height:80;color:#ffffff}
+.card .saisie{color:#ffffff}
+.card #manque{color:#ffcf2e;min-height:40;size:29}
+.clavier{display:grid;cols:8;gap:10}
+.clavier button{background:#2c3648;radius:16;min-height:72;display:flex;dir:row;align:center;justify:center;size:33;weight:800;text-align:center}
+.clavier .espace,.clavier .retour{size:26}
+.clavier .baguette{background:#ffcf2e;color:#12161f;size:38}
+.btn.eteint{background:#39414f;border:4 #ffffff40;color:#ffffff90;base:0 #000000}
 .card p{color:#dbe3f1}
 .hero{height:210;margin:-36 -36 0 -36;radius:36;display:flex;align:center;justify:center}
 .mini{display:flex;dir:row;align:center;gap:24;background:#0b53b0;radius:20;padding:18 32;border:6 #ffffff;size:42;self:center}
