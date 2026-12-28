@@ -528,6 +528,7 @@ function dessineLibre(dt){
   RL.dessine(dt, cam, W, H, port); RL.ombre(sun, lvlQ === 2 ? 130 : 100); drawParts(dt, v.v*.6); flashQ.visible = false; cam.updateMatrixWorld(); suitCiel(time, dt, cam, W, H, R3.getPixelRatio(), view.calm); skyMesh.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
   for(const k in pools) pools[k].flush(); glow.flush(); blob.flush(); streaksOnRoad.flush(); smoke.flush(); sparks.flush(); bits.flush(); beam.flush(); for(const q of boltP) q.flush(); for(let i = signN; i < signs.length; i++) signs[i].visible = false; R3.render(scene, cam);
 }
+export { chargeOmbres } from './pierre.js';
 export const chargeLibre = avance => RL.chargeLibre(scene, fx, avance); export const paysPret = () => RL.paysPret();
 export const nommeVilles = t => { RV.nomme(t); RL.nomme(t); };
 export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m, o] of ranges) m.visible = o; solVol.visible = false; RV.range(); RL.range(); uBC.w = 0; cam.near = .3; cam.far = 2200; cam.updateProjectionMatrix(); sun.shadow.camera.near = 1; R3.setClearColor(T.haze, 1); const c = sun.shadow.camera; [c.left, c.right, c.top, c.bottom, c.far] = view.ombre; c.updateProjectionMatrix(); }

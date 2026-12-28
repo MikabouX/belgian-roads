@@ -11,7 +11,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.23.0';
+export const VERSION = '2.24.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -144,7 +144,7 @@ export const enBebe = () => !!bb;
 // ---------- le niveau caché : seize lieux, puis la Grand-Place. Il s'ouvre par la carte « ??? » ; un seul lieu à la fois par la liste (réglages, cinq fois Y sur Apple TV) ----------
 let ev = null, att = null; export const enVol = () => ev;
 function vol(solo, pret){
-  const seul = solo !== undefined;
+  const seul = solo !== undefined; if(seul && !pret){ const t = setTimeout(() => part(), 5000), part = () => { clearTimeout(t); if(part.fait) return; part.fait = 1; vol(solo, true); }; R.chargeOmbres().then(part, part); return; }
   // la carte entre deux villes est le vrai pays du vol libre : il se charge d'abord (sans lui, l'ancienne maquette sert)
   if(!seul && !pret && !R.paysPret()){ last = { vol:true }; begin(() => {}); setMode('place'); $('hud').hidden = true; audio.music(null); const a = ev = attenteVol({ T:{ ...L.libre, titre:L.vol.titre, charge:L.vol.charge }, quitte(){ ev = null; startTitle('mons'); vue = 2; map(); } }), part = () => { if(a.fini) return; a.ote(); ev = null; vol(undefined, true); }; let garde; const veille = () => { clearTimeout(garde); garde = setTimeout(part, 10000); }; veille(); R.chargeLibre(u => { a.avance(u); veille(); }).then(part, part).then(() => clearTimeout(garde)); return; }     // dix secondes sans rien recevoir : on part quand même
   last = { vol:true }; R.nommeVilles(L.vol.villes); begin(() => { R.theme('mons', 'jour'); debutVol(solo); }); $('hud').hidden = true; audio.music('envol'); const sort = () => { ev = null; if(att){ att.ferme(); att = null; R.resize(); } R.sortVol(); $('fondu').className = ''; };
