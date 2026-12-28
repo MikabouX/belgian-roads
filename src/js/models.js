@@ -57,6 +57,26 @@ export class Builder {
     return g;
   }
 }
+// Le même constructeur pour les grands monuments, dix fois plus de pièces : sommets partagés, formes de base gardées, nombres rangés au plus court (24 octets par sommet au lieu de 40).
+const formes = new Map(), forme1 = (k, f) => { let g = formes.get(k); if(!g){ if(formes.size > 900) formes.clear(); formes.set(k, g = f()); } return g; };
+const demi16 = new Float32Array(1), bits16 = new Uint32Array(demi16.buffer), court = v => { demi16[0] = v; const x = bits16[0], e = (x >> 23 & 255) - 112; return e <= 0 ? e < -10 ? 0 : (x & 0x7fffff | 0x800000) >> 14 - e : e << 10 | x >> 13 & 1023; };        // couleurs positives, au plus 2
+class Dense extends Builder {
+  constructor(){ super(); this.P = new Float32Array(49152); this.N = new Int8Array(65536); this.C = new Uint16Array(65536); this.I = new Uint32Array(65536); this.v = this.i = 0; this.base = 0; }
+  place(nv, ni){ if((this.v + nv)*4 > this.N.length){ const n = Math.max(this.v + nv, this.v*2), f = (T, a, k) => { const b = new T(n*k); b.set(a); return b; }; this.P = f(Float32Array, this.P, 3); this.N = f(Int8Array, this.N, 4); this.C = f(Uint16Array, this.C, 4); } if(this.i + ni > this.I.length){ const b = new Uint32Array(Math.max(this.i + ni, this.i*2)); b.set(this.I); this.I = b; } }
+  geo(g, color, mat = MATTE, x = 0, y = 0, z = 0, o = {}, a = 1, b = 1, c = 1){
+    if(o.warp){ if(g.index) g = g.toNonIndexed(); _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(o.rx || 0, o.ry || 0, o.rz || 0)), _s.set(o.sx || 1, o.sy || 1, o.sz || 1)); g = g.clone().applyMatrix4(_m); const t = g.attributes.position; for(let i = 0; i < t.count; i++) t.setXYZ(i, ...o.warp(t.getX(i), t.getY(i), t.getZ(i))); g = toCreasedNormals(g, o.crease || .7); x = y = z = 0; o = {}; }
+    const p = g.attributes.position.array, q = g.attributes.normal.array, I = g.index && g.index.array, nv = p.length/3, ni = I ? I.length : nv, sx = o.sx || 1, sy = o.sy || 1, sz = o.sz || 1; this.place(nv, ni);
+    _m.makeRotationFromEuler(_e.set(o.rx || 0, o.ry || 0, o.rz || 0)); const e = _m.elements, r0 = e[0], r1 = e[1], r2 = e[2], r3 = e[4], r4 = e[5], r5 = e[6], r6 = e[8], r7 = e[9], r8 = e[10], P = this.P, N = this.N, C = this.C, d = this.v, A = a*sx, D = b*sy, E = c*sz, U = 1/sx, V = 1/sy, T = 1/sz; _c.set(color); const cr = court(_c.r), cg = court(_c.g), cb = court(_c.b), cm = court(mat);
+    for(let i = 0, j = d*3, k = d*4; i < p.length; i += 3, j += 3, k += 4){ const X = p[i]*A, Y = p[i + 1]*D, Z = p[i + 2]*E, u = q[i]*U, v = q[i + 1]*V, w = q[i + 2]*T, l = 127/(Math.sqrt(u*u + v*v + w*w) || 1); P[j] = X*r0 + Y*r3 + Z*r6 + x; P[j + 1] = X*r1 + Y*r4 + Z*r7 + y; P[j + 2] = X*r2 + Y*r5 + Z*r8 + z; N[k] = Math.round((u*r0 + v*r3 + w*r6)*l); N[k + 1] = Math.round((u*r1 + v*r4 + w*r7)*l); N[k + 2] = Math.round((u*r2 + v*r5 + w*r8)*l); C[k] = cr; C[k + 1] = cg; C[k + 2] = cb; C[k + 3] = cm; }
+    const J = this.I; if(I) for(let i = 0, j = this.i; i < ni; i++, j++) J[j] = I[i] + d; else for(let i = 0, j = this.i; i < ni; i++, j++) J[j] = d + i; this.v += nv; this.i += ni; return this;
+  }
+  box(w, h, d, x, y, z, color, mat, o){ return this.geo(forme1('b', () => new THREE.BoxGeometry(1, 1, 1)), color, mat, x, y + h/2, z, o, w, h, d); }
+  cyl(r1, r2, h, x, y, z, color, mat, o = {}){ const k = r2/(r1 || 1e-9), n = o.seg || 10; return this.geo(r1 ? forme1(`c${k.toFixed(3)},${(h/r1).toFixed(3)},${n},${!!o.open}`, () => new THREE.CylinderGeometry(k, 1, h/r1, n, 1, !!o.open)) : new THREE.CylinderGeometry(r2, r1, h, n, 1, !!o.open), color, mat, x, y + (o.mid ? 0 : h/2), z, o, r1 || 1, r1 || 1, r1 || 1); }
+  ball(r, x, y, z, color, mat, o = {}){ const a = o.seg || 10, b = o.seg2 || 7; return this.geo(forme1(`s${a},${b}`, () => new THREE.SphereGeometry(1, a, b)), color, mat, x, y, z, o, r, r, r); }
+  torus(r, t, x, y, z, color, mat, o = {}){ const k = (t/r).toFixed(3), a = o.seg || 6, b = o.seg2 || 14, c = o.arc || Math.PI*2; return this.geo(forme1(`t${k},${a},${b},${c}`, () => new THREE.TorusGeometry(1, t/r, a, b, c)), color, mat, x, y, z, o, r, r, r); }
+  quad(w, h, x, y, z, color, mat, o){ return this.geo(forme1('q', () => new THREE.PlaneGeometry(1, 1)), color, mat, x, y, z, o, w, h, 1); }
+  build(){ const g = new THREE.BufferGeometry(), c = new THREE.Float16BufferAttribute(0, 4); g.setAttribute('position', new THREE.BufferAttribute(this.P.slice(0, this.v*3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.N.slice(0, this.v*4), 4, true)); c.array = this.C.slice(0, this.v*4); c.count = this.v; g.setAttribute('color', c); g.setIndex(new THREE.BufferAttribute(this.v > 65535 ? this.I.slice(0, this.i) : new Uint16Array(this.I.subarray(0, this.i)), 1)); g.userData.base = this.base || this.i; return g; }
+}
 const W = '#ffffff', DK = '#1d2027', GL = '#1c2733', TL = '#ff2a20', HL = '#fff2cc', CH = '#dfe4ea', ORG = '#ff9a1f';
 
 // ---------- voitures ----------
@@ -553,6 +573,6 @@ D.tree2 = D.tree; D.haie = B => { for(let i = 0; i < 4; i++) B.blob(1, 0, .8, i*
 D.house2 = D.house3 = D.house; F.pilote = F.vide; for(const k of ['cartes', 'barbecue', 'benne', 'hamac', 'quilles', 'danseur', 'radio', 'tricot', 'peche', 'trampo', 'sauteur']) D['ch_' + k] = O.worker; D.ch_palette = F.vide;   // les vrais modèles sont dans modeles.bin
 export const DEFS = { ...V, ...O, ...I, ...D, ...F };
 const cache = {};
-export function model(name){ if(!cache[name]){ const b = new Builder(); DEFS[name](b); cache[name] = b.build(); } return cache[name]; }
+export function model(name){ if(!cache[name]){ const b = /^[vd]_/.test(name) ? new Dense() : new Builder(); DEFS[name](b); cache[name] = b.build(); } return cache[name]; }
 export const TILT = { gaufre:1.0, speculoos:1.15, praline:.6, croissant:-.1 };
 export const ITEM_SCALE = { cub:1.0, frite:.95, gaufre:.95, roadstar:.95, praline:1.0, speculoos:.95, pistolet:1.0, mayo:1.15, roue:1.1, graisse:1, croissant:1.0, bretzel:1.0, jerrycan:1.0, stroopwafel:1.15, finchantier:1 };

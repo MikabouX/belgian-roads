@@ -4,14 +4,14 @@ import { leconsDe } from './lecons.js';
 import { ideal } from './fourche.js';
 import { objDetour, fige, vitesses, S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, bord, shift, useCornets, friterie, tempetePrete, apresArrivee, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
 import { LEVELS, BONUS, DETOURS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, FRITERIE, REPARE } from './data.js';
-import * as store from './store.js';
+import * as store from './store.js'; import { FORMULE, PLEINE, TOUCHES, ouvre, remplit, sansBaguette, tape } from './formule.js';
 import { ecranBebe } from './bebe-ecran.js'; import { dessineCarte, lieu, TRAJET, DETOUR_LIEU, FORME } from './carte.js';
 import { ecranVol, attenteVol } from './vol-ecran.js'; import { debutLibre } from './libre.js'; import { ecranPlace, atterrissage } from './place-ecran.js'; import { debutVol, finVol, ETAPES, PLACE, CIBLE } from './vol.js';
 import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.24.0';
+export const VERSION = '2.25.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -46,7 +46,13 @@ function show(name, html, o = {}){
   const f = $('screen').querySelector('[data-focus]'); if(f && matchMedia('(hover:hover)').matches) f.focus({ preventScroll:true });
 }
 function openSheet(html){ sheet = true; const s = $('sheet'); s.innerHTML = `<div class="card">${html}</div>`; s.hidden = false; }
-function closeSheet(){ sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; }
+// « Tout effacer » : un avertissement, puis la formule à écrire en entier, baguette comprise ; le bouton rouge reste éteint tant qu'elle n'y est pas
+let formule = '', clavier = false;
+const NOM_TOUCHE = { espace:'␣', retour:'⌫', baguette:'🪄' };
+function fenetreEffacer(){ openSheet(`<h3 class="alerte">${L.ui.reset}</h3><p>${L.ui.resetAsk}${compte() ? ' ' + L.ui.resetPartout : ''}</p><p class="formule">${fill(L.ui.resetDit, { f:`<b>${FORMULE}</b>` })}</p>${clavier ? `<p class="saisie" id="saisie"></p><div class="clavier">${TOUCHES.map(k => `<button data-a="touche:${k}" class="${NOM_TOUCHE[k] ? k : ''}"${L.ui.touches[k] ? ` aria-label="${L.ui.touches[k]}"` : ''}>${NOM_TOUCHE[k] || k}</button>`).join('')}</div>` : `<input type="text" class="saisie" id="saisie" data-formule="1" maxlength="24" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="${L.ui.reset}">`}<p class="sub" id="manque"></p>${clavier ? '' : btn('clavier', L.ui.resetClavier, 'ghost')}<div class="two">${btn('close', L.ui.no, 'blue')}<button class="btn eteint" id="valide" data-a="wipe"><span>${L.ui.resetOui}</span></button></div>`); $('sheet').classList.add('haut'); litFormule(); const i = $('saisie'); if(!clavier){ i.value = formule; i.focus({ preventScroll:true }); } }
+function litFormule(){ const n = $('saisie'), b = $('valide'), ok = ouvre(formule), don = remplit(formule); if(clavier) n.textContent = formule ? formule.replace(/ $/, '\u00a0') + '|' : '|'; b.dataset.a = don ? 'cadeau' : 'wipe'; b.className = 'btn ' + (don ? 'green' : ok ? 'red' : 'eteint'); b.firstElementChild.textContent = don ? L.ui.cadeauOui : L.ui.resetOui; b.setAttribute('aria-disabled', String(!ok && !don)); $('manque').textContent = sansBaguette(formule) ? L.ui.resetManque : ''; }
+document.addEventListener('input', e => { if(e.target.dataset && e.target.dataset.formule){ formule = e.target.value; litFormule(); } });
+function closeSheet(){ sheet = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; $('sheet').className = ''; }
 const head = (title, right = '', a = 'home') => `<header class="bar"><button class="round" data-a="${a}" aria-label="${L.ui.back}">${ic('back')}</button><h2>${title}</h2>${right}</header>`;
 
 function title(){
@@ -118,7 +124,7 @@ function settings(){
    <div class="col">${btn('how', L.ui.howto, 'blue')}${setFrom === 'title' ? btn('tuto', L.ui.tutorial, 'blue') : ''}${btn('about', L.ui.about, 'blue')}${setFrom === 'title' ? btn('reset', L.ui.reset, 'ghost red') : ''}</div></div>`, { opaque:true });
 }
 function how(){ const li = (id, a) => `<li>${id === 'bau' ? '<span class="bau"></span>' : im(id)}<span><b>${a[0]}</b>${a[1]}</span></li>`; show('how', head(L.ui.howto, '', 'settings') + `<div class="list"><div class="swipes"><div><i class="h"></i><span>← →</span></div><div><i class="v"></i><span>↑ ↓</span></div></div><h3>${L.ui.objects}</h3><ul class="items">${Object.entries(L.items).map(([k, a]) => li(k, a)).join('')}</ul><h3>${L.ui.dangers}</h3><ul class="items">${Object.entries(L.dangers).map(([k, a]) => li(k, a)).join('')}</ul></div>`, { opaque:true }); }
-function about(){ show('about', head(L.ui.about, '', 'settings') + `<div class="list text"><p>${L.ui.aboutText}</p><h3>${L.ui.privacy}</h3><p>${compte() ? L.ui.privacyCompte : L.ui.privacyText}</p><p>${native ? SITE : `<a href="confidentialite.html" target="_blank" rel="noopener">${L.ui.privacyLink}</a>`}</p><h3>${L.ui.editor}</h3><p>${WHO}, ${L.ui.country}<br>${MAIL}</p><h3>${L.ui.creditsT}</h3><p>${fill(L.ui.credits, { who:WHO })}</p><p class="sub">${L.ui.version} ${VERSION}</p></div>`, { opaque:true }); }
+function about(){ show('about', head(L.ui.about, '', 'settings') + `<div class="list text"><p>${L.ui.aboutText}</p><h3>${L.ui.privacy}</h3><p>${compte() ? L.ui.privacyCompte : L.ui.privacyText}</p><p>${native ? SITE : `<a href="confidentialite.html" target="_blank" rel="noopener">${L.ui.privacyLink}</a>`}</p><h3>${L.ui.editor}</h3><p>${WHO}, ${L.ui.country}<br>${MAIL}</p><h3>${L.ui.creditsT}</h3><p>${fill(L.ui.credits, { who:WHO })}</p><p>${fill(L.ui.tresor, { f:`<b>${PLEINE}</b>` })}</p><p class="sub">${L.ui.version} ${VERSION}</p></div>`, { opaque:true }); }
 
 // ---------- pendant la partie ----------
 let endMode = null;
@@ -328,7 +334,7 @@ const A = { libre, bebe, vol(){ D().secretVu = true; store.save(); vol(); }, lie
   gar(d){ garageI = (garageI + +d + store.garage().length) % store.garage().length; R.view.orbit = .5; garage(); }, paint(i){ D().paint[store.garage()[garageI].id] = +i; store.save(); garage(); }, drive(){ D().car = store.garage()[garageI].id; store.save(); audio.sfx('good'); garage(); }, bill(){ D().car = 'char'; store.save(); audio.sfx('buy'); garage(); }, buy(){ const v = store.garage()[garageI]; if(v.offert){ audio.sfx('no'); return; } if(D().cubs < v.price){ audio.sfx('no'); toast(L.ui.notEnough); return; } D().cubs -= v.price; D().cars.push(v.id); D().car = v.id; if(v.id === CANETTE.avec && !D().cansGift){ D().cansGift = true; D().cans = CANETTE.cadeau; setTimeout(() => toast(L.ui.canNew), 1900); } store.save(); audio.sfx('buy'); R.burst(S.player.x, 3, 11, 'confetti', 70); garage(); toast(L.ui.newCar); },
   train, classements(){ compte().dit({ classements:true }); },
   f20(v, a, x){ D().frites20 = v === '1'; store.save(); A[a](x); },
-  lang(k){ setLang(k); D().lang = k; store.save(); title(); }, retuto(){ bank(); const la = last; D().rates = 0; A.tuto(); retour = la; }, tuto(){ retour = null; D().rates = 0; D().tut = false; D().vus = []; tour = 0; goStage(0, 0); }, reset(){ openSheet(`<p>${L.ui.resetAsk}${compte() ? ' ' + L.ui.resetPartout : ''}</p><div class="two">${btn('close', L.ui.no, 'blue')}${btn('wipe', L.ui.yes, 'red')}</div>`); }, wipe(){ store.wipe(); tour = 0; applyCar(); title(); },
+  lang(k){ setLang(k); D().lang = k; store.save(); title(); }, retuto(){ bank(); const la = last; D().rates = 0; A.tuto(); retour = la; }, tuto(){ retour = null; D().rates = 0; D().tut = false; D().vus = []; tour = 0; goStage(0, 0); }, reset(){ formule = ''; clavier = !!globalThis.__gl; fenetreEffacer(); }, clavier(){ clavier = true; fenetreEffacer(); }, touche(k){ formule = tape(formule, k); litFormule(); }, wipe(){ if(!ouvre(formule)){ audio.sfx('no'); toast(sansBaguette(formule) ? L.ui.resetManque : fill(L.ui.resetDit, { f:FORMULE })); return; } formule = ''; store.wipe(); tour = 0; applyCar(); title(); toast(L.ui.resetFait); }, cadeau(){ if(!remplit(formule)) return; formule = ''; store.plein(); audio.sfx('power'); audio.sfx('star'); emit('vib', [60, 40, 60]); title(); R.burst(0, 6, 24, 'confetti', 90); openSheet(`<h3>${PLEINE}</h3><p>${L.ui.cadeauFait}</p>${btn('close', L.ui.cadeauMerci, 'green')}`); },
   set(k, v){ if(k === 'lang'){ setLang(v); D().lang = v; } else if(k === 'quality'){ D().quality = v; R.setQuality(v); } else if(k === 'cote') D().cote = v; else { D()[k] = v === '1'; if(k === 'calm') R.view.calm = D().calm; if(k === 'vib' && D().vib) emit('vib', 60); } store.save(); settings(); },
 };
 const nb = v => typeof v === 'string' ? v.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : Array.isArray(v) ? v.map(nb) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, nb(b)])) : v; LANGS.fr = L = nb(fr);   // espaces insécables du français

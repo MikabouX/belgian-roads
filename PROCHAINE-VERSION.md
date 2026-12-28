@@ -20,3 +20,5 @@ Fait en v2.0 : rétroviseur, tunnel, étoiles, garage, véhicules, musique et mo
 - **Android, à faire (GO donné le 28/12/2026)** : parties sauvegardées et deux classements de Google Play Jeux (SDK v2), sur le même pont `BRCompte` que l'iPhone ; demande l'autorisation internet, et la page de confidentialité, la fiche Play Store et sa « Sécurité des données » à revoir en même temps.
 - Défi du jour, succès dans les deux boutiques.
 - Monuments au loin : butte du Lion, citadelle de Namur.
+- **Carte des villes plus détaillée** et **nouveaux monuments** dans le vol libre (idée de Michaël, 28/12/2026, « plus tard »).
+- **Radio en direct dans le menu** (demande de Michaël, 28/12/2026) : possible techniquement, mais une vraie station demande son accord écrit (Apple exige la preuve des droits, règle 5.2.3) et l'accès à internet. Proposé à la place : « Radio Belgian Roads », notre propre station calée sur l'heure. Rien n'est fait avant sa réponse.
