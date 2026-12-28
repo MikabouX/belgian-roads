@@ -1,7 +1,7 @@
 // Belgian Roads – l'image du niveau caché : la campagne vue du ciel, l'avion, les visites, le saut et la Grand-Place.
 import * as THREE from 'three';
 import { S, clamp, rand } from './game.js';
-import { ZV, M0, ARCHE, PLACE, CIBLE, POSE, CARTE, ETAPES, PONT } from './vol.js'; import { VILLES, batit, lots, hh, peintPlan, haut, PAS } from './villes.js'; import './modeles-lieux.js';
+import { ZV, M0, ARCHE, PLACE, CIBLE, POSE, CARTE, ETAPES, PONT } from './vol.js'; import { VILLES, batit, lots, hh, peintPlan, haut, PAS } from './villes.js'; import './modeles-lieux.js'; import * as RL from './rendu-libre.js'; import { vueCarte } from './etiquettes.js';
 import { MAISONS_GP } from './modeles-vol.js'; import { LL, VILLE } from './modeles-ville.js';
 import { model } from './models.js';
 import { put, vivant, glow, blob, time, view, burst, limb, avantBras, putSign } from './render.js';
@@ -105,7 +105,7 @@ function avion(dt){
 const traine = [];
 export function dessine(dt, ctx){
   const v = S.vol; uV.value.set(S.pos, time, 0, 0); sol.position.set(Math.round(v.x/50)*50, 0, -250); prepare();
-  if(v.ph === 'carte'){ sol.visible = false; while(!preparVille(v.seg + 1));             /* d'un coup, pendant que l'image est noire */ if(ville) ville.g.visible = false; maquette(v, dt); return; } sol.visible = true; if(v.seg) while(!preparVille(v.seg)); const e = ETAPES[v.seg];
+  if(v.ph === 'carte'){ sol.visible = false; while(!preparVille(v.seg + 1));             /* d'un coup, pendant que l'image est noire */ if(ville) ville.g.visible = false; RL.paysPret() ? pays(v, dt) : maquette(v, dt); return; } if(paysMis){ paysMis = false; RL.cachePays(); } sol.visible = true; if(v.seg) while(!preparVille(v.seg)); const e = ETAPES[v.seg];
   uM.value.set(v.seg === 0 ? 1 : 0, e.ville === 'bruxelles' ? 1 : 0, v.seg === 0 ? 1 : 0, LARGE[e.jeu] || 0);
   const haut = v.ph === 'chute' || v.ph === 'para' || v.ph === 'pretsaut' || v.ph === 'monte', pose_ = v.ph === 'pose' || v.ph === 'fini'; uV.value.z = pose_ ? 0 : haut ? (v.cy === undefined ? v.y : v.cy) : v.y;
   if(e.k === 'depart' || e.k === 'visite') campagne(); dansVille(); if(e.k === 'saut') grandPlace(dt); if(v.ph === 'atelier' || (v.ph === 'piste' && v.s < 60)) atelier(v, dt);
@@ -133,16 +133,28 @@ function atelier(v, dt){
 const CZ = -40; let route2 = null, noms = {}, tailleNom = 1; export const nomme = t => { noms = t; };
 const surRoute = (r, u) => { const [a, b] = r; if(r.boucle){ const t = u*2*PI; return [a[0] + Math.sin(t)*9, 3 + (1 - Math.cos(t))*6, a[1] + 5*Math.sin(u*PI)]; } const w = Math.sin(u*PI); return [a[0] + (b[0] - a[0])*u - (b[1] - a[1])*w*.16, 2.3 + w*Math.max(4, Math.hypot(b[0] - a[0], b[1] - a[1])*.26), a[1] + (b[1] - a[1])*u + (b[0] - a[0])*w*.16]; };
 const MINI = { ostende:['v_hangar', .24, -.6, .8], bruges:['v_beffroi', .1, .8, -1.4], gand:['v_gand', .105, 0, -1.8], anvers:['v_anvers', .085, 0, -.6], malines:['v_malines', .085, 1.8, -.4], louvain:['v_louvain', .17, 1.4, -.6], liege:['v_barthelemy', .15, 1, -1], bouillon:['v_bouillon', .075, 0, -1.2], dinant:['v_dinant', .13, 1.6, -.6], namur:['v_citadelle', .06, .4, -1.4], villers:['v_villers', .075, 1.4, .8], lion:['v_lion', .05, -1.6, -1.6], ascenseur:['v_asc', .085, 1.6, 1], mons:['v_mons', .1, -1.4, .6], tournai:['v_tournai', .08, -1.4, .6], bruxelles:['v_arcades', .07, 2.6, .8], gplace:['gp_hotel', .1, -2.2, .4] };
-function maquette(v, dt){
-  const E = ETAPES[v.seg], F = ETAPES[v.seg + 1], de = LL(...VILLE[E.ville]), a = LL(...VILLE[F.ville]), r = [de, a]; r.boucle = E.ville === F.ville; route2 = r; put('v_carte', 0, 0, CZ, 1);
-  for(let i = 0; i <= v.seg + 1; i++){ const e = ETAPES[i], [n, k, dx, dz] = MINI[e.id], [x, z] = LL(...VILLE[e.ville]), neuf = i === v.seg + 1 ? .35 + .65*doux(ucl(v.t, CARTE - 1.3, CARTE - .7)) : 1; put(n, x + dx, 1.62, CZ + z + dz, k*neuf*1.15); if(i) continue; }
-  const nom = (e, q, u) => { if(u <= 0) return; const t = noms[e.id] || e.id, l = (3.2 + t.length*.62)*1.45; putSign({ kind:'ville', lines:[t] }, q[0], 6.6 + (e === F && r.boucle ? 2.6 : 0) + .9*u, CZ + q[1] + 1.4, l*1.25*u*tailleNom, l*1.25*.281*u*tailleNom); }; if(!r.boucle) nom(E, de, 1); nom(F, a, doux(ucl(v.t, .9, 1.4)));
-  const u = doux(ucl(v.t, .55, CARTE - .7)), p = surRoute(r, u), q = surRoute(r, Math.min(1, u + .02)), o = surRoute(r, Math.max(0, u - .02)), dx = q[0] - o[0], dy = q[1] - o[1], dz = q[2] - o[2]; const ry = Math.atan2(-dx, -dz), rx = Math.atan2(dy, Math.hypot(dx, dz)); Object.assign(A, { x:p[0], y:p[1], z:CZ + p[2], k:tailleNom*.8, ry, rx, rz:Math.sin(time*5)*.12 });
+// la petite explosion, le trajet en pointillé et le bolide
+function file_(v, r, taille){ const [de, a] = r;
+  const u = doux(ucl(v.t, .55, CARTE - .7)), p = surRoute(r, u), q = surRoute(r, Math.min(1, u + .02)), o = surRoute(r, Math.max(0, u - .02)), dx = q[0] - o[0], dy = q[1] - o[1], dz = q[2] - o[2]; const ry = Math.atan2(-dx, -dz), rx = Math.atan2(dy, Math.hypot(dx, dz)); Object.assign(A, { x:p[0], y:p[1], z:CZ + p[2], k:taille, ry, rx, rz:Math.sin(time*5)*.12 });
   if(v.t < .55) Object.assign(A, { rx:.3, ry:r.boucle ? -PI/2 : Math.atan2(-(a[0] - de[0]), -(a[1] - de[1])), y:2.3 }); titine(); pose('v_helice', 0, .74, -3.95, 1, null, { rz:time*30 });
   if(v.t > .3 && !v.eclat){ v.eclat = 1; burst(de[0], 2.4, -(CZ + de[1]), 'fire', 16); burst(de[0], 2.2, -(CZ + de[1]), 'smoke', 12); burst(de[0], 2.4, -(CZ + de[1]), 'spark', 24); } if(v.t < .3) v.eclat = 0; const k = v.t - .3; if(k > 0 && k < .5){ glow.put(de[0], 2.6, CZ + de[1], 14*k + 3, 0, _c.setRGB(1, .7, .3).multiplyScalar(1 - k*2)); }
   if(u > 0 && u < 1) for(const s of [-1, 1]){ const [x, y, z] = pose('v_fusee', s*1.02, .56, .9); glow.put(x, y, z, 1.3 + Math.random()*.6, 0, _c.setRGB(1, .55, .16)); }
   for(let i = 0; i < 44; i++){ const w = i/44; if(w > u) break; const c = surRoute(r, w); if(i % 2) glow.put(c[0], c[1], CZ + c[2], 1.1*tailleNom, 0, _c.setRGB(.9, .82, .6)); }
   if(u >= 1){ const b = Math.abs(Math.sin((v.t - CARTE)*6)); glow.put(a[0], 2.4, CZ + a[1], 5 + b*3, 0, _c.setRGB(.8, .3, .2)); }
+}
+// le vrai pays, vu de très haut ; les monuments déjà visités y sont posés en plus grand
+let paysMis = false; function pays(v, dt){
+  const E = ETAPES[v.seg], F = ETAPES[v.seg + 1], de = RL.ou(E.ville), a = RL.ou(F.ville), r = [de, a]; r.boucle = E.ville === F.ville; r.pays = true; route2 = r; paysMis = true; RL.posePaysVu(CZ);
+  for(let i = 0; i <= v.seg + 1; i++){ const e = ETAPES[i], [n, k] = VUS[e.id] || MINI[e.id], [x, z] = RL.ou(e.ville), neuf = i === v.seg + 1 ? .3 + .7*doux(ucl(v.t, CARTE - 1.5, CARTE - .8)) : 1; if(e.k !== 'saut') put(n, x, .05, CZ + z - .6, k*neuf*GRAND); }
+  file_(v, r, .55);
+}
+export const calque = (cam, W, H) => { const v = S.vol; if(!route2 || !route2.pays || !paysMis) return; const E = ETAPES[v.seg], F = ETAPES[v.seg + 1]; RL.nommePays(cam, [...new Set(ETAPES.slice(0, v.seg + 2).map(e => e.ville))], E.ville, F.ville, CZ, W, H, v.seg); };
+const GRAND = .56, VUS = { ostende:['l_phare', .16], ascenseur:['v_asc', .034], lion:['v_lion', .036] };
+function maquette(v, dt){
+  const E = ETAPES[v.seg], F = ETAPES[v.seg + 1], de = LL(...VILLE[E.ville]), a = LL(...VILLE[F.ville]), r = [de, a]; r.boucle = E.ville === F.ville; route2 = r; put('v_carte', 0, 0, CZ, 1);
+  for(let i = 0; i <= v.seg + 1; i++){ const e = ETAPES[i], [n, k, dx, dz] = MINI[e.id], [x, z] = LL(...VILLE[e.ville]), neuf = i === v.seg + 1 ? .35 + .65*doux(ucl(v.t, CARTE - 1.3, CARTE - .7)) : 1; put(n, x + dx, 1.62, CZ + z + dz, k*neuf*1.15); if(i) continue; }
+  const nom = (e, q, u) => { if(u <= 0) return; const t = noms[e.id] || e.id, l = (3.2 + t.length*.62)*1.45; putSign({ kind:'ville', lines:[t] }, q[0], 6.6 + (e === F && r.boucle ? 2.6 : 0) + .9*u, CZ + q[1] + 1.4, l*1.25*u*tailleNom, l*1.25*.281*u*tailleNom); }; if(!r.boucle) nom(E, de, 1); nom(F, a, doux(ucl(v.t, .9, 1.4)));
+  file_(v, r, tailleNom*.8);
 }
 // ---------- le saut ----------
 function saute(dt){
@@ -159,14 +171,14 @@ const K = { p:new THREE.Vector3(), q:new THREE.Quaternion(), c:new THREE.Perspec
 export function camera(cam, dt, port, W, H){
   const v = S.vol, sh = S.shake || 0, c = K.c, fixe = v.ph === 'pose' || v.ph === 'fini'; let fov = port ? 78 : 58, lisse = 7, haut = 0; const reb = (x, y, z) => c.position.set(x, y, z);
   if(v.ph === 'carte' && route2){                                       // tout le pays d'abord ; on ne s'approche qu'à la fin
-    const r = route2, zo = doux(ucl(v.t, CARTE - .9, CARTE)); fov = port ? 58 : 42; const tn = Math.tan(fov*PI/360), D = Math.max(33/tn, 41/(tn*W/H)); tailleNom = port ? 1.35 : 1; const d = D*(1 - zo*.72), x = (1 - zo)*.6 + r[1][0]*zo, z = CZ + (1 - zo)*(port ? 0 : 1.5) + r[1][1]*zo, q = port ? .95 : .86; reb(x, Math.sin(q)*d, z + Math.cos(q)*d); _v.set(x, 1, z); c.lookAt(_v); lisse = 60; }
+    if(route2.pays){ const q = vueCarte(v.t, route2[0], route2[1], W, H); fov = q.fov; reb(q.oeil[0], q.oeil[1], CZ + q.oeil[2]); _v.set(q.cible[0], 0, CZ + q.cible[2]); c.lookAt(_v); lisse = 60; } else { const r = route2, zo = doux(ucl(v.t, CARTE - .9, CARTE)); fov = port ? 58 : 42; const tn = Math.tan(fov*PI/360), D = Math.max(33/tn, 41/(tn*W/H)); tailleNom = port ? 1.35 : 1; const d = D*(1 - zo*.72), x = (1 - zo)*.6 + r[1][0]*zo, z = CZ + (1 - zo)*(port ? 0 : 1.5) + r[1][1]*zo, q = port ? .95 : .86; reb(x, Math.sin(q)*d, z + Math.cos(q)*d); _v.set(x, 1, z); c.lookAt(_v); lisse = 60; } }
   else if(v.ph === 'atelier'){ const t = v.t, z0 = -ZV; if(t < 4){ const k = t/4; reb((port ? 7.5 : 6.2) - k*1.8, 1.5 + k*.7, z0 - (port ? 14 : 10.5) + k*2); _v.set(-.2, 3.7 - k*1.6, z0); } else if(t < POSE.fusees[1] + .3){ const k = (t - 4)/2.7; reb((port ? -8.4 : -6.4) + k*1.4, 1.7, z0 - 4.4 + k*2.6); _v.set(.2, 1.3, z0 - .4); } else { const k = doux(ucl(t, POSE.fusees[1] + .3, POSE.fin)); reb(3.4*(1 - k), 1.6 + k*1.5, z0 + 7 + k*(port ? 7.5 : 5)); _v.set(0, 1.5, z0 - 8); } c.lookAt(_v); fov = port ? 70 : 52; lisse = 60; }
   else if(v.ph === 'visite'){ const m = v.tour, a = v.phi - .34, R = v.r + (port ? 17 : 13); reb(m.x + R*Math.cos(a), v.y + 4.5, Z(m.s + R*Math.sin(a))); _v.set(vf(v.x, m.x, .62), vf(v.y, m.vise, .5), vf(-ZV, Z(m.s), .62)); c.lookAt(_v); fov = port ? 84 : 60; lisse = 3.2; }
   else if(v.ph === 'chute'){ const u = Math.min(1, v.t*.9); reb(v.cx*1 + .6, v.cy + 2 + 6.2*u, -ZV + 7.5 - 4.4*u); _v.set(v.cx, v.cy - 2, -ZV - 2.6); c.up.set(0, 1, 0); c.lookAt(_v); fov = port ? 88 : 72; lisse = 9; }
   else if(v.ph === 'para'){ const u = Math.min(1, v.t*.5), bas = clamp(1 - v.cy/40, 0, 1); { const mur = Z(PLACE.s - 17.2), re = clamp((v.cy - 34)/16, 0, 1), zc = -ZV + 11.5; reb(v.cx + .5, v.cy + 7.4 - 2.6*bas + (1 - re)*Math.max(0, zc - mur)*.35, Math.min(zc, mur + (zc - mur)*re)); } _v.set(v.cx, v.cy + 1 - (port ? 7 : 5)*(1 - bas) + 1.4*bas, -ZV - 7); c.lookAt(_v); fov = port ? 82 : 64; lisse = 3; }
   else if(fixe){ const r = v.regard; reb(v.cx, 1.74 + Math.sin(time*1.3)*.008, -ZV); _e.set(r.b, r.a, 0); c.quaternion.setFromEuler(_e); fov = port ? 86 : 62; lisse = 5; }
   else { const d = port ? 15.5 : 12.4; reb(v.x*.93, v.y + (port ? 4.2 : 3.1) + v.tangage*-3, -ZV + d); _v.set(v.x + v.vx*.12, v.y + 1.1 + v.vy*.10, -ZV - 17); c.lookAt(_v); c.rotateZ(v.roulis*.28); fov += (v.v - 38)*.45; lisse = 8; if(v.ph === 'pretsaut') _v.set(0, 0, 0); }
-  const cle = v.ph === 'atelier' ? 'at' + (v.t < 4 ? 0 : v.t < POSE.fusees[1] + .3 ? 1 : 2) : v.ph === 'carte' ? 'carte' : 'seg' + v.seg, neuf = K.ph === '' || (K.cle !== cle && !(cle === 'seg0' && K.cle === 'at2')); K.cle = cle; K.ph = v.ph; const k = neuf ? 1 : 1 - Math.exp(-dt*lisse); if(K.pos !== undefined) K.p.z += S.pos - K.pos; K.pos = S.pos; K.p.lerp(c.position, k); K.q.slerp(c.quaternion, k); K.fov += (fov - K.fov)*(neuf ? 1 : Math.min(1, dt*3));
+  const cle = v.ph === 'atelier' ? 'at' + (v.t < 4 ? 0 : v.t < POSE.fusees[1] + .3 ? 1 : 2) : v.ph === 'carte' ? 'carte' + v.seg : 'seg' + v.seg, neuf = K.ph === '' || (K.cle !== cle && !(cle === 'seg0' && K.cle === 'at2')); K.cle = cle; K.ph = v.ph; const k = neuf ? 1 : 1 - Math.exp(-dt*lisse); if(K.pos !== undefined) K.p.z += S.pos - K.pos; K.pos = S.pos; K.p.lerp(c.position, k); K.q.slerp(c.quaternion, k); K.fov += (fov - K.fov)*(neuf ? 1 : Math.min(1, dt*3));
   cam.position.copy(K.p); if(sh) cam.position.add(_v.set(rand(-1, 1)*sh*.6, rand(-1, 1)*sh*.6, 0)); cam.position.y = Math.max(1.2, cam.position.y); cam.quaternion.copy(K.q); cam.fov = K.fov; cam.setViewOffset(W, H, 0, port && !fixe && v.ph !== 'carte' ? H*.03 : 0, W, H); cam.updateProjectionMatrix();
 }
 const vf = (a, b, k) => a + (b - a)*k;
