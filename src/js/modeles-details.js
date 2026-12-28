@@ -1,27 +1,6 @@
 // Belgian Roads – les monuments de la visite, sculptés plus finement : ce qu'on ajoute à chacun une fois sa grande forme posée. Même repère que le modèle d'origine.
-import * as THREE from 'three';
-import { DEFS, PAINT, METAL, MATTE } from './models.js'; import { fen, balustre, statue, pinacle, ton, OR, ARD } from './modeles-vol.js';
-const PI = Math.PI, box = (B, w, H, d, x, y, z, c, ry = 0, o) => B.box(w, H, d, x, y, z, c, MATTE, ry ? { ry, ...(o || {}) } : o);
-// incliné de t, puis tourné de a : l'ordre des angles du moteur est l'inverse
-const yx = (a, t, o) => { const e = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), t))); return { ...o, rx:e.x, ry:e.y, rz:e.z }; };
-// ---------- petites pièces ----------
-// un cordon de pierre à trois ressauts, le long d'un mur (de a à b, vu du dehors)
-const cordon = (B, x0, z0, x1, z1, y, c, k = 1) => { const L = Math.hypot(x1 - x0, z1 - z0), ry = -Math.atan2(z1 - z0, x1 - x0); for(const [h, e, dy] of [[.16, .16, 0], [.18, .30, .16], [.12, .44, .34]]) box(B, L, h*k, e*k, (x0 + x1)/2, y + dy*k, (z0 + z1)/2, c, ry); };
-// une gargouille, tournée vers a
-const gargouille = (B, x, y, z, a, c, k = 1) => { const X = r => x + Math.sin(a)*r*k, Z = r => z + Math.cos(a)*r*k; B.cyl(.17*k, .12*k, 1.5*k, X(.6), y, Z(.6), c, MATTE, yx(a, PI/2 - .12, { seg:6, mid:1 })); B.ball(.2*k, X(1.4), y - .06*k, Z(1.4), c, MATTE, { seg:6, seg2:5, sz:1.4, ry:a }); for(const s of [-1, 1]) B.cyl(.07*k, .01, .32*k, X(1.28) + Math.cos(a)*s*.12*k, y + .16*k, Z(1.28) - Math.sin(a)*s*.12*k, c, MATTE, { seg:4 }); };
-// des crochets le long d'une pyramide (centre, bas, hauteur, demi-largeur)
-const crochets = (B, x, y, z, H, r, c, n = 5, cotes = 4, a0 = PI/4) => { for(let i = 0; i < cotes; i++) for(let j = 1; j <= n; j++){ const a = a0 + i*2*PI/cotes, q = r*(1 - j/(n + 1)); B.ball(r*.17, x + Math.sin(a)*q, y + H*j/(n + 1), z + Math.cos(a)*q, c, MATTE, { seg:4, seg2:3 }); } };
-// une ancre de fer forgé sur la façade
-const ancre = (B, x, y, z, ry, k = 1) => { const C = Math.cos(ry), Q = Math.sin(ry), n = '#2a2d33'; B.box(.1*k, 1.1*k, .07, x, y, z, n, METAL, { ry }); for(const s of [-1, 1]) B.torus(.2*k, .045*k, x + C*s*.2*k, y + 1.02*k, z - Q*s*.2*k, n, METAL, { seg:4, seg2:8, arc:PI, ry, rz:s < 0 ? 0 : 0 }); };
-// une cheminée de brique avec ses pots
-const cheminee = (B, x, y, z, w, H, c = '#a9624a') => { box(B, w, H, w*.62, x, y, z, c); box(B, w*1.14, .22, w*.78, x, y + H*.72, z, ton(c, 1.12)); box(B, w*1.2, .24, w*.84, x, y + H, z, '#cfc4ae'); for(let i = -1; i <= 1; i++) B.cyl(.16, .13, .55, x + i*w*.3, y + H + .24, z, '#c0603f', MATTE, { seg:6 }); };
-// une descente d'eau et sa gouttière
-const descente = (B, x, y, z, H, c = '#5c6f68') => { B.cyl(.09, .09, H, x, y, z, c, METAL, { seg:5 }); box(B, .34, .3, .3, x, y + H - .15, z, c); for(let k = 1; k < 4; k++) B.cyl(.13, .13, .08, x, y + H*k/4, z, c, METAL, { seg:5 }); };
-// une faîtière : une petite crête de plomb
-const crete = (B, x0, z0, x1, z1, y, c, pas = 1.3) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L/pas); for(let i = 0; i <= n; i++){ const u = i/n; B.cyl(.09, .02, .55, x0 + (x1 - x0)*u, y, z0 + (z1 - z0)*u, c, METAL, { seg:4 }); } };
-// des arcades : une rangée d'arcs sur colonnes, devant un fond d'ombre
-const arcades = (B, x0, z0, x1, z1, H, n, c, ry) => { const C = Math.cos(ry), Q = Math.sin(ry), L = Math.hypot(x1 - x0, z1 - z0), w = L/n; for(let i = 0; i < n; i++){ const u = (i + .5)/n, x = x0 + (x1 - x0)*u, z = z0 + (z1 - z0)*u; fen(B, x + Q*.04, 0, z + C*.04, w*.68, H, { arc:'o', c, ry, lum:'#33261c', m:0, t:0, e:w*.13, ep:.42 }); } for(let i = 0; i <= n; i++){ const u = i/n, x = x0 + (x1 - x0)*u, z = z0 + (z1 - z0)*u; B.cyl(.26, .22, H*.62, x + Q*.42, 0, z + C*.42, c, MATTE, { seg:7 }); box(B, .62, .24, .62, x + Q*.42, H*.62, z + C*.42, ton(c, 1.05), ry); } };
-
+import { PAINT } from './models.js'; import { balustre, ARD } from './modeles-vol.js';
+import { THREE, METAL, MATTE, PI, box, yx, cordon, gargouille, crochets, ancre, cheminee, descente, crete, arcades, fen, statue, ton, OR, ajoute } from './pieces.js';
 const D = {};
 // ---------- Bruges : le beffroi et les halles ----------
 D.v_beffroi = B => {
@@ -56,5 +35,4 @@ D.d_marche = B => {
   for(let i = 0; i < 12; i++){ const x = -31 + i*5.4, c = ['#1f7a4a', '#c9302c', '#e9dcc2'][i % 3]; for(const z of [-30.5]) { B.cyl(.06, .06, 2.5, x, 0, z, '#f4f1e8', MATTE, { seg:5 }); B.cyl(1.9, .08, .75, x, 2.4, z, c, MATTE, { seg:8 }); for(const s of [-1, 1]){ B.cyl(.5, .5, .06, x + s*.95, .72, z + .5, '#d8c8a4', MATTE, { seg:8 }); B.cyl(.05, .05, .7, x + s*.95, 0, z + .5, n, METAL, { seg:4 }); for(const q of [-1, 1]) box(B, .42, .5, .42, x + s*.95 + q*.75, 0, z + .5, '#8a5a34'); } } }
   caleche(16, 20, 1.3, '#7a1f1f'); caleche(16, 14, 1.35, '#1f3f6a'); caleche(-18, 22, -1.5, '#2f4a2c'); for(const [x, z, ry] of [[-6, 9, 0], [6, 9, 0], [-9, -4, PI/2], [9, -4, PI/2]]){ box(B, 2.2, .1, .6, x, .5, z, '#8a5a34', ry); box(B, 2.2, .5, .08, x - Math.sin(ry)*.28, .6, z - Math.cos(ry)*.28, '#8a5a34', ry); for(const s of [-1, 1]) box(B, .1, .5, .5, x + Math.cos(ry)*s*.9, 0, z - Math.sin(ry)*s*.9, n, ry); } for(const [x, z] of [[-12, 12], [12, 12], [-12, -10], [12, -10]]){ B.cyl(.9, 1.1, .8, x, 0, z, '#b7ae9c', MATTE, { seg:8 }); for(let i = 0; i < 9; i++){ const a = i*2.4, r = .25 + i*.08; B.ball(.26, x + Math.sin(a)*r, 1 + (i % 3)*.12, z + Math.cos(a)*r, ['#e8433a', '#f0c030', '#e87aa0', '#4f9a48'][i % 4], MATTE, { seg:5, seg2:4 }); } } };
 
-for(const n in D){ const avant = DEFS[n]; DEFS[n] = avant ? B => { avant(B); D[n](B); } : D[n]; }
-export const DETAILLES = Object.keys(D);
+ajoute(D); export const DETAILLES = Object.keys(D);

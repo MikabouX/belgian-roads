@@ -58,3 +58,6 @@ L'image du classement est facultative.
 4. App Store Connect → Confidentialité de l'app : les réponses ci-dessus, au moment d'envoyer la version à Apple.
 
 Les profils de signature n'ont rien à faire à la main : `ios_sign.py` en crée un neuf à chaque envoi, et s'arrête avec un message clair si une activation manque.
+
+## Notes pour l'examen (à coller dans « App Review Information » → Notes)
+> To unlock every stage and vehicle for review: Settings → Erase my progress, then type: Tabula Plena 🪄 (the wand emoji is on the in-game keyboard). This fills all stars and opens all vehicles and hidden stages; it is described at the end of the credits. Typing Tabula Rasa 🪄 in the same field erases all progress.

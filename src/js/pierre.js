@@ -37,6 +37,7 @@ float hB = 0.; { vec3 nl = normalize( vNl ), c0 = diffuseColor.rgb; float lum = 
   } else if( ny > .14 && ny < .985 ){                                      // un toit : des rangs d'ardoises ou de tuiles, un peu de mousse
    bool tuile = c0.r > c0.g*1.7; float lp = hv/sqrt( max( 1. - ny*ny, .02 ) ); vec2 sz = ( tuile ? vec2( .44, .50 ) : vec2( .56, .42 ) )*( pxl > .16 ? 2. : 1. ), q = vec2( hu, lp )/sz; q.x += tuile ? 0. : .5*mod( floor( q.y ), 2. ); vec2 id = floor( q ), f = fract( q ); float k = 1. - smoothstep( .22, .75, pxl/sz.y );
    c0 *= 1. + k*( ( hP( id ) - .5 )*.42 - .34*( 1. - smoothstep( .02, .20, f.y ) ) + ( tuile ? .22*sin( f.x*6.283 ) : -.18*smoothstep( .44, .49, abs( f.x - .5 ) ) ) ); hB = k*( -.07*f.y + ( tuile ? .05*sin( f.x*6.283 ) : 0. ) + .03*hP( id ) ); float mo = nP( vec2( hu, lp )*.16 + 9. )*nP( vec2( hu, lp )*.9 ); c0 = mix( c0, c0*vec3( .72, .92, .58 ) + vec3( .0, .012, .0 ), smoothstep( .34, .70, mo )*.55 ); c0 *= .84 + .30*nP( vec2( hu*.5, lp*.12 ) + 2. );
+  } else if( nl.y > .8 && c0.g > c0.r*1.12 && c0.g > c0.b*1.5 ){ float kh = 1. - smoothstep( .2, .9, pxl ); c0 = mix( c0*vec3( .74, .84, .70 ), c0*vec3( 1.12, 1.02, .92 ), nP( vLo.xz*.13 )*.6 + nP( vLo.xz*.6 + 3. )*.4 ); c0 *= 1. + kh*( nP( vLo.xz*3.4 ) - .5 )*.55;      // une pelouse
   } else c0 *= .82 + .30*nP( vLo.xz*.35 );
  }
  float ao = 1.; if( maison ) ao = ny < .5 ? mix( .58, 1., smoothstep( -1., 7., hv ) ) : 1.; else if( uOa.w > 0. ){ float w = creux( vLm + nl*1.15/uOa.w ); ao = mix( .30, 1.06, smoothstep( .04, .46, w ) ); }

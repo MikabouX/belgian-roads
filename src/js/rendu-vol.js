@@ -1,7 +1,7 @@
 // Belgian Roads – l'image du niveau caché : la campagne vue du ciel, l'avion, les visites, le saut et la Grand-Place.
 import * as THREE from 'three';
 import { S, clamp, rand } from './game.js';
-import { ZV, M0, ARCHE, PLACE, CIBLE, POSE, CARTE, ETAPES, PONT } from './vol.js'; import { VILLES, batit, lots, hh, peintPlan, haut, PAS } from './villes.js'; import './modeles-lieux.js'; import './modeles-details.js'; import * as RL from './rendu-libre.js'; import { SOMMET, POINT, peint, uPierre, genre } from './pierre.js'; import { vueCarte } from './etiquettes.js';
+import { ZV, M0, ARCHE, PLACE, CIBLE, POSE, CARTE, ETAPES, PONT } from './vol.js'; import { VILLES, batit, lots, hh, peintPlan, haut, PAS } from './villes.js'; import './modeles-lieux.js'; import './modeles-details.js'; import './modeles-details-nord.js'; import './modeles-details-sud.js'; import * as RL from './rendu-libre.js'; import { SOMMET, POINT, peint, uPierre, genre } from './pierre.js'; import { vueCarte } from './etiquettes.js';
 import { MAISONS_GP } from './modeles-vol.js'; import { LL, VILLE } from './modeles-ville.js';
 import { model } from './models.js';
 import { put, vivant, glow, blob, time, view, burst, limb, avantBras, putSign } from './render.js';

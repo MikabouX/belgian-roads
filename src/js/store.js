@@ -1,5 +1,5 @@
 // Belgian Roads – sauvegarde. Elle vit sur l'appareil ; dans les applis, la progression (jamais les réglages) est aussi copiée sur le compte du joueur (iCloud) : voir compte.js.
-import { LEVELS, VEHICLES, CANETTE, BONUS, DETOURS } from './data.js'; import * as C from './compte.js';
+import { LEVELS, VEHICLES, CANETTE, BONUS, DETOURS, FOLK_IDS, WORDS } from './data.js'; import * as C from './compte.js';
 const KEY = 'br2';
 const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, parfaits:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], survol:[], dites:[], vus:[], rates:0, seenStorm:false, ordre:1, secretVu:false, cans:0 });
 export let D = fresh();
@@ -17,6 +17,9 @@ function complete(){
 export function save(){ if(D.compte) C.note(D); try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){} envoie(); }
 const vide = d => { const r = fresh(); for(const k of ['lang', 'music', 'sound', 'voix', 'vib', 'quality', 'calm', 'buttons', 'frites20', 'cote']) r[k] = d[k]; return r; };
 export function wipe(){ const c = D.compte && C.effacement(D, copies()); D = vide(D); if(c) D.compte = c; save(); }
+
+// « Tabula Plena 🪄 » : tout est gagné, tout est ouvert. Les scores et les records ne bougent pas, pour que les classements restent honnêtes.
+export function plein(){ for(const k of [...LEVELS.flatMap((_, i) => [starKey(i, 0), starKey(i, 1)]), ...DETOURS.map(k => 'd-' + k)]){ D.stars[k] = [1, 1, 1]; D.parfaits[k] = 1; } const ajoute = (l, n) => { for(const x of n) if(!l.includes(x)) l.push(x); }; ajoute(D.cars, VEHICLES.map(v => v.id)); ajoute(D.folk, FOLK_IDS); ajoute(D.words, [...Array(WORDS).keys()]); D.tut = true; complete(); save(); }
 
 // ---------- la copie sur le compte. L'appli pose BRCompte = { appareil, cases:{ nom:copie }, dit(message) } (apple/Compte.m) ; absent sur le web ----------
 const pont = () => typeof window !== 'undefined' && window.BRCompte || null;
