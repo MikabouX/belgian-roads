@@ -62,6 +62,7 @@ h1,.sign strong{display:block;font-size:min(62px,16.5vw);line-height:.88;font-we
 .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .row3 .btn{flex-direction:column;gap:4px;font-size:15px;padding:.6em .2em .3em;min-height:66px}
 .foot{display:flex;justify-content:center;align-items:center;gap:18px;font-size:16px;background:#0d1320c9;border-radius:12px;padding:9px 12px;font-weight:700}
+.foot .pts{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:-6px -4px;padding:0 10px;border-radius:10px;background:#0b53b0;color:#fff;font:inherit;font-weight:800}.foot .pts .ic{color:var(--jaune)}.foot .pts b{padding-top:.16em}
 .langs{align-self:flex-end;display:flex;background:#0d1320c9;border-radius:10px;padding:3px}
 .langs button{min-width:44px;height:36px;border-radius:8px;font-weight:800;font-size:15px;padding-top:3px;color:#d5deee}
 .langs button.on{background:#fff;color:var(--encre)}

@@ -17,7 +17,6 @@ Fait en v2.0 : rétroviseur, tunnel, étoiles, garage, véhicules, musique et mo
 
 ## Pistes
 - Info trafic parlée en néerlandais et en anglais (le français est fait, v2.9).
-- Classement en ligne (il faudrait un accès internet et revoir la confidentialité).
-- Défi du jour, succès Google Play Jeux.
-- Version iPhone.
+- **Android, à faire (GO donné le 28/12/2026)** : parties sauvegardées et deux classements de Google Play Jeux (SDK v2), sur le même pont `BRCompte` que l'iPhone ; demande l'autorisation internet, et la page de confidentialité, la fiche Play Store et sa « Sécurité des données » à revoir en même temps.
+- Défi du jour, succès dans les deux boutiques.
 - Monuments au loin : butte du Lion, citadelle de Namur.

@@ -11,7 +11,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.21.0';
+export const VERSION = '2.22.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -19,14 +19,15 @@ const $ = id => document.getElementById(id), D = () => store.D;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const fill = (t, p) => p ? t.replace(/\{(\w+)\}/g, (_, k) => p[k] === undefined ? '' : p[k]) : t;
 const num = n => Math.round(n).toLocaleString(L.code === 'en' ? 'en-GB' : L.code === 'nl' ? 'nl-BE' : 'fr-BE').replace(/\u202f/g, '\u00a0');
-const native = window.BRNative;                                        // présent uniquement dans l'appli Android
+const native = window.BRNative;                                        // présent uniquement dans les applis de téléphone
+const compte = () => window.BRCompte;                                  // présent quand l'appli copie la partie sur le compte du joueur (iPhone, Apple TV)
 
 // ---------- icônes ----------
 const I = {
   pause:'<path d="M7 4h4v16H7zM13 4h4v16h-4z"/>', back:'<path d="M15.5 3.5 7 12l8.5 8.5 2-2L11 12l6.5-6.5z"/>', gear:'<path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.5 7.5 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.5 7.5 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.5 7.5 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>',
   car:'<path d="M5 11 6.7 6.6A2.5 2.5 0 0 1 9 5h6a2.5 2.5 0 0 1 2.3 1.6L19 11a2 2 0 0 1 2 2v5h-2v2h-3v-2H8v2H5v-2H3v-5a2 2 0 0 1 2-2zm2.2 0h9.6l-1.3-3.4a.8.8 0 0 0-.7-.6H9.2a.8.8 0 0 0-.7.6zM6.5 16a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm11 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/>', book:'<path d="M4 4h6a3 3 0 0 1 2 .8A3 3 0 0 1 14 4h6v15h-6a2 2 0 0 0-2 1.5A2 2 0 0 0 10 19H4zm2 2v11h4c.4 0 .7 0 1 .2V7a1 1 0 0 0-1-1zm12 0h-4a1 1 0 0 0-1 1v10.200c.3-.2.6-.2 1-.2h4z"/>',
   map:'<path d="M9 3 3 5.500v15.500l6-2.500 6 2.500 6-2.500V3l-6 2.500zm1 2.600 4 1.700v11.100l-4-1.700zM5 6.800l3-1.300v11.200l-3 1.300zm14 10.400-3 1.300V7.300l3-1.300z"/>', lock:'<path d="M7 10V8a5 5 0 0 1 10 0v2h1.500v11h-13V10zm2.200 0h5.600V8a2.800 2.800 0 0 0-5.600 0z"/>',
-  star:'<path d="m12 2 3 6.600 7.100.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400 9 8.600z"/>', wheel:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.200a5.800 5.800 0 1 1 0 11.600 5.800 5.800 0 0 1 0-11.600zm0 2.300a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/>', left:'<path d="M15.500 3.500 7 12l8.500 8.500 2-2L11 12l6.500-6.500z"/>', right:'<path d="m8.500 3.500 8.500 8.500-8.500 8.500-2-2L13 12 6.500 5.500z"/>', check:'<path d="m9.500 18.500-6-6 2.200-2.200 3.800 3.800L18.300 5.300l2.200 2.200z"/>', radio:'<path d="m17.500 2 .8 1.900L10 7h10v13H4V8.300L17.500 2zM8 11a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm6 1v2h4v-2zm0 4v2h4v-2z"/>', loop:'<path d="M12 5V2l5 4-5 4V7a5 5 0 1 0 5 5h2.200A7.200 7.200 0 1 1 12 5z"/>', up:'<path d="M3.500 15.500 12 7l8.500 8.500-2 2L12 11l-6.500 6.500z"/>',
+  star:'<path d="m12 2 3 6.600 7.100.8-5.300 4.800 1.500 7L12 17.600 5.700 21.200l1.500-7L1.900 9.400 9 8.600z"/>', wheel:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4.200a5.800 5.800 0 1 1 0 11.600 5.800 5.800 0 0 1 0-11.600zm0 2.300a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/>', left:'<path d="M15.500 3.500 7 12l8.500 8.500 2-2L11 12l6.500-6.500z"/>', right:'<path d="m8.500 3.500 8.500 8.500-8.500 8.500-2-2L13 12 6.500 5.500z"/>', check:'<path d="m9.500 18.500-6-6 2.200-2.200 3.800 3.800L18.300 5.300l2.200 2.200z"/>', radio:'<path d="m17.500 2 .8 1.900L10 7h10v13H4V8.300L17.500 2zM8 11a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm6 1v2h4v-2zm0 4v2h4v-2z"/>', loop:'<path d="M12 5V2l5 4-5 4V7a5 5 0 1 0 5 5h2.200A7.200 7.200 0 1 1 12 5z"/>', up:'<path d="M3.500 15.500 12 7l8.500 8.500-2 2L12 11l-6.500 6.500z"/>', coupe:'<path d="M6.500 3h11v2H21v3a4.500 4.500 0 0 1-4.300 4.500A5.500 5.500 0 0 1 13.200 15v3H17v3H7v-3h3.800v-3a5.500 5.500 0 0 1-3.500-2.500A4.500 4.500 0 0 1 3 8V5h3.500zM5 7v1a2.500 2.500 0 0 0 1.600 2.300L6.500 7zm14 0h-1.500l-.1 3.300A2.500 2.500 0 0 0 19 8z"/>',
 };
 const ic = (n, c = '') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const im = (n, c = '') => `<img class="${c}" src="img/${n}.webp" alt="" draggable="false">`;
@@ -55,7 +56,7 @@ function title(){
    <div class="menu"><div class="langs" role="group" aria-label="${L.ui.language}">${Object.keys(LANGS).map(k => `<button data-a="lang:${k}" class="${L.code === k ? 'on' : ''}" lang="${k}">${k.toUpperCase()}</button>`).join('')}</div>
    <button class="btn go" data-a="map" data-focus><span>${L.ui.play}</span><small>${started ? L.ui[n.tour ? 'tour2' : 'tour1'] + ' · ' + L.levels[LEVELS[n.level].id].from + ' → ' + L.levels[LEVELS[n.level].id].to : L.levels.bxl.name}</small></button>${cadeauSecret()}
    <div class="row3">${btn('garage', L.ui.garage, 'blue', 'car')}${btn('album', L.ui.album, 'blue', 'book')}${btn('settings', L.ui.settings, 'blue', 'gear')}</div>
-   <div class="foot">${cubs(D().cubs)}<span class="cubs">${ic('star', 'on')}<b>${store.totalStars()}</b></span><span>${L.ui.best} <b>${num(D().best)}</b></span></div></div>`);
+   <div class="foot">${cubs(D().cubs)}<span class="cubs">${ic('star', 'on')}<b>${store.totalStars()}</b></span>${compte() ? `<button class="pts" data-a="classements" aria-label="${L.ui.classements}">${ic('coupe')}<b>${num(D().best)}</b></button>` : `<span>${L.ui.best} <b>${num(D().best)}</b></span>`}</div></div>`);
 }
 function nextStage(){ for(const t of [0, 1]) for(let i = 0; i < 6; i++) if(store.open(i, t) && !store.starsOf(i, t)[0]) return { level:i, tour:t }; return { level:0, tour:store.open(0, 1) ? 1 : 0 }; }
 function map(){
@@ -117,7 +118,7 @@ function settings(){
    <div class="col">${btn('how', L.ui.howto, 'blue')}${setFrom === 'title' ? btn('tuto', L.ui.tutorial, 'blue') : ''}${btn('about', L.ui.about, 'blue')}${setFrom === 'title' ? btn('reset', L.ui.reset, 'ghost red') : ''}</div></div>`, { opaque:true });
 }
 function how(){ const li = (id, a) => `<li>${id === 'bau' ? '<span class="bau"></span>' : im(id)}<span><b>${a[0]}</b>${a[1]}</span></li>`; show('how', head(L.ui.howto, '', 'settings') + `<div class="list"><div class="swipes"><div><i class="h"></i><span>← →</span></div><div><i class="v"></i><span>↑ ↓</span></div></div><h3>${L.ui.objects}</h3><ul class="items">${Object.entries(L.items).map(([k, a]) => li(k, a)).join('')}</ul><h3>${L.ui.dangers}</h3><ul class="items">${Object.entries(L.dangers).map(([k, a]) => li(k, a)).join('')}</ul></div>`, { opaque:true }); }
-function about(){ show('about', head(L.ui.about, '', 'settings') + `<div class="list text"><p>${L.ui.aboutText}</p><h3>${L.ui.privacy}</h3><p>${L.ui.privacyText}</p><p>${native ? SITE : `<a href="confidentialite.html" target="_blank" rel="noopener">${L.ui.privacyLink}</a>`}</p><h3>${L.ui.editor}</h3><p>${WHO}, ${L.ui.country}<br>${MAIL}</p><h3>${L.ui.creditsT}</h3><p>${fill(L.ui.credits, { who:WHO })}</p><p class="sub">${L.ui.version} ${VERSION}</p></div>`, { opaque:true }); }
+function about(){ show('about', head(L.ui.about, '', 'settings') + `<div class="list text"><p>${L.ui.aboutText}</p><h3>${L.ui.privacy}</h3><p>${compte() ? L.ui.privacyCompte : L.ui.privacyText}</p><p>${native ? SITE : `<a href="confidentialite.html" target="_blank" rel="noopener">${L.ui.privacyLink}</a>`}</p><h3>${L.ui.editor}</h3><p>${WHO}, ${L.ui.country}<br>${MAIL}</p><h3>${L.ui.creditsT}</h3><p>${fill(L.ui.credits, { who:WHO })}</p><p class="sub">${L.ui.version} ${VERSION}</p></div>`, { opaque:true }); }
 
 // ---------- pendant la partie ----------
 let endMode = null;
@@ -316,9 +317,9 @@ const A = { place, bebe, vol(){ D().secretVu = true; store.save(); vol(); }, lie
   restart(){ bank(); if(last.detour) goDetour(last.detour); else if(last.endless) goEndless(); else goStage(last.level, last.tour); }, continue(){ const prix = prixRetour(); if(D().cubs < prix){ audio.sfx('no'); toast(L.ui.notEnough); return; } if(prix){ D().cubs -= prix; store.save(); audio.sfx('buy'); } R.view.mode = 'game'; show('', ''); $('screen').hidden = true; $('hud').hidden = false; endMode = null; doContinue(); hudAll(); audio.music(airNow()); },
   cans(n){ n = Math.min(+n, CANETTE.max - D().cans); const prix = n*CANETTE.prix; if(n < 1){ audio.sfx('no'); toast(L.ui.canFull); return; } if(D().cubs < prix){ audio.sfx('no'); toast(L.ui.notEnough); return; } D().cubs -= prix; D().cans += n; store.save(); audio.sfx('cling', 1); garage(); },
   gar(d){ garageI = (garageI + +d + store.garage().length) % store.garage().length; R.view.orbit = .5; garage(); }, paint(i){ D().paint[store.garage()[garageI].id] = +i; store.save(); garage(); }, drive(){ D().car = store.garage()[garageI].id; store.save(); audio.sfx('good'); garage(); }, bill(){ D().car = 'char'; store.save(); audio.sfx('buy'); garage(); }, buy(){ const v = store.garage()[garageI]; if(v.offert){ audio.sfx('no'); return; } if(D().cubs < v.price){ audio.sfx('no'); toast(L.ui.notEnough); return; } D().cubs -= v.price; D().cars.push(v.id); D().car = v.id; if(v.id === CANETTE.avec && !D().cansGift){ D().cansGift = true; D().cans = CANETTE.cadeau; setTimeout(() => toast(L.ui.canNew), 1900); } store.save(); audio.sfx('buy'); R.burst(S.player.x, 3, 11, 'confetti', 70); garage(); toast(L.ui.newCar); },
-  train,
+  train, classements(){ compte().dit({ classements:true }); },
   f20(v, a, x){ D().frites20 = v === '1'; store.save(); A[a](x); },
-  lang(k){ setLang(k); D().lang = k; store.save(); title(); }, retuto(){ bank(); const la = last; D().rates = 0; A.tuto(); retour = la; }, tuto(){ retour = null; D().rates = 0; D().tut = false; D().vus = []; tour = 0; goStage(0, 0); }, reset(){ openSheet(`<p>${L.ui.resetAsk}</p><div class="two">${btn('close', L.ui.no, 'blue')}${btn('wipe', L.ui.yes, 'red')}</div>`); }, wipe(){ store.wipe(); tour = 0; applyCar(); title(); },
+  lang(k){ setLang(k); D().lang = k; store.save(); title(); }, retuto(){ bank(); const la = last; D().rates = 0; A.tuto(); retour = la; }, tuto(){ retour = null; D().rates = 0; D().tut = false; D().vus = []; tour = 0; goStage(0, 0); }, reset(){ openSheet(`<p>${L.ui.resetAsk}${compte() ? ' ' + L.ui.resetPartout : ''}</p><div class="two">${btn('close', L.ui.no, 'blue')}${btn('wipe', L.ui.yes, 'red')}</div>`); }, wipe(){ store.wipe(); tour = 0; applyCar(); title(); },
   set(k, v){ if(k === 'lang'){ setLang(v); D().lang = v; } else if(k === 'quality'){ D().quality = v; R.setQuality(v); } else if(k === 'cote') D().cote = v; else { D()[k] = v === '1'; if(k === 'calm') R.view.calm = D().calm; if(k === 'vib' && D().vib) emit('vib', 60); } store.save(); settings(); },
 };
 const nb = v => typeof v === 'string' ? v.replace(/ ([!?:;»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : Array.isArray(v) ? v.map(nb) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, nb(b)])) : v; LANGS.fr = L = nb(fr);   // espaces insécables du français
@@ -328,6 +329,9 @@ document.addEventListener('input', e => { const k = e.target.dataset && e.target
 // touche « retour » d'Android : vrai = géré ici, faux = l'appli peut se fermer
 window.brBack = () => { if(bb){ bb.retour(); return true; } if(ev){ ev.pause(); return true; } if(sheet){ closeSheet(); return true; } if(!screen){ if(S.mode === 'finale') skipFinale(); else pause(); return true; } if(screen === 'title') return false; if(screen === 'lieux'){ A.detours(); return true; } if(screen === 'pause'){ resume(); return true; } if(screen === 'how' || screen === 'about'){ settings(); return true; } if(screen === 'settings'){ A.setback(); return true; } bank(); if(screen === 'over' || screen === 'result' || screen === 'train') map(); else title(); return true; };
 window.brInsets = (t, r, b, l) => { const e = document.documentElement.style; e.setProperty('--st', t + 'px'); e.setProperty('--sr', r + 'px'); e.setProperty('--sb', b + 'px'); e.setProperty('--sl', l + 'px'); };
+// La partie copiée sur le compte : l'appli appelle brCompte(copies) quand un autre appareil a joué, brSansClassement() quand Game Center n'est pas disponible.
+window.brCompte = store.recoitCompte; window.brSansClassement = () => toast(L.ui.sansClassement);
+store.surCompte(() => { if(!sheet) ({ title, map, garage, album })[screen]?.(); });
 window.brPause = () => { pause(); audio.suspend(); }; window.brResume = () => audio.resume();
 
 // ---------- commandes ----------
