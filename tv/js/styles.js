@@ -98,7 +98,7 @@ h1{size:122;weight:900;line-height:.86}
 .clavier{display:grid;cols:8;gap:10}
 .clavier button{background:#2c3648;radius:16;min-height:72;display:flex;dir:row;align:center;justify:center;size:33;weight:800;text-align:center}
 .clavier .espace,.clavier .retour{size:26}
-.clavier .baguette{background:#ffcf2e;color:#12161f;size:38}
+.clavier .baguette{background:#0b53b0;border:3 #ffcf2e;size:38}
 .btn.eteint{background:#39414f;border:4 #ffffff40;color:#ffffff90;base:0 #000000}
 .card p{color:#dbe3f1}
 .hero{height:210;margin:-36 -36 0 -36;radius:36;display:flex;align:center;justify:center}
