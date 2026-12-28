@@ -12,6 +12,9 @@ g.fetch = async f => { if(/\.mp3$/.test(f)) return { ok:!g.__existe || g.__exist
 const images = []; g.requestAnimationFrame = f => { images.push(f); return images.length; }; g.cancelAnimationFrame = rien; export function uneImage(t){ const l = images.splice(0); for(const f of l) f(t); }
 g.localStorage = { getItem:k => { const v = g.__lit ? g.__lit(k) : null; return v === undefined ? null : v; }, setItem:(k, v) => { if(g.__ecrit) g.__ecrit(k, String(v)); }, removeItem:k => { if(g.__ecrit) g.__ecrit(k, ''); } };
 
+// la partie copiée sur le compte iCloud (voir src/js/compte.js et apple/Compte.m)
+if(g.__compteDit) g.BRCompte = { appareil:g.__compteApp || '', cases:JSON.parse(g.__compteCases || '{}'), dit:m => g.__compteDit(JSON.stringify(m)) };
+
 // ---------- toile 2D ----------
 const rgba = {}; function couleur(s){
   if(rgba[s]) return rgba[s]; let r;

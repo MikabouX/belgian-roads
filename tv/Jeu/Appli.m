@@ -5,6 +5,7 @@
 #import <GLKit/GLKit.h>
 #import <GameController/GameController.h>
 #import <UIKit/UIKit.h>
+#import "../../apple/Compte.h"
 #include "../pont/pont.h"
 #include "../pont/son.h"
 
@@ -45,12 +46,13 @@ FONCTION(fFichier) { NSMutableData *d = [NSMutableData dataWithContentsOfURL:fic
 FONCTION(fExiste) { return JSValueMakeBoolean(c, [NSFileManager.defaultManager fileExistsAtPath:fichier(texte(c, a[0]).UTF8String).path]); }
 FONCTION(fLit) { return chaine(c, [NSUserDefaults.standardUserDefaults stringForKey:texte(c, a[0])]); }
 FONCTION(fEcrit) { NSString *v = texte(c, a[1]); if (v.length) [NSUserDefaults.standardUserDefaults setObject:v forKey:texte(c, a[0])]; else [NSUserDefaults.standardUserDefaults removeObjectForKey:texte(c, a[0])]; return JSValueMakeUndefined(c); }
+FONCTION(fCompte) { [Compte.ici dit:texte(c, a[0])]; return JSValueMakeUndefined(c); }                 // la partie vers iCloud, les points vers Game Center
 FONCTION(fPauseSon) { [JEU son:!JSValueToBoolean(c, a[0])]; return JSValueMakeUndefined(c); }
 static void pose(JSContextRef c, const char *k, JSValueRef v) { JSStringRef s = JSStringCreateWithUTF8CString(k); JSObjectSetProperty(c, JSContextGetGlobalObject(c), s, v, 0, NULL); JSStringRelease(s); }
 static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallback f) { JSStringRef s = JSStringCreateWithUTF8CString(k); pose(c, k, JSObjectMakeFunctionWithCallback(c, s, f)); JSStringRelease(s); }
 
 @implementation Jeu {
-    GLKView *vue; EAGLContext *gl; JSGlobalContextRef js; JSObjectRef image; CADisplayLink *horloge; CFTimeInterval avant; double ms; BOOL essai, racine; int nImages; float manche[5];
+    GLKView *vue; EAGLContext *gl; JSGlobalContextRef js; JSObjectRef image; CADisplayLink *horloge; CFTimeInterval avant; double ms; BOOL essai, racine, dehors; int nImages; float manche[5];
     AVAudioEngine *moteur; NSMutableDictionary *tenus, *derniers; NSMutableArray *touches; UILabel *attente;
 }
 - (void)viewDidLoad {
@@ -66,11 +68,21 @@ static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallba
 }
 - (void)demarre {
     [self ouvreSon]; [EAGLContext setCurrentContext:gl]; [vue bindDrawable]; [self sortie]; NSString *l = [(NSLocale.preferredLanguages.firstObject ?: @"fr") substringToIndex:2];
-    js = JSGlobalContextCreate(NULL); fonction(js, "__ms", fMs); fonction(js, "__fichier", fFichier); fonction(js, "__existe", fExiste); fonction(js, "__lit", fLit); fonction(js, "__ecrit", fEcrit); fonction(js, "__pauseSon", fPauseSon); pose(js, "__langue", chaine(js, l)); pose(js, "__larg", JSValueMakeNumber(js, essai ? 480 : 1920)); pose(js, "__haut", JSValueMakeNumber(js, essai ? 270 : 1080)); pont_installe(js);
+    js = JSGlobalContextCreate(NULL); fonction(js, "__ms", fMs); fonction(js, "__fichier", fFichier); fonction(js, "__existe", fExiste); fonction(js, "__lit", fLit); fonction(js, "__ecrit", fEcrit); fonction(js, "__pauseSon", fPauseSon); fonction(js, "__compteDit", fCompte); pose(js, "__compteApp", chaine(js, Compte.ici.appareil)); pose(js, "__compteCases", chaine(js, Compte.ici.cases)); pose(js, "__langue", chaine(js, l)); pose(js, "__larg", JSValueMakeNumber(js, essai ? 480 : 1920)); pose(js, "__haut", JSValueMakeNumber(js, essai ? 270 : 1080)); pont_installe(js);
     NSString *code = [NSString stringWithContentsOfFile:[NSBundle.mainBundle pathForResource:@"tv" ofType:@"js"] encoding:NSUTF8StringEncoding error:nil];
     if (!code || !pont_lance(js, code.UTF8String, "tv.js") || !pont_lance(js, "BR.demarre().catch(e => console.error(e))", "demarre")) { attente.text = @"Oups"; return; }
-    JSValueRef v = pont_lance(js, "BR.image", "image"); if (!v) return; image = (JSObjectRef)v; JSValueProtect(js, v); pont_journal("boucle lancée");
+    JSValueRef v = pont_lance(js, "BR.image", "image"); if (!v) return; image = (JSObjectRef)v; JSValueProtect(js, v); pont_journal("boucle lancée"); [self ouvreCompte];
     horloge = [CADisplayLink displayLinkWithTarget:self selector:@selector(bat:)]; [horloge addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes]; UIApplication.sharedApplication.idleTimerDisabled = YES;
+}
+// Un autre appareil a joué (iCloud), ou Game Center passe devant le jeu : le jeu attend dessous, et la manette sert à Game Center.
+- (void)ouvreCompte {
+    __weak Jeu *moi = self; Compte.ici.ecran = self; Compte.ici.absent = ^{ [moi lance:@"window.brSansClassement && brSansClassement(); 0"]; }; Compte.ici.dehors = ^(BOOL oui) { [moi dehors:oui]; };
+    [Compte.ici ouvre:^(NSString *cases) { [moi lance:[NSString stringWithFormat:@"window.brCompte && brCompte(%@); 0", cases]]; }];
+}
+- (void)lance:(NSString *)code { if (js && image) pont_lance(js, code.UTF8String, "compte"); }
+- (void)dehors:(BOOL)oui {
+    if (oui) { dehors = YES; horloge.paused = YES; self.controllerUserInteractionEnabled = YES; return; }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 400*NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ self->dehors = NO; self->avant = 0; self.controllerUserInteractionEnabled = self->racine; if (UIApplication.sharedApplication.applicationState == UIApplicationStateActive) self->horloge.paused = NO; });      // le temps de relâcher le bouton
 }
 - (void)sortie { GLint f = 0; glGetIntegerv(GL_FRAMEBUFFER_BINDING, &f); pont_ecran = (GLuint)f; }
 - (void)bat:(CADisplayLink *)h { ms = avant ? (h.timestamp - avant)*1000 : 16.7; avant = h.timestamp; [self manette]; [vue display]; }
@@ -120,7 +132,7 @@ static void fonction(JSContextRef c, const char *k, JSObjectCallAsFunctionCallba
 - (void)sortieChangee { dispatch_async(dispatch_get_main_queue(), ^{ if (!self->horloge.paused) [self son:YES]; }); }
 
 - (void)arrete { if (js && image) pont_lance(js, "BR.stop()", "stop"); [NSUserDefaults.standardUserDefaults synchronize]; horloge.paused = YES; avant = 0; [self son:NO]; }
-- (void)reprend { horloge.paused = NO; [self son:YES]; if (js && image) pont_lance(js, "BR.reprend()", "reprend"); }
+- (void)reprend { horloge.paused = dehors; [self son:YES]; if (js && image) pont_lance(js, "BR.reprend()", "reprend"); }
 @end
 
 @interface Scene : UIResponder <UIWindowSceneDelegate>
