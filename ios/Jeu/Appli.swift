@@ -1,4 +1,5 @@
-// Belgian Roads – l'enveloppe iPhone : affiche le jeu (dossier www, dans l'appli) en plein écran, sans aucun accès à internet.
+// Belgian Roads – l'enveloppe iPhone : affiche le jeu (dossier www, dans l'appli) en plein écran. Rien ne vient d'internet ;
+// seuls iCloud (la progression) et Game Center (les classements) sont utilisés, dans ../../apple/Compte.m.
 import AVFoundation
 import UIKit
 import WebKit
@@ -55,6 +56,7 @@ final class Jeu: UIViewController, WKNavigationDelegate, WKScriptMessageHandler 
     private static let accueil = URL(string: "jeu://app/index.html")!
     private static let cle = "sauvegarde-br2"                              // copie de la progression : iOS peut vider les données d'une page web
     private var vue: WKWebView!
+    private let compte = Compte.ici
     private let doux = UIImpactFeedbackGenerator(style: .light), fort = UIImpactFeedbackGenerator(style: .heavy)
 
     override var prefersStatusBarHidden: Bool { true }
@@ -72,6 +74,8 @@ final class Jeu: UIViewController, WKNavigationDelegate, WKScriptMessageHandler 
         if let s = UserDefaults.standard.string(forKey: Self.cle), let j = try? JSONEncoder().encode([s]), let texte = String(data: j, encoding: .utf8) {
             debut += "try{if(!localStorage.getItem('br2'))localStorage.setItem('br2',\(texte)[0])}catch(e){}"
         }
+        c.userContentController.add(self, name: "compte")
+        debut += "window.BRCompte={appareil:'\(compte.appareil)',cases:\(compte.cases),dit:function(m){webkit.messageHandlers.compte.postMessage(JSON.stringify(m))}};"
         c.userContentController.addUserScript(WKUserScript(source: debut, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         vue = WKWebView(frame: .zero, configuration: c)
         vue.navigationDelegate = self
@@ -86,6 +90,9 @@ final class Jeu: UIViewController, WKNavigationDelegate, WKScriptMessageHandler 
         if #available(iOS 16.4, *) { vue.isInspectable = true }
         #endif
         view = vue
+        compte.ecran = self
+        compte.absent = { [weak self] in self?.vue.evaluateJavaScript("window.brSansClassement&&brSansClassement();0", completionHandler: nil) }
+        compte.ouvre { [weak self] cases in self?.donne(cases) }
         vue.load(URLRequest(url: Self.accueil))
     }
 
@@ -97,6 +104,17 @@ final class Jeu: UIViewController, WKNavigationDelegate, WKScriptMessageHandler 
 
     func reprend() { vue?.evaluateJavaScript("window.brResume&&brResume();0", completionHandler: nil) }
 
+    /// Les copies de la partie sur le compte iCloud : le jeu les réunit avec la sienne.
+    private func donne(_ cases: String) { vue.evaluateJavaScript("window.brCompte&&brCompte(\(cases));0", completionHandler: nil) }
+
+    /// Page prête (ou relancée) : ce qui est arrivé entre-temps.
+    func webView(_ v: WKWebView, didFinish n: WKNavigation!) {
+        donne(compte.cases)
+        #if DEBUG
+        Essai.lance(v)
+        #endif
+    }
+
     /// Aucune sortie du jeu.
     func webView(_ v: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         decisionHandler(action.request.url?.scheme == "jeu" ? .allow : .cancel)
@@ -105,12 +123,9 @@ final class Jeu: UIViewController, WKNavigationDelegate, WKScriptMessageHandler 
     /// Mémoire reprise par iOS : on relance le jeu.
     func webViewWebContentProcessDidTerminate(_ v: WKWebView) { v.load(URLRequest(url: Self.accueil)) }
 
-    #if DEBUG
-    func webView(_ v: WKWebView, didFinish n: WKNavigation!) { Essai.lance(v) }
-    #endif
-
     /// Vibrations : une suite « durée, pause, durée… » en millisecondes, jouée en petits coups.
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        if m.name == "compte" { if let s = m.body as? String { compte.dit(s) }; return }
         guard let s = m.body as? String, let d = s.data(using: .utf8), let suite = (try? JSONSerialization.jsonObject(with: d)) as? [Double] else { return }
         var t = 0.0
         for (i, ms) in suite.prefix(12).enumerated() {

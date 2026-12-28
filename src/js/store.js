@@ -1,5 +1,5 @@
-// Belgian Roads – sauvegarde, uniquement sur l'appareil (aucun envoi).
-import { LEVELS, VEHICLES, CANETTE, BONUS, DETOURS } from './data.js';
+// Belgian Roads – sauvegarde. Elle vit sur l'appareil ; dans les applis, la progression (jamais les réglages) est aussi copiée sur le compte du joueur (iCloud) : voir compte.js.
+import { LEVELS, VEHICLES, CANETTE, BONUS, DETOURS } from './data.js'; import * as C from './compte.js';
 const KEY = 'br2';
 const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, parfaits:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], dites:[], vus:[], rates:0, seenStorm:false, ordre:1, secretVu:false, cans:0 });
 export let D = fresh();
@@ -7,12 +7,28 @@ export let D = fresh();
 function reclasse(){ for(const t of [0, 1]) for(const o of [D.stars, D.parfaits, D.score]){ const a = t + '-3', b = t + '-4', x = o[a], y = o[b]; delete o[a]; delete o[b]; if(y !== undefined) o[a] = y; if(x !== undefined) o[b] = x; } D.ordre = 1; }
 export function load(){
   try{ const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if(s && s.v === 2){ D = { ...fresh(), ...s }; if(!s.ordre) reclasse(); } else { D.best = +(localStorage.getItem('br_best') || 0) || 0; if(localStorage.getItem('br_vib') === '0') D.vib = false; } }catch(e){}
+  const p = pont(); C.prepare(D, p && p.appareil || ''); D = C.recoit(D, copies(), vide); complete(); if(p) save();
+}
+function complete(){
   offreChar();
   if(!VEHICLES.some(v => v.id === D.car)) D.car = 'titine';
   if(cansOpen() && !D.cansGift){ D.cansGift = true; D.cans = Math.max(D.cans, CANETTE.cadeau); }          // le cuistax déjà au garage : cadeau de bienvenue
 }
-export function save(){ try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){} }
-export function wipe(){ const k = { lang:D.lang, music:D.music, sound:D.sound, voix:D.voix, vib:D.vib, quality:D.quality, calm:D.calm, buttons:D.buttons, frites20:D.frites20, cote:D.cote }; D = { ...fresh(), ...k }; save(); }
+export function save(){ if(D.compte) C.note(D); try{ localStorage.setItem(KEY, JSON.stringify(D)); }catch(e){} envoie(); }
+const vide = d => { const r = fresh(); for(const k of ['lang', 'music', 'sound', 'voix', 'vib', 'quality', 'calm', 'buttons', 'frites20', 'cote']) r[k] = d[k]; return r; };
+export function wipe(){ const c = D.compte && C.effacement(D, copies()); D = vide(D); if(c) D.compte = c; save(); }
+
+// ---------- la copie sur le compte. L'appli pose BRCompte = { appareil, cases:{ nom:copie }, dit(message) } (apple/Compte.m) ; absent sur le web ----------
+const pont = () => typeof window !== 'undefined' && window.BRCompte || null;
+const cases = p => Object.values(p.cases || {}).filter(t => typeof t === 'string'), copies = () => { const p = pont(); return p ? cases(p).map(C.lis).filter(Boolean) : []; };
+// Rien ne part si la copie du compte est déjà la bonne. Une copie d'avant un « Tout effacer » qui traîne encore est retirée.
+let pointsDits = ''; function envoie(){ try{
+  const p = pont(); if(!p || !D.compte) return; const nom = D.compte.id, copie = C.texte(C.copie(D)), retire = cases(p).filter(t => { const d = C.lis(t); return d && d.eff < D.compte.eff; });
+  if(retire.length || !cases(p).includes(copie)){ p.cases = { ...Object.fromEntries(Object.entries(p.cases || {}).filter(e => !retire.includes(e[1]))), [nom]:copie }; p.dit({ nom, copie, retire }); }
+  const [etape, ring] = C.points(D); if(etape + ' ' + ring !== pointsDits){ pointsDits = etape + ' ' + ring; p.dit({ etape, ring }); } }catch(e){} }
+let prevenu = null; export const surCompte = f => { prevenu = f; };
+/// Un autre appareil a joué : l'appli donne toutes les copies du compte, on réunit, et l'écran en cours se met à jour.
+export function recoitCompte(l){ const p = pont(); if(!p) return; p.cases = l || {}; if(!D.compte) return; const vu = () => D.cubs + C.texte(C.copie(D)), t = vu(); D = C.recoit(D, copies(), vide); complete(); save(); if(vu() !== t && prevenu) prevenu(); }
 // Mode Gros Bill : le Char-Lemagne est offert à qui a toutes les étoiles du jeu (les deux tours et les niveaux spéciaux). offreChar renvoie vrai la première fois.
 export const ETOILES = (LEVELS.length*2 + DETOURS.length)*3;
 export const grosBill = () => totalStars() >= ETOILES;

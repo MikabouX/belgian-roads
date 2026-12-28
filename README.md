@@ -4,7 +4,7 @@ Le jeu de voiture 100 % belge : traverse le pays en évitant les nids-de-poule, 
 
 **Jouer :** https://mikaboux.github.io/belgian-roads/
 
-Gratuit, sans publicité, sans compte, jouable hors ligne. En français, néerlandais et anglais.
+Gratuit, sans publicité, sans achat, jouable hors ligne. En français, néerlandais et anglais. Sur iPhone et Apple TV, la partie suit le joueur par iCloud, avec deux classements Game Center.
 
 ## Commandes
 | Geste | Clavier | Action |
@@ -20,8 +20,8 @@ Gratuit, sans publicité, sans compte, jouable hors ligne. En français, néerla
 
 ## Le dépôt
 - `src/` : le jeu (code, textes dans `src/js/lang/`, styles). `www/` : le résultat publié, fabriqué par `npm run build`.
-- `android/` : l'appli Android, qui affiche `www/`.
-- `boutique/` : fiche, icône, bannière et captures du Play Store.
+- `android/` : l'appli Android, `ios/` : l'appli iPhone, qui affichent `www/`. `apple/` : iCloud et Game Center, communs à l'iPhone et à l'Apple TV.
+- `boutique/` : fiches du Play Store et de l'App Store, icône, bannière et captures.
 - `tools/` : fabrication des images, des musiques, et tests.
 - `docs/HISTORIQUE-VERSIONS.md`, `PROCHAINE-VERSION.md`, `CLAUDEKEY.md` (fiche de reprise pour Claude).
 
