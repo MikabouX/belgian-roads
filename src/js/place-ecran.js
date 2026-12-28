@@ -38,7 +38,7 @@ export function ecranPlace({ L, calme, unlock, sfx, rendu, quitte, manette:tele 
   }
   if(tele){ regleGens(18); detail.d0 = 11; detail.d1 = 30; }
   chargePlace(rendu()).then(p => { if(fini){ liberePlace(); return; } P = p; intro = calme ? 0 : 4.6; }).catch(e => { console.error(e); if(!fini){ $('.ch p').textContent = T.rate; $('.ch i').hidden = true; } });
-  return { place:true, axes, presse, pause, ferme, v, get pret(){ return !!P && el.querySelector('.ch') === null; },
+  return { place:true, get monde(){ return P; }, axes, presse, pause, ferme, v, get pret(){ return !!P && el.querySelector('.ch') === null; },
     touche(e){ const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if(k === 'Escape' || k === 'p'){ pause(); return; } if(arret){ if(k === 'Enter') pause(); return; } if(k === 'Shift') court.k = true; if(TC[k] || TR[k]){ K[k] = 1; lit(); } },
     pas(dt){
       if(!P || fini) return; manette(); const R3 = rendu(), cv = R3.domElement, W = cv.clientWidth || innerWidth, H = cv.clientHeight || innerHeight, ch = $('.ch');

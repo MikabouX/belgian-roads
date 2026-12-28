@@ -6,7 +6,7 @@ const { PI, min, max, abs, floor, cos } = Math, HAUT = 28;                    //
 let P = null, cam, scene, ciel, U, ombreFaite = false, pose = null, listes = [], profondeur, taille = 4096;
 // ---------- lecture ----------
 async function decomprime(r){ if(globalThis.DecompressionStream) try{ return new Uint8Array(await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }catch(e){} return gonfle(new Uint8Array(r)); }
-const image = (n, rep, mip = true) => new Promise((ok, non) => { const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = rep ? 8 : 1; t.needsUpdate = true; ok(t); }; im.onerror = non; im.src = 'img/place_' + n + '.webp'; });
+const image = (n, rep, mip = true) => new Promise((ok, non) => { const im = new Image(), pret = () => { const t = new THREE.Texture(im); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = rep ? 8 : 1; t.needsUpdate = true; ok(t); }; im.onerror = non; im.src = 'img/place_' + n + '.webp'; if(globalThis.__gl) im.naturalWidth ? pret() : non(Error(n)); else im.onload = pret; });
 // ---------- les matières ----------
 const COMMUN = `
 uniform vec3 uSol, uSoleil, uCam; uniform mat4 uOmb; uniform highp sampler2DShadow tOmb, tOmb2; uniform mat4 uOmb2; uniform float uGens; uniform sampler2D tGrain, tRef; uniform float uPas, uExpo;
@@ -145,9 +145,9 @@ function faitOmbre(R3){
 }
 // ---------- à chaque pas : ce qui est dans le champ, et avec quel détail ----------
 const zc = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 90), FR = new THREE.Frustum(), PV = new THREE.Matrix4(), SP = new THREE.Sphere(), c2 = new THREE.PerspectiveCamera(); export const detail = { d0:15, d1:42 };
-function tri(c){
+let moitie = -1; function tri(c, part = -1){
   if(c){ c2.copy(c); c2.fov = min(150, c.fov + 26); c2.aspect = max(c.aspect, .9); c2.updateProjectionMatrix(); c2.updateMatrixWorld(); PV.multiplyMatrices(c2.projectionMatrix, c2.matrixWorldInverse); FR.setFromProjectionMatrix(PV); }
-  const X = P.X; for(const o of P.orn){ for(const n of o.niv) n.n = 0; for(const i of o.idx){ let q = 1; if(c){ SP.center.set(X[i*4], X[i*4 + 1], X[i*4 + 2]); SP.radius = X[i*4 + 3]; if(!FR.intersectsSphere(SP)) continue; const d = SP.center.distanceTo(c.position)/max(.35, min(2.4, SP.radius*1.15)); q = d < detail.d0 ? 0 : d < detail.d1 ? 1 : 2; } const n = o.niv[q]; n.T.array.set(P.B[i], n.n++*HAUT); }
+  const X = P.X; for(let q = 0; q < P.orn.length; q++){ if(part >= 0 && (q & 1) !== part) continue; const o = P.orn[q]; for(const n of o.niv) n.n = 0; for(const i of o.idx){ let q = 1; if(c){ SP.center.set(X[i*4], X[i*4 + 1], X[i*4 + 2]); SP.radius = X[i*4 + 3]; if(!FR.intersectsSphere(SP)) continue; const d = SP.center.distanceTo(c.position)/max(.35, min(2.4, SP.radius*1.15)); q = d < detail.d0 ? 0 : d < detail.d1 ? 1 : 2; } const n = o.niv[q]; n.T.array.set(P.B[i], n.n++*HAUT); }
     for(const n of o.niv){ n.G.instanceCount = n.n; n.m.visible = n.n > 0; if(n.n){ n.T.clearUpdateRanges(); n.T.addUpdateRange(0, n.n*HAUT); n.T.needsUpdate = true; } } }
 }
 export const camera = () => cam;
@@ -158,7 +158,7 @@ export function liberePlace(){                                            // la 
 }
 export function dessinePlace(R3, W, H, o){                               // o : { x, y, z, a (cap), b (hauteur du regard), fov }
   cam.position.set(o.x, o.y, o.z); cam.rotation.set(o.b, o.a, 0, 'YXZ'); if(cam.aspect !== W/H || cam.fov !== o.fov){ cam.aspect = W/H; cam.fov = o.fov; cam.updateProjectionMatrix(); pose = null; } cam.updateMatrixWorld(); if(!ombreFaite) faitOmbre(R3);
-  if(!pose || Math.hypot(pose.x - o.x, pose.y - o.y, pose.z - o.z) > 1.1 || abs(pose.a - o.a) > .16 || abs(pose.b - o.b) > .16){ tri(cam); pose = { ...o }; }
+  if(!pose || Math.hypot(pose.x - o.x, pose.y - o.y, pose.z - o.z) > 1.1 || abs(pose.a - o.a) > .16 || abs(pose.b - o.b) > .16){ if(pose){ tri(cam, 0); moitie = 1; } else tri(cam); pose = { ...o }; } else if(moitie === 1){ tri(cam, 1); moitie = -1; }                       // en deux images : jamais d'à-coup
   if(o.dt !== undefined){ const G = P.gens; U.uT.value += o.dt; G.bouge(o.dt, o.vx, o.vz); G.range(cam, cos(min(1.5, Math.atan(Math.tan(o.fov*PI/360)*max(1, W/H)) + .25))); U.uGens.value = 1; const T = P.taches.array; let n = 0; for(const a of G.gens) if(!a.assis && n < 80){ T[n*4] = a.x; T[n*4 + 1] = hauteur(P, a.x, a.z) + .012; T[n*4 + 2] = a.z; T[n++*4 + 3] = a.e; } for(const p of G.pig) if(!p.vol && n < 119){ T[n*4] = p.x; T[n*4 + 1] = hauteur(P, p.x, p.z) + .011; T[n*4 + 2] = p.z; T[n++*4 + 3] = .34; } P.taches.needsUpdate = true; P.tm.geometry.instanceCount = n; P.tm.visible = true;
     // leurs ombres : une petite carte qui nous suit
     const s = U.uSol.value, k = 26, fx = o.x - Math.sin(o.a)*k*.62, fz = o.z - cos(o.a)*k*.62; zc.left = zc.bottom = -k; zc.right = zc.top = k; zc.near = 1; zc.far = 90; zc.position.set(fx + s.x*45, s.y*45, fz + s.z*45); zc.lookAt(fx, 0, fz); zc.updateMatrixWorld(); zc.updateProjectionMatrix(); const vus = []; for(const m of scene.children) if(m.visible && m.userData.c !== 'g'){ vus.push(m); m.visible = false; } G.matiere(true); const a = R3.getRenderTarget(); R3.setRenderTarget(P.rt2); R3.clear(); R3.render(scene, zc); R3.setRenderTarget(a); G.matiere(false); for(const m of vus) m.visible = true; U.uOmb2.value.multiplyMatrices(zc.projectionMatrix, zc.matrixWorldInverse); }
