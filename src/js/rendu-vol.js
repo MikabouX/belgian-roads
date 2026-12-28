@@ -1,15 +1,18 @@
 // Belgian Roads – l'image du niveau caché : la campagne vue du ciel, l'avion, les visites, le saut et la Grand-Place.
 import * as THREE from 'three';
 import { S, clamp, rand } from './game.js';
-import { ZV, M0, ARCHE, PLACE, CIBLE, POSE, CARTE, ETAPES, PONT } from './vol.js'; import { VILLES, batit, lots, hh, peintPlan, haut, PAS } from './villes.js'; import './modeles-lieux.js';
+import { ZV, M0, ARCHE, PLACE, CIBLE, POSE, CARTE, ETAPES, PONT } from './vol.js'; import { VILLES, batit, lots, hh, peintPlan, haut, PAS } from './villes.js'; import './modeles-lieux.js'; import './modeles-details.js'; import * as RL from './rendu-libre.js'; import { SOMMET, POINT, peint, uPierre, genre } from './pierre.js'; import { vueCarte } from './etiquettes.js';
 import { MAISONS_GP } from './modeles-vol.js'; import { LL, VILLE } from './modeles-ville.js';
 import { model } from './models.js';
 import { put, vivant, glow, blob, time, view, burst, limb, avantBras, putSign } from './render.js';
 const PI = Math.PI, _c = new THREE.Color(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const Z = s => -(s - S.pos);
 // ---------- le sol : mer, plage, champs, villes, dessiné d'après la vraie position ----------
-let sol = null; const uV = { value:new THREE.Vector4() }, uM = { value:new THREE.Vector4() }, uTr = { value:new THREE.Vector4(0, 0, 1, 0) }, uPlan = { value:null };
+let sol = null, fx_ = null; const uV = { value:new THREE.Vector4() }, uM = { value:new THREE.Vector4() }, uTr = { value:new THREE.Vector4(0, 0, 1, 0) }, uPlan = { value:null };
+// une matière par monument (son ombre est la sienne), une seule pour les maisons ; toutes partagent le même programme
+const matieres = {}; function pierre(n){ const c = genre(n); if(matieres[c]) return matieres[c]; const m = matieres[c] = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }); m.userData = { key:'pierre', u:uPierre(n), patch(sh){ sh.vertexShader = SOMMET + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ vec3 gd = vec3( length( instanceMatrix[0].xyz ), length( instanceMatrix[1].xyz ), length( instanceMatrix[2].xyz ) ); ' + POINT('position', 'normal', 'gd') + ' }'); sh.fragmentShader = peint(sh.fragmentShader); } }; fx_(m); return m; }
 export function creeSol(fx){
+  fx_ = fx;
   const m = new THREE.MeshLambertMaterial({ color:'#ffffff' }); m.userData = { key:'solvol', u:{ uV, uM, uTr, uPlan }, patch(sh){
     sh.fragmentShader = `uniform vec4 uV, uM, uTr; uniform sampler2D uPlan;
       float h2( vec2 p ){ p = fract( p*vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x*p.y ); }
@@ -33,7 +36,7 @@ export function creeSol(fx){
       if( uM.y > 0. ){ float rg = floor( wp.y/27. + .5 ), px = wp.x - 9.*mod( rg, 2. ), cl = floor( px/36. + .5 ); vec2 lo = vec2( px - cl*36., wp.y - rg*27. ); float ma = step( abs( lo.x ), 15.8 )*step( abs( lo.y ), 11.6 ), qm = floor( ( lo.x + 15.8 )/7.9 ), ht = h2( vec2( cl*7. + qm, rg*3. + step( 0., lo.y ) ) ); vec3 toit = ht < .4 ? vec3( .56, .27, .21 ) : ht < .8 ? vec3( .28, .30, .35 ) : vec3( .50, .36, .28 ); toit *= .84 + .24*step( 6.5, abs( lo.y ) )*step( 0., lo.y ) + .24*step( abs( lo.y ), 6.5 )*step( lo.y, 0. ); vec3 ville = vec3( .42, .41, .42 )*( .9 + .15*f1 ); float vert = step( .88, h2( vec2( cl, rg ) + 5. ) ); col = mix( ville, mix( toit, vec3( .26, .46, .17 )*( .85 + .3*f1 ), vert ), ma ); eau = 0.; }
       col = mix( col, me, eau ); vec3 fini = pow( col, vec3( 1.35 ) );
       // le plan de la ville, peint d'après la vraie carte
-      if( uTr.w > 0. ){ vec2 tu = vec2( ( wp.x + uTr.x )/( 2.*uTr.x ), ( wp.y - uTr.y + uTr.z )/( 2.*uTr.z ) ); if( tu.x > .002 && tu.x < .998 && tu.y > .002 && tu.y < .998 ){ vec4 pl = texture2D( uPlan, tu ); float eo = smoothstep( .25, .6, pl.b - max( pl.r, pl.g*1.15 ) ); vec3 mv = vec3( .035, .13, .15 )*( .8 + .5*n2( wp*vec2( .5, .5 ) + uV.y*.4 ) ) + vec3( .30, .36, .38 )*smoothstep( .66, .86, n2( wp*vec2( .22, .9 ) + vec2( uV.y*.3, uV.y*.1 ) ) ); pl.rgb = mix( pl.rgb*( .90 + .2*f1 ), mv, eo ); fini = mix( fini, pl.rgb, pl.a ); } }
+      if( uTr.w > 0. ){ vec2 tu = vec2( ( wp.x + uTr.x )/( 2.*uTr.x ), ( wp.y - uTr.y + uTr.z )/( 2.*uTr.z ) ); if( tu.x > .002 && tu.x < .998 && tu.y > .002 && tu.y < .998 ){ vec4 pl = texture2D( uPlan, tu ); float eo = smoothstep( .25, .6, pl.b - max( pl.r, pl.g*1.15 ) ); vec3 mv = vec3( .035, .13, .15 )*( .8 + .5*n2( wp*vec2( .5, .5 ) + uV.y*.4 ) ) + vec3( .30, .36, .38 )*smoothstep( .66, .86, n2( wp*vec2( .22, .9 ) + vec2( uV.y*.3, uV.y*.1 ) ) ); float pv = 1. - smoothstep( 60., 170., length( vViewPosition ) ); vec2 pq = wp*vec2( 1.5, 2.1 ); pq.x += .5*mod( floor( pq.y ), 2. ); pl.rgb *= 1. + pv*step( abs( pl.r - pl.b ), .14 )*( .30*( h2( floor( pq ) ) - .5 ) - .22*step( .43, max( abs( fract( pq.x ) - .5 ), abs( fract( pq.y ) - .5 ) ) ) ); pl.rgb = mix( pl.rgb*( .90 + .2*f1 ), mv, eo ); fini = mix( fini, pl.rgb, pl.a ); } }
       vec2 gp = abs( wp - vec2( 0., ${PLACE.s}. ) ); if( gp.x < 33. && gp.y < 22. ){ vec2 pv = wp*1.9; pv.x += .5*mod( floor( pv.y ), 2. ); vec2 pf = fract( pv ); float jt = smoothstep( .02, .10, min( min( pf.x, 1. - pf.x ), min( pf.y, 1. - pf.y ) ) ); float loin = smoothstep( 26., 70., uV.z + length( vW.xz )*.35 ); vec3 pave = vec3( .50, .46, .42 )*( .78 + .42*h2( floor( pv ) ) ); pave = mix( pave*mix( .55, 1., jt ), vec3( .47, .435, .40 ), loin ); fini = pow( pave, vec3( 1.35 ) ); }
       diffuseColor.rgb = fini;`); } }; fx(m);
   const g = new THREE.PlaneGeometry(1700, 1700, 60, 60); g.rotateX(-PI/2); sol = new THREE.Mesh(g, m); sol.frustumCulled = false; sol.receiveShadow = true; sol.visible = false; return sol;
@@ -58,16 +61,27 @@ function rangeVille(){ if(!ville) return; scene3.remove(ville.g); for(const m of
 function preparVille(seg){
   if(!ville || ville.seg !== seg){ rangeVille(); if(!LIEU[seg]) return true; const [n, s] = LIEU[seg]; ville = { seg, V:VILLES[n], s, etape:0, g:new THREE.Group() }; ville.g.visible = false; scene3.add(ville.g); return false; }
   const v = ville, V = v.V; if(v.etape === 0){ v.b = batit(V, view.leger ? .8 : 1); v.lots = lots(V, v.b); v.etape = 1; return false; }
-  if(v.etape === 1){ if(!v.lots.length){ v.etape = 2; return false; } const [n, l] = v.lots.shift(), m = new THREE.InstancedMesh(model(n), mat3, l.length), c = m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.length*3).fill(1), 3); l.forEach(([x, y, z, sx, sy, sz, ry, k], i) => { _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_v.set(x, y, z), _q, _p.set(sx, sy, sz)); m.setMatrixAt(i, _m); if(k){ _c.set(k); c.setXYZ(i, _c.r, _c.g, _c.b); } }); m.frustumCulled = false; m.castShadow = v.seg === 1 ? !/^m_(buisson|toit)$/.test(n) : !/^m_[^a]/.test(n); m.receiveShadow = true; v.g.add(m); return false; }
+  if(v.etape === 1){ if(!v.lots.length){ v.etape = 2; return false; } const [n, l] = v.lots.shift(), m = new THREE.InstancedMesh(model(n), pierre(n), l.length), c = m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(l.length*3).fill(1), 3); l.forEach(([x, y, z, sx, sy, sz, ry, k], i) => { _q.setFromEuler(_e.set(0, ry, 0)); _m.compose(_v.set(x, y, z), _q, _p.set(sx, sy, sz)); m.setMatrixAt(i, _m); if(k){ _c.set(k); c.setXYZ(i, _c.r, _c.g, _c.b); } }); m.frustumCulled = false; m.castShadow = v.seg === 1 ? !/^m_(buisson|toit)$/.test(n) : !/^m_[^a]/.test(n); m.receiveShadow = true; v.g.add(m); return false; }
   if(v.etape === 2){ if(V.G) v.g.add(colline(V)); const t = v.tex = new THREE.CanvasTexture(peintPlan(V, document.createElement('canvas'), view.leger ? 1024 : 2048)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; uPlan.value = t; uTr.value.set(V.larg, v.s + V.cs, V.long, 1); v.etape = 3; }
   return true;
 }
 const _p = new THREE.Vector3();
-// le relief : une nappe verte, de la roche là où c'est raide
+// le relief : une nappe verte, de la roche là où c'est raide ; l'herbe a ses touffes, la falaise ses bancs de calcaire, ses fissures et ses lierres
+let terre = null; const matTerre = () => { if(terre) return terre; terre = new THREE.MeshLambertMaterial({ vertexColors:true, side:THREE.DoubleSide }); terre.userData = { key:'terre', u:{}, patch(sh){ sh.vertexShader = 'varying vec3 vCo, vCn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCo = position; vCn = normal;'); sh.fragmentShader = `varying vec3 vCo, vCn;
+float hT( vec2 p ){ p = fract( p*vec2( .1031, .1030 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y )*p.x ); }
+float nT( vec2 p ){ vec2 i = floor( p ), f = fract( p ); f = f*f*( 3. - 2.*f ); return mix( mix( hT( i ), hT( i + vec2( 1., 0. ) ), f.x ), mix( hT( i + vec2( 0., 1. ) ), hT( i + vec2( 1., 1. ) ), f.x ), f.y ); }
+` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+{ vec3 n = normalize( vCn ); float px = length( fwidth( vCo ) ), pr = 1. - smoothstep( .25, 1.1, px ), gros = nT( vCo.xz*.045 ), moy = nT( vCo.xz*.22 + 7. ), fin = nT( vCo.xz*1.9 );
+  float pente = 1. - abs( n.y ), roc = smoothstep( .27, .47, pente + ( moy - .5 )*.16 + ( nT( vCo.xy*.5 + vCo.z*.4 ) - .5 )*.12 );
+  vec3 pre = mix( vec3( .105, .235, .052 ), vec3( .215, .335, .085 ), gros*.55 + moy*.45 ); pre = mix( pre, vec3( .30, .33, .13 ), smoothstep( .62, .85, nT( vCo.xz*.10 + 31. ) )*.5 ); pre *= 1. + pr*( fin - .5 )*.42;
+  float u = abs( n.x ) > abs( n.z ) ? vCo.z : vCo.x, h = vCo.y + ( nT( vec2( u*.06, vCo.y*.05 ) ) - .5 )*5.; float banc = nT( vec2( u*.03, h*.75 ) ), lit = smoothstep( .40, .5, abs( fract( h*.33 + nT( vec2( u*.02, h*.12 ) )*1.4 ) - .5 ) )*( .35 + .65*nT( vec2( u*.11, floor( h*.33 )*3.7 ) ) ), fis = smoothstep( .80, .93, nT( vec2( u*.85, vCo.y*.16 + 11. ) ) );
+  vec3 ro = mix( vec3( .29, .275, .245 ), vec3( .56, .53, .46 ), banc*.75 + nT( vec2( u*.9, h*2.2 ) )*.25 ); ro = mix( ro, vec3( .47, .37, .24 ), smoothstep( .6, .85, nT( vec2( u*.05 + 5., vCo.y*.09 ) ) )*.45 ); ro *= 1. - .42*lit*( .4 + .6*pr ) - .38*fis*( .35 + .65*pr ); ro *= 1. + pr*( nT( vec2( u*3.1, vCo.y*3.1 ) ) - .5 )*.30;
+  ro = mix( ro, vec3( .085, .18, .045 ), smoothstep( .66, .78, nT( vec2( u*.14 + 3., vCo.y*.20 ) )*.8 + .2*nT( vec2( u*.9, vCo.y*.9 ) ) )*.85 );
+  diffuseColor.rgb = mix( pre, ro, roc ); }`); } }; fx_(terre); return terre; };
 function colline(V){
   const { nx, ny, h } = V.G, P = [], C = [], I = [], id = new Int32Array(nx*ny).fill(-1), at = (i, j) => h[Math.max(0, Math.min(ny - 1, j))*nx + Math.max(0, Math.min(nx - 1, i))]; const som = (i, j) => { const k = j*nx + i; if(id[k] < 0){ id[k] = P.length/3; const y = h[k], x = i*PAS - V.larg, s = j*PAS + V.cs - V.long, p = Math.hypot(at(i + 1, j) - at(i - 1, j), at(i, j + 1) - at(i, j - 1))/(2*PAS), r = clamp((p - .75)/.5, 0, 1), b = .88 + .24*hh(i, j); P.push(x + (r ? (hh(i, j + 3) - .5)*3 : 0), y > .05 ? y + (r ? (hh(i + 5, j) - .5)*2.4 : 0) : -.4, -s + (r ? (hh(i + 9, j) - .5)*3 : 0)); C.push(vf(.135, .36, r)*b, vf(.30, .34, r)*b, vf(.075, .29, r)*b, 1); } return id[k]; };
   for(let j = 0; j + 1 < ny; j++) for(let i = 0; i + 1 < nx; i++){ const k = j*nx + i; if(h[k] + h[k + 1] + h[k + nx] + h[k + nx + 1] < .2) continue; const a = som(i, j), b = som(i + 1, j), c = som(i + 1, j + 1), d = som(i, j + 1); I.push(a, b, c, a, c, d); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat3); m.frustumCulled = false; m.receiveShadow = true; return m;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, matTerre()); m.frustumCulled = false; m.receiveShadow = true; return m;
 }
 function dansVille(){                                                     // ce qui bouge : moulins, barques, passants, bus
   const v = ville; if(!v || v.etape < 3) return; v.g.visible = true; v.g.position.set(0, 0, S.pos - v.s); const X = (x, s) => [x, Z(v.s + s)], e = ETAPES[v.seg]; if(e.k !== 'visite') return;
@@ -105,7 +119,7 @@ function avion(dt){
 const traine = [];
 export function dessine(dt, ctx){
   const v = S.vol; uV.value.set(S.pos, time, 0, 0); sol.position.set(Math.round(v.x/50)*50, 0, -250); prepare();
-  if(v.ph === 'carte'){ sol.visible = false; while(!preparVille(v.seg + 1));             /* d'un coup, pendant que l'image est noire */ if(ville) ville.g.visible = false; maquette(v, dt); return; } sol.visible = true; if(v.seg) while(!preparVille(v.seg)); const e = ETAPES[v.seg];
+  if(v.ph === 'carte'){ sol.visible = false; while(!preparVille(v.seg + 1));             /* d'un coup, pendant que l'image est noire */ if(ville) ville.g.visible = false; RL.paysPret() ? pays(v, dt) : maquette(v, dt); return; } if(paysMis){ paysMis = false; RL.cachePays(); } sol.visible = true; if(v.seg) while(!preparVille(v.seg)); const e = ETAPES[v.seg];
   uM.value.set(v.seg === 0 ? 1 : 0, e.ville === 'bruxelles' ? 1 : 0, v.seg === 0 ? 1 : 0, LARGE[e.jeu] || 0);
   const haut = v.ph === 'chute' || v.ph === 'para' || v.ph === 'pretsaut' || v.ph === 'monte', pose_ = v.ph === 'pose' || v.ph === 'fini'; uV.value.z = pose_ ? 0 : haut ? (v.cy === undefined ? v.y : v.cy) : v.y;
   if(e.k === 'depart' || e.k === 'visite') campagne(); dansVille(); if(e.k === 'saut') grandPlace(dt); if(v.ph === 'atelier' || (v.ph === 'piste' && v.s < 60)) atelier(v, dt);
@@ -133,16 +147,28 @@ function atelier(v, dt){
 const CZ = -40; let route2 = null, noms = {}, tailleNom = 1; export const nomme = t => { noms = t; };
 const surRoute = (r, u) => { const [a, b] = r; if(r.boucle){ const t = u*2*PI; return [a[0] + Math.sin(t)*9, 3 + (1 - Math.cos(t))*6, a[1] + 5*Math.sin(u*PI)]; } const w = Math.sin(u*PI); return [a[0] + (b[0] - a[0])*u - (b[1] - a[1])*w*.16, 2.3 + w*Math.max(4, Math.hypot(b[0] - a[0], b[1] - a[1])*.26), a[1] + (b[1] - a[1])*u + (b[0] - a[0])*w*.16]; };
 const MINI = { ostende:['v_hangar', .24, -.6, .8], bruges:['v_beffroi', .1, .8, -1.4], gand:['v_gand', .105, 0, -1.8], anvers:['v_anvers', .085, 0, -.6], malines:['v_malines', .085, 1.8, -.4], louvain:['v_louvain', .17, 1.4, -.6], liege:['v_barthelemy', .15, 1, -1], bouillon:['v_bouillon', .075, 0, -1.2], dinant:['v_dinant', .13, 1.6, -.6], namur:['v_citadelle', .06, .4, -1.4], villers:['v_villers', .075, 1.4, .8], lion:['v_lion', .05, -1.6, -1.6], ascenseur:['v_asc', .085, 1.6, 1], mons:['v_mons', .1, -1.4, .6], tournai:['v_tournai', .08, -1.4, .6], bruxelles:['v_arcades', .07, 2.6, .8], gplace:['gp_hotel', .1, -2.2, .4] };
-function maquette(v, dt){
-  const E = ETAPES[v.seg], F = ETAPES[v.seg + 1], de = LL(...VILLE[E.ville]), a = LL(...VILLE[F.ville]), r = [de, a]; r.boucle = E.ville === F.ville; route2 = r; put('v_carte', 0, 0, CZ, 1);
-  for(let i = 0; i <= v.seg + 1; i++){ const e = ETAPES[i], [n, k, dx, dz] = MINI[e.id], [x, z] = LL(...VILLE[e.ville]), neuf = i === v.seg + 1 ? .35 + .65*doux(ucl(v.t, CARTE - 1.3, CARTE - .7)) : 1; put(n, x + dx, 1.62, CZ + z + dz, k*neuf*1.15); if(i) continue; }
-  const nom = (e, q, u) => { if(u <= 0) return; const t = noms[e.id] || e.id, l = (3.2 + t.length*.62)*1.45; putSign({ kind:'ville', lines:[t] }, q[0], 6.6 + (e === F && r.boucle ? 2.6 : 0) + .9*u, CZ + q[1] + 1.4, l*1.25*u*tailleNom, l*1.25*.281*u*tailleNom); }; if(!r.boucle) nom(E, de, 1); nom(F, a, doux(ucl(v.t, .9, 1.4)));
-  const u = doux(ucl(v.t, .55, CARTE - .7)), p = surRoute(r, u), q = surRoute(r, Math.min(1, u + .02)), o = surRoute(r, Math.max(0, u - .02)), dx = q[0] - o[0], dy = q[1] - o[1], dz = q[2] - o[2]; const ry = Math.atan2(-dx, -dz), rx = Math.atan2(dy, Math.hypot(dx, dz)); Object.assign(A, { x:p[0], y:p[1], z:CZ + p[2], k:tailleNom*.8, ry, rx, rz:Math.sin(time*5)*.12 });
+// la petite explosion, le trajet en pointillé et le bolide
+function file_(v, r, taille){ const [de, a] = r;
+  const u = doux(ucl(v.t, .55, CARTE - .7)), p = surRoute(r, u), q = surRoute(r, Math.min(1, u + .02)), o = surRoute(r, Math.max(0, u - .02)), dx = q[0] - o[0], dy = q[1] - o[1], dz = q[2] - o[2]; const ry = Math.atan2(-dx, -dz), rx = Math.atan2(dy, Math.hypot(dx, dz)); Object.assign(A, { x:p[0], y:p[1], z:CZ + p[2], k:taille, ry, rx, rz:Math.sin(time*5)*.12 });
   if(v.t < .55) Object.assign(A, { rx:.3, ry:r.boucle ? -PI/2 : Math.atan2(-(a[0] - de[0]), -(a[1] - de[1])), y:2.3 }); titine(); pose('v_helice', 0, .74, -3.95, 1, null, { rz:time*30 });
   if(v.t > .3 && !v.eclat){ v.eclat = 1; burst(de[0], 2.4, -(CZ + de[1]), 'fire', 16); burst(de[0], 2.2, -(CZ + de[1]), 'smoke', 12); burst(de[0], 2.4, -(CZ + de[1]), 'spark', 24); } if(v.t < .3) v.eclat = 0; const k = v.t - .3; if(k > 0 && k < .5){ glow.put(de[0], 2.6, CZ + de[1], 14*k + 3, 0, _c.setRGB(1, .7, .3).multiplyScalar(1 - k*2)); }
   if(u > 0 && u < 1) for(const s of [-1, 1]){ const [x, y, z] = pose('v_fusee', s*1.02, .56, .9); glow.put(x, y, z, 1.3 + Math.random()*.6, 0, _c.setRGB(1, .55, .16)); }
   for(let i = 0; i < 44; i++){ const w = i/44; if(w > u) break; const c = surRoute(r, w); if(i % 2) glow.put(c[0], c[1], CZ + c[2], 1.1*tailleNom, 0, _c.setRGB(.9, .82, .6)); }
   if(u >= 1){ const b = Math.abs(Math.sin((v.t - CARTE)*6)); glow.put(a[0], 2.4, CZ + a[1], 5 + b*3, 0, _c.setRGB(.8, .3, .2)); }
+}
+// le vrai pays, vu de très haut ; les monuments déjà visités y sont posés en plus grand
+let paysMis = false; function pays(v, dt){
+  const E = ETAPES[v.seg], F = ETAPES[v.seg + 1], de = RL.ou(E.ville), a = RL.ou(F.ville), r = [de, a]; r.boucle = E.ville === F.ville; r.pays = true; route2 = r; paysMis = true; RL.posePaysVu(CZ);
+  for(let i = 0; i <= v.seg + 1; i++){ const e = ETAPES[i], [n, k] = VUS[e.id] || MINI[e.id], [x, z] = RL.ou(e.ville), neuf = i === v.seg + 1 ? .3 + .7*doux(ucl(v.t, CARTE - 1.5, CARTE - .8)) : 1; if(e.k !== 'saut') put(n, x, .05, CZ + z - .6, k*neuf*GRAND); }
+  file_(v, r, .55);
+}
+export const calque = (cam, W, H) => { const v = S.vol; if(!route2 || !route2.pays || !paysMis) return; const E = ETAPES[v.seg], F = ETAPES[v.seg + 1]; RL.nommePays(cam, [...new Set(ETAPES.slice(0, v.seg + 2).map(e => e.ville))], E.ville, F.ville, CZ, W, H, v.seg); };
+const GRAND = .56, VUS = { ostende:['l_phare', .16], ascenseur:['v_asc', .034], lion:['v_lion', .036] };
+function maquette(v, dt){
+  const E = ETAPES[v.seg], F = ETAPES[v.seg + 1], de = LL(...VILLE[E.ville]), a = LL(...VILLE[F.ville]), r = [de, a]; r.boucle = E.ville === F.ville; route2 = r; put('v_carte', 0, 0, CZ, 1);
+  for(let i = 0; i <= v.seg + 1; i++){ const e = ETAPES[i], [n, k, dx, dz] = MINI[e.id], [x, z] = LL(...VILLE[e.ville]), neuf = i === v.seg + 1 ? .35 + .65*doux(ucl(v.t, CARTE - 1.3, CARTE - .7)) : 1; put(n, x + dx, 1.62, CZ + z + dz, k*neuf*1.15); if(i) continue; }
+  const nom = (e, q, u) => { if(u <= 0) return; const t = noms[e.id] || e.id, l = (3.2 + t.length*.62)*1.45; putSign({ kind:'ville', lines:[t] }, q[0], 6.6 + (e === F && r.boucle ? 2.6 : 0) + .9*u, CZ + q[1] + 1.4, l*1.25*u*tailleNom, l*1.25*.281*u*tailleNom); }; if(!r.boucle) nom(E, de, 1); nom(F, a, doux(ucl(v.t, .9, 1.4)));
+  file_(v, r, tailleNom*.8);
 }
 // ---------- le saut ----------
 function saute(dt){
@@ -159,14 +185,14 @@ const K = { p:new THREE.Vector3(), q:new THREE.Quaternion(), c:new THREE.Perspec
 export function camera(cam, dt, port, W, H){
   const v = S.vol, sh = S.shake || 0, c = K.c, fixe = v.ph === 'pose' || v.ph === 'fini'; let fov = port ? 78 : 58, lisse = 7, haut = 0; const reb = (x, y, z) => c.position.set(x, y, z);
   if(v.ph === 'carte' && route2){                                       // tout le pays d'abord ; on ne s'approche qu'à la fin
-    const r = route2, zo = doux(ucl(v.t, CARTE - .9, CARTE)); fov = port ? 58 : 42; const tn = Math.tan(fov*PI/360), D = Math.max(33/tn, 41/(tn*W/H)); tailleNom = port ? 1.35 : 1; const d = D*(1 - zo*.72), x = (1 - zo)*.6 + r[1][0]*zo, z = CZ + (1 - zo)*(port ? 0 : 1.5) + r[1][1]*zo, q = port ? .95 : .86; reb(x, Math.sin(q)*d, z + Math.cos(q)*d); _v.set(x, 1, z); c.lookAt(_v); lisse = 60; }
+    if(route2.pays){ const q = vueCarte(v.t, route2[0], route2[1], W, H); fov = q.fov; reb(q.oeil[0], q.oeil[1], CZ + q.oeil[2]); _v.set(q.cible[0], 0, CZ + q.cible[2]); c.lookAt(_v); lisse = 60; } else { const r = route2, zo = doux(ucl(v.t, CARTE - .9, CARTE)); fov = port ? 58 : 42; const tn = Math.tan(fov*PI/360), D = Math.max(33/tn, 41/(tn*W/H)); tailleNom = port ? 1.35 : 1; const d = D*(1 - zo*.72), x = (1 - zo)*.6 + r[1][0]*zo, z = CZ + (1 - zo)*(port ? 0 : 1.5) + r[1][1]*zo, q = port ? .95 : .86; reb(x, Math.sin(q)*d, z + Math.cos(q)*d); _v.set(x, 1, z); c.lookAt(_v); lisse = 60; } }
   else if(v.ph === 'atelier'){ const t = v.t, z0 = -ZV; if(t < 4){ const k = t/4; reb((port ? 7.5 : 6.2) - k*1.8, 1.5 + k*.7, z0 - (port ? 14 : 10.5) + k*2); _v.set(-.2, 3.7 - k*1.6, z0); } else if(t < POSE.fusees[1] + .3){ const k = (t - 4)/2.7; reb((port ? -8.4 : -6.4) + k*1.4, 1.7, z0 - 4.4 + k*2.6); _v.set(.2, 1.3, z0 - .4); } else { const k = doux(ucl(t, POSE.fusees[1] + .3, POSE.fin)); reb(3.4*(1 - k), 1.6 + k*1.5, z0 + 7 + k*(port ? 7.5 : 5)); _v.set(0, 1.5, z0 - 8); } c.lookAt(_v); fov = port ? 70 : 52; lisse = 60; }
   else if(v.ph === 'visite'){ const m = v.tour, a = v.phi - .34, R = v.r + (port ? 17 : 13); reb(m.x + R*Math.cos(a), v.y + 4.5, Z(m.s + R*Math.sin(a))); _v.set(vf(v.x, m.x, .62), vf(v.y, m.vise, .5), vf(-ZV, Z(m.s), .62)); c.lookAt(_v); fov = port ? 84 : 60; lisse = 3.2; }
   else if(v.ph === 'chute'){ const u = Math.min(1, v.t*.9); reb(v.cx*1 + .6, v.cy + 2 + 6.2*u, -ZV + 7.5 - 4.4*u); _v.set(v.cx, v.cy - 2, -ZV - 2.6); c.up.set(0, 1, 0); c.lookAt(_v); fov = port ? 88 : 72; lisse = 9; }
   else if(v.ph === 'para'){ const u = Math.min(1, v.t*.5), bas = clamp(1 - v.cy/40, 0, 1); { const mur = Z(PLACE.s - 17.2), re = clamp((v.cy - 34)/16, 0, 1), zc = -ZV + 11.5; reb(v.cx + .5, v.cy + 7.4 - 2.6*bas + (1 - re)*Math.max(0, zc - mur)*.35, Math.min(zc, mur + (zc - mur)*re)); } _v.set(v.cx, v.cy + 1 - (port ? 7 : 5)*(1 - bas) + 1.4*bas, -ZV - 7); c.lookAt(_v); fov = port ? 82 : 64; lisse = 3; }
   else if(fixe){ const r = v.regard; reb(v.cx, 1.74 + Math.sin(time*1.3)*.008, -ZV); _e.set(r.b, r.a, 0); c.quaternion.setFromEuler(_e); fov = port ? 86 : 62; lisse = 5; }
   else { const d = port ? 15.5 : 12.4; reb(v.x*.93, v.y + (port ? 4.2 : 3.1) + v.tangage*-3, -ZV + d); _v.set(v.x + v.vx*.12, v.y + 1.1 + v.vy*.10, -ZV - 17); c.lookAt(_v); c.rotateZ(v.roulis*.28); fov += (v.v - 38)*.45; lisse = 8; if(v.ph === 'pretsaut') _v.set(0, 0, 0); }
-  const cle = v.ph === 'atelier' ? 'at' + (v.t < 4 ? 0 : v.t < POSE.fusees[1] + .3 ? 1 : 2) : v.ph === 'carte' ? 'carte' : 'seg' + v.seg, neuf = K.ph === '' || (K.cle !== cle && !(cle === 'seg0' && K.cle === 'at2')); K.cle = cle; K.ph = v.ph; const k = neuf ? 1 : 1 - Math.exp(-dt*lisse); if(K.pos !== undefined) K.p.z += S.pos - K.pos; K.pos = S.pos; K.p.lerp(c.position, k); K.q.slerp(c.quaternion, k); K.fov += (fov - K.fov)*(neuf ? 1 : Math.min(1, dt*3));
+  const cle = v.ph === 'atelier' ? 'at' + (v.t < 4 ? 0 : v.t < POSE.fusees[1] + .3 ? 1 : 2) : v.ph === 'carte' ? 'carte' + v.seg : 'seg' + v.seg, neuf = K.ph === '' || (K.cle !== cle && !(cle === 'seg0' && K.cle === 'at2')); K.cle = cle; K.ph = v.ph; const k = neuf ? 1 : 1 - Math.exp(-dt*lisse); if(K.pos !== undefined) K.p.z += S.pos - K.pos; K.pos = S.pos; K.p.lerp(c.position, k); K.q.slerp(c.quaternion, k); K.fov += (fov - K.fov)*(neuf ? 1 : Math.min(1, dt*3));
   cam.position.copy(K.p); if(sh) cam.position.add(_v.set(rand(-1, 1)*sh*.6, rand(-1, 1)*sh*.6, 0)); cam.position.y = Math.max(1.2, cam.position.y); cam.quaternion.copy(K.q); cam.fov = K.fov; cam.setViewOffset(W, H, 0, port && !fixe && v.ph !== 'carte' ? H*.03 : 0, W, H); cam.updateProjectionMatrix();
 }
 const vf = (a, b, k) => a + (b - a)*k;

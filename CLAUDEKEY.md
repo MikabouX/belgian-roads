@@ -26,7 +26,10 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `modeles-detours.js`, `rendu-detours.js` | Modèles 3D et dessin des détours et de la station |
 | `villes.js`, `modeles-ville.js` | Plans des villes du niveau caché (canaux, rues, parcs, relevés sur OpenStreetMap), maisons alignées le long des rues, grands bâtiments, carte de Belgique, atelier |
 | `place.js`, `place-gens.js`, `place-ecran.js` | La visite de la Grand-Place : lecture de `www/place.bin` et matières, passants et pigeons, écran et commandes |
-| `libre.js`, `rendu-libre.js`, `modeles-survol.js`, `villes-survol.js` | Le vol libre : règles et carte, dessin, modèles, plans des quatre lieux en plus |
+| `libre.js`, `rendu-libre.js`, `modeles-survol.js`, `villes-survol.js` | Le vol libre : règles et carte, dessin, modèles, plans des lieux en plus |
+| `etiquettes.js` | Place des noms sur la carte entre deux villes (module pur) |
+| `modeles-parc.js` | Le parc animalier de Cambron |
+| `pierre.js`, `modeles-details.js` | Matières des villes vues du ciel ; pièces sculptées ajoutées aux monuments |
 | `vol.js`, `modeles-vol.js`, `rendu-vol.js`, `vol-ecran.js` | Le niveau caché : règles du vol et du saut, bâtiments, dessin et caméra, écran et commandes |
 | `ambulance.js` | Chemin de l'ambulance (module pur) : 5,5 s devant elle, sur quatre bandes |
 | `issue.js` | « Toujours une issue » : calcule si la route reste jouable |
@@ -125,7 +128,15 @@ Demande de Michaël du 28/12/2026 : « une très grande map, libre où on peut v
 - **Géographie** : `geo.mjs`. Vraies coordonnées à 80 m par unité, puis les villes trop proches s'écartent (`ECART`) et le pays suit (`tire`). Ajouter un lieu : une ligne dans `LIEUX`, une ville dans `VILLES`, une fiche dans `vol.lieux`, un nom dans `vol.villes` (trois langues).
 - **Règles** : `libre.js`, contrôlées par `node tools/libre.mjs` (six pilotes, dont un kamikaze). `pierre(x, s)` = la plus haute chose en un point. `besoin()` regarde 150 m devant : l'avion monte ou s'écarte seul, sinon il rebondit.
 - **Dessin** : `rendu-libre.js`. Le sol est peint par le shader d'après les distances ; chaque objet tient en 8 entiers courts lus tels quels par la carte graphique ; la campagne d'alentour est recopiée par carrés de 256 m (`seme`). Pas de courbure de route : `uBC.w = 2`. Petite carte dans la scène (`view.mini` = où la mettre), pour servir aussi sur Apple TV.
+- **Le parc animalier** (v2.24.0) : Michaël a cité un vrai parc ; le jeu montre l'abbaye de Cambron, sa tour, ses étangs et un parc animalier de notre invention, sans le nom ni le logo du parc (règle des marques).
+- **La carte entre deux villes** (v2.24.0) : c'est le même pays, vu de très haut (`uV.z`, `posePaysVu`). `etiquettes.js` place les noms sans qu'ils se touchent ; contrôle : `node tools/etiquettes.mjs` (6 écrans, 3 langues). Atlas des plans : `www/img/survol_plans.webp`, écrit par `plans.mjs`. L'ancienne maquette ne sert plus que si le pays n'a pas pu se charger.
 - `survol.bin` et ses images ne sont pas téléchargés d'avance par la version web : gardés la première fois (`build.mjs`).
+
+## Les monuments vus du ciel (v2.24.0, `src/js/pierre.js`, `src/js/modeles-details.js`)
+Demande de Michaël du 28/12/2026 : « pour chaque monument de la visite guidée [...] beaucoup plus de détails un peu comme la grand-place actuellement ».
+- **Matières pour tous** : `pierre.js` reconnaît la matière à la couleur et à la pente (pierre, brique, ardoise, tuile, vitre sombre) et la peint dans le shader, sans image. Un disque sombre qui n'est pas une vitre se fait en `METAL`. Les maisons (`MURS`) reçoivent des fenêtres sur leurs murs nus. Collines et falaises : `matTerre` dans `rendu-vol.js`, même roche dans le sol de `rendu-libre.js`.
+- **Ombre des creux** : `node tools/monuments/ombres.mjs` (15 s, compile `ombres.c`) écrit `www/ombres.bin`. **À relancer dès qu'un modèle de monument change**, avec `node tools/survol/fabrique.mjs` (hauteurs à ne pas traverser).
+- **Pièces sculptées** : `modeles-details.js` ajoute à un modèle existant (`D.<nom>`), dans son repère. Fait : `v_beffroi` (Bruges) et `d_marche` (sa place). Les autres monuments suivent quand Michaël a validé celui-là. Pour incliner puis tourner une pièce, passer par `yx(a, t)` : l'ordre des angles du moteur est l'inverse.
 
 ## La partie sur le compte (v2.22.0, `src/js/compte.js`, `apple/`)
 Demande de Michaël du 28/12/2026 : progression partagée entre iPhone et Apple TV par iCloud clé-valeur, sans écran de connexion ; Android suivra avec Google Play Jeux ; rien ne passe d'Apple à Google ; le web garde sa sauvegarde locale.

@@ -518,7 +518,7 @@ function dessineVol(dt){
   hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*(place ? 1.25 : 1.05); if(place){ hemi.color.lerp(col('#ffe2bd'), .55); hemi.groundColor.lerp(col('#e0a45c'), .5); hemi.intensity *= 1.3; } R3.setClearColor(place && v.cy < 45 ? T.g[0] : T.haze, 1); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI;
   const c = sun.shadow.camera, carte = v.ph === 'carte', d = carte ? 60 : place ? 46 : v.ph === 'visite' ? v.tour.R + 18 : 40, cx = carte ? 0 : v.ph === 'visite' ? v.tour.x : v.x, cz = carte ? -40 : v.ph === 'visite' ? -(v.tour.s - S.pos) : place ? -14 : -34; if(c.right !== d){ c.left = -d; c.right = d; c.top = d; c.bottom = -d; c.far = 260; c.updateProjectionMatrix(); } sun.target.position.set(cx, 0, cz); sun.position.set(cx + (place ? -46 : 50), place ? 62 : 96, cz + (place ? 40 : 34)); uSunV.value.set(place ? -.5 : .4, .6, .4).normalize();
   scene.fog.near = place ? 160 : 210; scene.fog.far = v.ph === 'carte' ? 1400 : place ? 620 : 700; if(v.ph === 'carte') scene.fog.near = 600; skyMesh.rotation.y = place ? .4 : 0; RV.dessine(dt);
-  drawParts(dt, v.v*.6); flashQ.visible = false; RV.camera(cam, dt, W/H < .8, W, H); cam.updateMatrixWorld(); suitCiel(time, dt, cam, W, H, R3.getPixelRatio(), view.calm); skyMesh.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
+  drawParts(dt, v.v*.6); flashQ.visible = false; RV.camera(cam, dt, W/H < .8, W, H); cam.updateMatrixWorld(); if(v.ph === 'carte') RV.calque(cam, W, H); suitCiel(time, dt, cam, W, H, R3.getPixelRatio(), view.calm); skyMesh.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
   for(const k in pools) pools[k].flush(); glow.flush(); blob.flush(); streaksOnRoad.flush(); smoke.flush(); sparks.flush(); bits.flush(); beam.flush(); for(const q of boltP) q.flush(); for(let i = signN; i < signs.length; i++) signs[i].visible = false; R3.render(scene, cam);
 }
 // le vol libre : tout le pays, sans la courbure ni les vagues de la route
@@ -528,7 +528,8 @@ function dessineLibre(dt){
   RL.dessine(dt, cam, W, H, port); RL.ombre(sun, lvlQ === 2 ? 130 : 100); drawParts(dt, v.v*.6); flashQ.visible = false; cam.updateMatrixWorld(); suitCiel(time, dt, cam, W, H, R3.getPixelRatio(), view.calm); skyMesh.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
   for(const k in pools) pools[k].flush(); glow.flush(); blob.flush(); streaksOnRoad.flush(); smoke.flush(); sparks.flush(); bits.flush(); beam.flush(); for(const q of boltP) q.flush(); for(let i = signN; i < signs.length; i++) signs[i].visible = false; R3.render(scene, cam);
 }
-export const chargeLibre = avance => RL.chargeLibre(scene, fx, avance);
+export { chargeOmbres } from './pierre.js';
+export const chargeLibre = avance => RL.chargeLibre(scene, fx, avance); export const paysPret = () => RL.paysPret();
 export const nommeVilles = t => { RV.nomme(t); RL.nomme(t); };
 export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m, o] of ranges) m.visible = o; solVol.visible = false; RV.range(); RL.range(); uBC.w = 0; cam.near = .3; cam.far = 2200; cam.updateProjectionMatrix(); sun.shadow.camera.near = 1; R3.setClearColor(T.haze, 1); const c = sun.shadow.camera; [c.left, c.right, c.top, c.bottom, c.far] = view.ombre; c.updateProjectionMatrix(); }
 function camera(dt, garage, v){
