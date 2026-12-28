@@ -1,5 +1,5 @@
 // Belgian Roads – la visite de la Grand-Place : on marche (pouce gauche, flèches, stick), on regarde autour de soi, et chaque maison dit son nom.
-import { chargePlace, dessinePlace, liberePlace, lisPas, hauteur } from './place.js';
+import { chargePlace, dessinePlace, liberePlace, lisPas, hauteur, regleGens, detail } from './place.js';
 const { PI, sin, cos, min, max, hypot, abs } = Math, OEIL = 1.68, CORPS = .4, borne = (x, a, b) => x < a ? a : x > b ? b : x;
 const TC = { ArrowLeft:['x', -1], q:['x', -1], a:['x', -1], ArrowRight:['x', 1], d:['x', 1], ArrowUp:['y', 1], z:['y', 1], w:['y', 1], ArrowDown:['y', -1], s:['y', -1] }, TR = { j:['lx', -1], l:['lx', 1], i:['ly', 1], k:['ly', -1] };
 export function ecranPlace({ L, calme, unlock, sfx, rendu, quitte, manette:tele }){
@@ -36,6 +36,7 @@ export function ecranPlace({ L, calme, unlock, sfx, rendu, quitte, manette:tele 
     if(m !== vu){ vu = m; vuT = 0; } vuT += dt; if(vu && vu !== nom && vuT > .45 && T.infos[vu]){ nom = vu; nomT = 0; const i = T.infos[vu], c = $('.c'); c.hidden = false; c.innerHTML = `<b>${i[0]}</b><small>${i[1]}</small><p>${i[2]}</p>`; c.classList.remove('in', 'court'); void c.offsetWidth; c.classList.add('in'); }
     if(nom){ nomT += dt; if(nomT > 11 && nomT - dt <= 11) $('.c').classList.add('court'); }
   }
+  if(tele){ regleGens(18); detail.d0 = 11; detail.d1 = 30; }
   chargePlace(rendu()).then(p => { if(fini){ liberePlace(); return; } P = p; intro = calme ? 0 : 4.6; }).catch(e => { console.error(e); if(!fini){ $('.ch p').textContent = T.rate; $('.ch i').hidden = true; } });
   return { place:true, axes, presse, pause, ferme, v, get pret(){ return !!P && el.querySelector('.ch') === null; },
     touche(e){ const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; if(k === 'Escape' || k === 'p'){ pause(); return; } if(arret){ if(k === 'Enter') pause(); return; } if(k === 'Shift') court.k = true; if(TC[k] || TR[k]){ K[k] = 1; lit(); } },

@@ -1,0 +1,7 @@
+// Belgian Roads – ouvrir les gros fichiers du jeu. Sur l'Apple TV, où le JavaScript est lent, c'est le pont (tv/pont/pont.c) qui s'en charge.
+import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js'; const X = globalThis.__outils;
+export const gonfle = u => { if(!X) return gunzipSync(u); const n = u.length, t = new Uint8Array(u[n - 4] | u[n - 3] << 8 | u[n - 2] << 16 | u[n - 1] << 24); if(X.gonfle(u, t) !== t.length) throw Error('fichier abîmé'); return t; };
+// octets rangés par rang et en différences (tools/place/export.mjs) : l valeurs par point, posées tous les v
+export const de8 = (b, o, n, l, v = l) => { const r = new Uint8Array(n*v); if(X){ X.de(1, b, o, n, l, v, r); return r; } for(let a = 0; a < l; a++) for(let i = 0, w = 0; i < n; i++, o++){ w = (w + b[o]) & 255; r[i*v + a] = w; } return r; };
+export const de16 = (b, o, n, l) => { const v = l === 3 ? 4 : l, r = new Uint16Array(n*v), h = n*l; if(X){ X.de(2, b, o, n, l, v, r); return r; } for(let a = 0; a < l; a++) for(let i = 0, w = 0; i < n; i++, o++){ const z = b[o] | b[o + h] << 8; w = (w + (z & 1 ? -((z + 1) >> 1) : z >> 1)) & 65535; r[i*v + a] = w; } return r; };
+export const de24 = (b, o, n, grand) => { const r = grand ? new Uint32Array(n) : new Uint16Array(n); if(X){ X.de(grand ? 4 : 3, b, o, n, 1, 1, r); return r; } for(let i = 0, w = 0; i < n; i++, o++){ const z = b[o] | b[o + n] << 8 | b[o + 2*n] << 16; w += z & 1 ? -((z + 1) >> 1) : z >> 1; r[i] = w; } return r; };

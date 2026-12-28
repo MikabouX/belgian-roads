@@ -1,10 +1,10 @@
 // Belgian Roads – modèles sculptés (www/modeles.bin, fabriqué par tools/sculpture/fabrique.py puis lointain.mjs). Trois niveaux de détail pour le même modèle, selon la distance. Le modèle simple de models.js ne sert que si le fichier n'est pas chargé.
-import * as THREE from 'three'; import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
+import * as THREE from 'three'; import { gonfle } from './outils.js';
 const FIG = {}, SIMPLE = { q_cuistax:'p_cuistax', fan2:'fan', fan3:'fan', fan4:'fan', house2:'house', house3:'house', car4:'car2', car5:'car0', car6:'car1', car7:'car3', crevettier:'vide', charvoile:'voilier', cerfvolant:'vide', chateau:'vide', serviette0:'vide', serviette1:'vide', poste:'vide', pieton4:'pieton0', pieton5:'pieton1', pieton6:'pieton2', pieton7:'pieton3', baigneuse:'baigneur', enfantplage:'baigneur', fan5:'fan', fan6:'fan', pilote:'vide', ...Object.fromEntries(['tracteur', 'roadstar', 'camion', 'char', 'cuistax', 'break', 'combi', 'bus'].map(k => ['pil_' + k, 'vide'])) }, faites = {};
 const LOIN = [-50, -100], PRES = [-26, -60];                            // en mètres devant la voiture : au-delà, moins de triangles, à l'œil la même chose (PRES : les modèles du deuxième passage, plus nombreux à l'écran)
 export async function chargeFigures(){
   try{
-    const r = await fetch('modeles.bin'); if(!r.ok) return; const b = gunzipSync(new Uint8Array(await r.arrayBuffer())), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n)));
+    const r = await fetch('modeles.bin'); if(!r.ok) return; const b = gonfle(new Uint8Array(await r.arrayBuffer())), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n)));
     for(const k in h) h[k].b = b.subarray(4 + n + h[k].o, 4 + n + h[k].o + h[k].n*13 + (h[k].t + h[k].l[0] + h[k].l[1])*6); Object.assign(FIG, h);
   }catch(e){}
 }
