@@ -107,6 +107,7 @@ Demande de Michaël du 28/12/2026 : progression partagée entre iPhone et Apple 
 - **Restent sur l'appareil** : réglages, véhicule au volant, couleurs, canettes en stock, pouvoirs gardés, tutoriel et mini-leçons vus.
 - **Pont** : l'appli pose `window.BRCompte = { appareil, cases, dit(message) }` ; le jeu envoie `{ nom, copie, retire }`, `{ etape, ring }`, `{ classements }` ; l'appli appelle `brCompte(copies)` quand un autre appareil a joué et `brSansClassement()` si Game Center manque. Une case iCloud par appareil (`partie.<nom>`) : personne n'écrase la copie d'un autre.
 - **Apple** : `apple/Compte.m` sert à l'iPhone et à l'Apple TV. `apple/Jeu.entitlements` liste les droits ; la signature (`ios_sign.py` sur le Mac) ne garde que ceux-là et s'arrête avec un message clair s'ils ne sont pas activés chez Apple. Game Center ne montre sa page de connexion que si le joueur touche la coupe de l'accueil.
+- **Essai avant mise en ligne** : Menu Claude, choix 21 = branches `v2.10` (iPhone) et `appletv-compte` (Apple TV) vers TestFlight ; 18, 19 et 20 envoient toujours `main` et `appletv`. À la sortie : `v2.10` vers `main`, `appletv-compte` vers `appletv`.
 - **Classements** : `com.mikaboux.belgianroads.etape` (meilleur `D.score`, sans détours ni Ring) et `com.mikaboux.belgianroads.ring` (`D.bestEndless`). Réglages exacts : `boutique/fiche-app-store.md`.
 
 ## Fabriquer et tester
