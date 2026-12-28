@@ -351,6 +351,9 @@ input{width:560;height:66;dessin:curseur;radius:20}
 #vol .ch p{size:38;weight:700;color:#c9d6ea}
 #vol .ch i{display:none}
 #vol .st{display:none}
+#vol .jauge{display:none}
+#vol .pays{display:none}
+#vol.libre .h{top:170}
 #vol.place .c{width:640;padding:22 28}
 #vol.place .h{top:850;right:90;size:32;text-align:right}
 #vol.place .c p{size:27;line-height:1.24}

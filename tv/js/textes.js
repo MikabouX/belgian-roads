@@ -16,7 +16,7 @@ const T = {
     lecons:{ volle:'Push up once more: volle gaz, more points, but less time to react', frein:'Button A flashes red: press it to brake', graisse:'Press A: he slips on the frying oil and leaves the road. Or let him have his lane', fog:'You cannot see as far. Push down to slow down', canon:'Line up with the roadworks and fire with A. It reloads in two seconds', canette:'Throw one with B: the car in front moves over. A truck takes three', saut:'Press just before the obstacle to jump over it', figure:'You are in the air: press A for a trick and points', sonnette:'Press the bell button: walkers jump aside. Except those with earphones' },
     cam:'Flat out, button A flashes red: press it to brake', aide:['Change lane and speed', 'Headlights, oil, cannon', 'Can', 'Fries storm', 'Rocket', 'All the way left, all the way right', 'Second action (bell)', 'Pause'], croix:'D-pad or stick', autres:'The remote works too: swipe to drive, click to act, Play/Pause for fries and rocket.' },
 };
-for(const [L, v] of [[fr, VOL.fr], [nl, VOL.nl], [en, VOL.en]]){ const { pose, ...r } = v; Object.assign(L.vol, r); L.vol.aides.pose = pose; }
+for(const [L, v] of [[fr, VOL.fr], [nl, VOL.nl], [en, VOL.en]]){ const { pose, ...r } = v; Object.assign(L.vol, r); L.vol.aides.pose = pose; L.libre.aide = L.vol.aide; }
 for(const [L, t] of [[fr, T.fr], [nl, T.nl], [en, T.en]]){ Object.assign(L.ui, t.ui); Object.assign(L.tut, t.tut); Object.assign(L.tut.rate, t.rate); for(const k in t.lecons) if(L.lecons[k]) L.lecons[k] = [L.lecons[k][0], t.lecons[k]]; if(L.dangers.cam) L.dangers.cam = [L.dangers.cam[0], t.cam]; }
 export const aide = c => T[c] || T.fr;
 // Consignes enregistrées qui disent « glisse » ou « touche » : sur la télé, le texte suffit.
