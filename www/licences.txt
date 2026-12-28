@@ -10,6 +10,10 @@ Thèmes de MikabouX (« Le prisme »), arrangements de Claude (Anthropic). Instr
 - VSCO 2 Community Edition et VCSL (Versilian Studios), batteries, guitares et basses Karoryfer Samples (Big Rusty Drums, Emilyguitar, Black And Green Guitars, Black And Blue Basses) : domaine public (CC0)
 - Voix de l'info trafic : voix de synthèse ElevenLabs (« Victor »)
 
+==== La Grand-Place à pied ====
+Plan des façades : © les contributeurs d'OpenStreetMap, licence ODbL (https://www.openstreetmap.org/copyright). Bâtiments, matières et ciel fabriqués pour le jeu, sans aucune photo.
+Repères historiques : Wikipédia, « List of houses of the Grand-Place ».
+
 ==== three.js (moteur 3D) ====
 The MIT License
 

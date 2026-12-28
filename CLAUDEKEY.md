@@ -25,6 +25,7 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `balade.js`, `modeles-balade.js`, `rendu-balade.js` | « Baby on board » (détour `balade`, v2.11) : règles et déroulé des deux scènes (`S.scene`, mode `balade`, temps dans `T`), modèles, dessin et caméra |
 | `modeles-detours.js`, `rendu-detours.js` | Modèles 3D et dessin des détours et de la station |
 | `villes.js`, `modeles-ville.js` | Plans des villes du niveau caché (canaux, rues, parcs, relevés sur OpenStreetMap), maisons alignées le long des rues, grands bâtiments, carte de Belgique, atelier |
+| `place.js`, `place-gens.js`, `place-ecran.js` | La visite de la Grand-Place : lecture de `www/place.bin` et matières, passants et pigeons, écran et commandes |
 | `vol.js`, `modeles-vol.js`, `rendu-vol.js`, `vol-ecran.js` | Le niveau caché : règles du vol et du saut, bâtiments, dessin et caméra, écran et commandes |
 | `ambulance.js` | Chemin de l'ambulance (module pur) : 5,5 s devant elle, sur quatre bandes |
 | `issue.js` | « Toujours une issue » : calcule si la route reste jouable |
@@ -139,3 +140,8 @@ Voyage (v2.15.0) : les étapes suivent la carte, de la mer à la Hollande (`LEVE
 Chauffeurs (v2.15.0) : le baraki au volant est un modèle à part, `pil_<véhicule>` (`tools/sculpture/equipage.py`, table `PIL` dans `render.js`) : il disparaît du siège quand le héros descend, au final. Sa famille reste sur le cuistax (`famille()`).
 
 Char-Lemagne (v2.15.0) : `price:100000`, toujours offert avec les 57 étoiles (`offreChar`). `complet()` dans store.js : avec lui, les trois étoiles brillent même gagnées en plusieurs parties. Niveaux spéciaux : `S.blinde` quand il est au volant (`auChar`), `objDetour` allège temps et figures. Contrôle : `node tools/char.mjs` (joueur au hasard).
+
+## La Grand-Place à pied (`tools/place`)
+Mode `S.mode = 'place'`, ouvert par `UI.dev.place()` ou la carte « Détours ». Tout est chargé en entrant et rendu en sortant (`liberePlace`). Repère : est = x, nord = -z, en mètres, plan OpenStreetMap (crédit dans `www/licences.txt`).
+Fabrication (dossier de travail /tmp/gp, meshoptimizer dans /tmp/gp/mo) : `python3 cuisson.py` (ce qui se voit, lumière ; `brouillon` pour aller vite), `python3 passants.py`, `python3 export.py`, `node export.mjs` (écrit `www/place.bin`), `python3 textures.py` (images `www/img/place_*.webp` ; le ciel vient de `dome.c` : `gcc -O3 -march=native -ffast-math -DSPP=10 dome.c -lm -lpthread`, puis `dome 4096 1024 /tmp/gp/dome4k.raw`).
+Fichiers : `forme.py` (géométrie), `facade.py` (fenêtres, corniches…), `ornements.py` (statues et mobilier répétés), `maisons_*.py` et `gothique.py` (les façades, mesurées sur photos), `ensemble.py` (plan, rues, sol, mobilier, zone de marche). Aucune photo n'est dans le jeu. Textes des maisons : `L.place.infos`.

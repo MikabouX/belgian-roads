@@ -420,6 +420,7 @@ export function putSign(d, x, y, z, w, h, ry = 0){
 export function clearSigns(){ for(const t of texCache.values()) t.dispose(); texCache.clear(); for(const b of S.bridges || []) b.sign = null; for(const s of signs) s.material.map = null, s.material.needsUpdate = true; }
 
 // ---------- dimensions et qualité ----------
+export const moteur = () => R3;
 export function resize(){
   if(!R3) return; const cv = R3.domElement; W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
   dpr = Math.min(devicePixelRatio || 1, [1, 1.5, 2][lvlQ]); R3.setPixelRatio(dpr); R3.setSize(W, H, false); cam.aspect = W/H; cam.updateProjectionMatrix();
