@@ -5,7 +5,7 @@ import { creeGens, GENS_SOMMET, GENS_FRAG } from './place-gens.js';
 const { PI, min, max, abs, floor, cos } = Math, HAUT = 28;                    // HAUT : nombres par exemplaire (repère 12, clarté 12, couleur 3, sans teinte 1)
 let P = null, cam, scene, ciel, U, ombreFaite = false, pose = null, listes = [], profondeur, taille = 4096;
 // ---------- lecture ----------
-async function decomprime(r){ if(globalThis.DecompressionStream) try{ return new Uint8Array(await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }catch(e){} return gonfle(new Uint8Array(r)); }
+export async function decomprime(r){ if(globalThis.DecompressionStream) try{ return new Uint8Array(await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }catch(e){} return gonfle(new Uint8Array(r)); }
 const image = (n, rep, mip = true) => new Promise((ok, non) => { const im = new Image(), pret = () => { const t = new THREE.Texture(im); t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.wrapT = rep ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.generateMipmaps = mip; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = rep ? 8 : 1; t.needsUpdate = true; ok(t); }; im.onerror = non; im.src = 'img/place_' + n + '.webp'; if(globalThis.__gl) im.naturalWidth ? pret() : non(Error(n)); else im.onload = pret; });
 // ---------- les matières ----------
 const COMMUN = `

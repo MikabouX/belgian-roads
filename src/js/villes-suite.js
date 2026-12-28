@@ -1,7 +1,7 @@
 // Belgian Roads – le niveau caché : les treize autres lieux, relevés à la main sur OpenStreetMap (points en pixels du plan, au 1/16). Même format que villes.js.
 import { VILLES, plan, suite, ellipse, doux, loin, dedans } from './villes.js';
 const PI = Math.PI, BRI = ['#e9dcc2', '#c98a6a', '#d9b48e', '#f0e8d8', '#b5694e', '#dfc9a0'], WAL = ['#d9cbb0', '#b9836a', '#c9b79a', '#a9a39a', '#e6dcc8', '#9f6a55'], GRI = ['#b9b6ad', '#a6a39b', '#cfc8b8', '#8f8c86', '#d9d2c2'];
-const ville = (id, c, f, o) => { const T = plan(c[0], c[1], f[0], f[1], o.k || 1.1, o.loupe || [70, .74]), p = (...t) => suite(T, t); const V = VILLES[id] = { larg:380, long:360, cs:0, fond:'#8d8a80', murs:BRI, toits:[], maison:'m_brug', maison2:'m_toit', eaux:[], places:[], parcs:[], pave:'#938b80', gros:[], ...o.fixe }; Object.assign(V, o.v(p, (x, y) => T(x, y), V)); return V; };
+const ville = (id, c, f, o) => { const T = plan(c[0], c[1], f[0], f[1], o.k || 1.1, o.loupe || [70, .74]), p = (...t) => suite(T, t); const V = VILLES[id] = { larg:380, long:360, cs:0, fond:'#8d8a80', murs:BRI, toits:[], maison:'m_brug', maison2:'m_toit', eaux:[], places:[], parcs:[], pave:'#938b80', gros:[], ...o.fixe }; Object.assign(V, o.v(p, (x, y) => T(x, y), V)); V.cap = Math.atan2(f[0], -f[1]); return V; };      // cap : où regarde l'avion, compté depuis le nord
 const rues = (p, l) => l.map(([w, ...t]) => [w, p(...t)]);
 
 ville('gand', [614,528], [-.12,-1], { loupe:[80, .7], v:(p, T) => ({ fond:'#8c877c',

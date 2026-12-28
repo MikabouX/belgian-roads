@@ -1,13 +1,13 @@
 // Belgian Roads – la partie sur le compte du joueur : réunir ce que plusieurs appareils ont gagné chacun de leur côté.
 // Rien d'autre ici que du calcul : l'envoi est fait par l'appli (iCloud sur iPhone et Apple TV). Contrôle : node tools/compte.mjs
 //
-// Une copie = { v, eff, stars, parfaits, score, best, bestEndless, cars, folk, words, livre }.
+// Une copie = { v, eff, stars, parfaits, score, best, bestEndless, cars, folk, words, survol, livre }.
 // livre : le carnet des cuberdons, une ligne par appareil [total gagné, total dépensé]. Ces totaux ne font que monter : on garde le plus grand, on n'additionne jamais deux soldes.
 // eff : moment du dernier « Tout effacer ». Une copie d'avant ne compte plus, d'où qu'elle vienne.
 const entier = n => typeof n === 'number' && isFinite(n) && n > 0 ? Math.floor(n) : 0, objet = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, liste = l => Array.isArray(l) ? l : [];
 const range = l => [...new Set(l)].sort((a, b) => typeof a === 'number' ? a - b : a < b ? -1 : 1), trie = (o, f) => { const r = {}; for(const k of Object.keys(objet(o)).sort()){ const x = f(o[k]); if(x) r[k] = x; } return r; };
 const propre = d => ({ v:1, eff:entier(d.eff), stars:trie(d.stars, a => Array.isArray(a) && [0, 1, 2].map(i => typeof a[i] === 'number' && a[i] > 0 ? 1 : 0)), parfaits:trie(d.parfaits, x => x ? 1 : 0), score:trie(d.score, entier), best:entier(d.best), bestEndless:entier(d.bestEndless),
-  cars:range(['titine', ...liste(d.cars).filter(x => typeof x === 'string')]), folk:range(liste(d.folk).filter(x => typeof x === 'string')), words:range(liste(d.words).filter(x => Number.isInteger(x) && x >= 0)), livre:trie(d.livre, a => Array.isArray(a) && [entier(a[0]), entier(a[1])]) });
+  cars:range(['titine', ...liste(d.cars).filter(x => typeof x === 'string')]), folk:range(liste(d.folk).filter(x => typeof x === 'string')), words:range(liste(d.words).filter(x => Number.isInteger(x) && x >= 0)), survol:range(liste(d.survol).filter(x => typeof x === 'string')), livre:trie(d.livre, a => Array.isArray(a) && [entier(a[0]), entier(a[1])]) });
 export const texte = d => JSON.stringify(propre(d));
 export function lis(t){ try{ const d = JSON.parse(t); return d && d.v >= 1 && d.stars && d.livre ? propre(d) : null; }catch(e){ return null; } }
 
@@ -15,7 +15,7 @@ const joint = (a, b, f) => { const r = { ...a }; for(const k in b) r[k] = k in r
 export function fusion(a, b){
   if(entier(a.eff) !== entier(b.eff)) return propre(entier(a.eff) > entier(b.eff) ? a : b);
   a = propre(a); b = propre(b);
-  return propre({ eff:a.eff, stars:joint(a.stars, b.stars, plus), parfaits:joint(a.parfaits, b.parfaits, Math.max), score:joint(a.score, b.score, Math.max), best:Math.max(a.best, b.best), bestEndless:Math.max(a.bestEndless, b.bestEndless), cars:[...a.cars, ...b.cars], folk:[...a.folk, ...b.folk], words:[...a.words, ...b.words], livre:joint(a.livre, b.livre, plus) });
+  return propre({ eff:a.eff, stars:joint(a.stars, b.stars, plus), parfaits:joint(a.parfaits, b.parfaits, Math.max), score:joint(a.score, b.score, Math.max), best:Math.max(a.best, b.best), bestEndless:Math.max(a.bestEndless, b.bestEndless), cars:[...a.cars, ...b.cars], folk:[...a.folk, ...b.folk], words:[...a.words, ...b.words], survol:[...a.survol, ...b.survol], livre:joint(a.livre, b.livre, plus) });
 }
 export const solde = livre => Math.max(0, Object.values(livre).reduce((n, [g, d]) => n + g - d, 0));
 
@@ -31,7 +31,7 @@ export function recoit(D, copies, vide){
   note(D); const moi = copie(D), f = copies.reduce(fusion, moi); if(texte(f) === texte(moi)) return D;
   const compte = { ...D.compte, eff:f.eff, livre:f.livre }; if(f.eff !== moi.eff) D = vide(D);
   const suite = (l, n) => [...l, ...n.filter(x => !l.includes(x))];                                            // l'ordre déjà connu ne bouge pas
-  return Object.assign(D, { stars:f.stars, parfaits:f.parfaits, score:f.score, best:f.best, bestEndless:f.bestEndless, cars:suite(D.cars, f.cars), folk:suite(D.folk, f.folk), words:suite(D.words, f.words), compte, cubs:solde(f.livre) });
+  return Object.assign(D, { stars:f.stars, parfaits:f.parfaits, score:f.score, best:f.best, bestEndless:f.bestEndless, cars:suite(D.cars, f.cars), folk:suite(D.folk, f.folk), words:suite(D.words, f.words), survol:suite(D.survol, f.survol), compte, cubs:solde(f.livre) });
 }
 // copies : on passe aussi devant un effacement plus récent qu'on n'a pas encore reçu (ou une horloge qui avance).
 export const effacement = (D, copies = [], t = Date.now()) => ({ ...D.compte, eff:Math.max(t, D.compte.eff + 1, ...copies.map(d => d.eff + 1)), livre:{} });

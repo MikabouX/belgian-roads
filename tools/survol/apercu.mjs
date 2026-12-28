@@ -1,0 +1,2 @@
+import * as G from './geo.mjs'; import { writeFileSync } from 'fs';
+writeFileSync('/tmp/geo.json', JSON.stringify({ lieux:G.LIEUX.map(l => ({ id:l.id, p:l.p, p0:l.p0, b:[...Array(60)].map((_, i) => { const a = i/60*2*Math.PI; let r = 100; while(G.bord(l, Math.sin(a)*r, Math.cos(a)*r) < 0) r += 4; return G.versMonde(l, Math.sin(a)*r, Math.cos(a)*r); }) })), cote:G.cote, front:G.frontiere, fl:G.FLEUVES, ro:G.ROUTES }));

@@ -4,7 +4,7 @@ let rate = 0, n = 0; const verifie = (nom, vrai, vu = '') => { n++; if(!vrai){ r
 let graine = 7; const hasard = () => (graine = (graine*48271) % 2147483647)/2147483647, parmi = a => a[Math.floor(hasard()*a.length)];
 
 // ---------- 1. la fusion de deux copies ----------
-const doc = o => ({ v:1, eff:0, stars:{}, parfaits:{}, score:{}, best:0, bestEndless:0, cars:['titine'], folk:[], words:[], livre:{}, ...o }), T = C.texte;
+const doc = o => ({ v:1, eff:0, stars:{}, parfaits:{}, score:{}, best:0, bestEndless:0, cars:['titine'], folk:[], words:[], survol:[], livre:{}, ...o }), T = C.texte;
 {
   const f = C.fusion(doc({ stars:{ '0-0':[1, 0, 1], '0-1':[1, 0, 0] } }), doc({ stars:{ '0-0':[1, 1, 0], 'd-digue':[1, 1, 1] } }));
   pareil('étoiles : on réunit celles des deux appareils', f.stars, { '0-0':[1, 1, 1], '0-1':[1, 0, 0], 'd-digue':[1, 1, 1] });
@@ -17,6 +17,8 @@ pareil('sans-faute : réunis', C.fusion(doc({ parfaits:{ '0-0':1 } }), doc({ par
 {
   const f = C.fusion(doc({ cars:['titine', 'camion'], folk:['gilles'], words:[1, 12] }), doc({ cars:['titine', 'bus'], folk:['dragon', 'gilles'], words:[2, 12] }));
   pareil('véhicules, figures et mots : réunis, sans doublon', [f.cars, f.folk, f.words], [['bus', 'camion', 'titine'], ['dragon', 'gilles'], [1, 2, 12]]);
+  pareil('lieux vus en vol libre : réunis, sans doublon', C.fusion(doc({ survol:['gand', 'bruges'] }), doc({ survol:['bruges', 'mons'] })).survol, ['bruges', 'gand', 'mons']);
+  { const vieux = JSON.parse(T(doc({}))); delete vieux.survol; pareil('une copie d’avant le vol libre se lit encore, et n’efface rien', C.fusion(C.lis(JSON.stringify(vieux)), doc({ survol:['mons'] })).survol, ['mons']); }
 }
 {
   const a = doc({ livre:{ tel:[1000, 300], tv:[50, 0] } }), b = doc({ livre:{ tel:[800, 300], tv:[250, 100] } }), f = C.fusion(a, b);
