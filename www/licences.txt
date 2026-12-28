@@ -12,7 +12,7 @@ Thèmes de MikabouX (« Le prisme »), arrangements de Claude (Anthropic). Instr
 
 ==== La Grand-Place à pied ====
 Plan des façades : © les contributeurs d'OpenStreetMap, licence ODbL (https://www.openstreetmap.org/copyright). Bâtiments, matières et ciel fabriqués pour le jeu, sans aucune photo.
-Repères historiques : Wikipédia, « List of houses of the Grand-Place ».
+Repères historiques : Wikipédia (« List of houses of the Grand-Place », « Grand-Place de Bruxelles », « Brussels Town Hall ») et Région de Bruxelles-Capitale, « La Grand-Place, patrimoine mondial » (Bruxelles, ville d'art et d'histoire).
 
 ==== three.js (moteur 3D) ====
 The MIT License
