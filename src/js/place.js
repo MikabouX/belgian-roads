@@ -173,7 +173,7 @@ function repereTrace(W, H){
   const { a, b, h, pts, k } = rep, u = max(1, min(W, H)/400), L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1])/L*.6, (b[0] - a[0])/L*.6]; if((3 - a[0])*n[0] + (6 - a[1])*n[1] < 0){ n[0] = -n[0]; n[1] = -n[1]; }
   const e = cam.projectionMatrix.elements, fx = e[0], fy = e[5], N = v => [v[0]*fx/-v[2]*W/2, v[1]*fy/-v[2]*H/2], pt = (w, y) => VUE(a[0] + (b[0] - a[0])*w + n[0], y, a[1] + (b[1] - a[1])*w + n[1]);       // en pixels, depuis le centre de l'image
   // le contour
-  const G = P.rc.geometry.attributes, C = [[0, .15], [1, .15], [1, h], [0, h]].map(c => pt(...c)), ep = 3*u;
+  const G = P.rc.geometry.attributes, C = [[0, .15], [1, .15], [1, h], [0, h]].map(c => pt(...c)), ep = 1.7 + 1.1*u;
   for(let i = 0; i < 4; i++){ let p = C[i], q = C[(i + 1) % 4], l0 = 0; const l = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), near = -.3; let l1 = l, mort = p[2] > near && q[2] > near; if(!mort){ if(p[2] > near){ const t = (near - p[2])/(q[2] - p[2]); l0 = l*t; p = p.map((x, j) => x + (q[j] - x)*t); } else if(q[2] > near){ const t = (near - p[2])/(q[2] - p[2]); l1 = l*t; q = p.map((x, j) => x + (q[j] - x)*t); } }
     const A = mort ? [0, 0] : N(p), B = mort ? [0, 0] : N(q), d = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, tx = (B[0] - A[0])/d, ty = (B[1] - A[1])/d; for(let j = 0; j < 4; j++){ const s = j & 1 ? 1 : -1, R = j & 2 ? B : A, w = j & 2 ? 1 : -1, z = i*4 + j; G.pos.setXY(z, (R[0] + (tx*w*.5 - ty*s)*ep)/(W/2), (R[1] + (ty*w*.5 + tx*s)*ep)/(H/2)); G.uv2.setXY(z, j & 2 ? l1 : l0, s*ep); G.inf.setXYZW(z, l, min(l*.22, 2.4), mort ? 0 : k*.95, ep); } }
   for(const x of ['pos', 'uv2', 'inf']) G[x].needsUpdate = true;

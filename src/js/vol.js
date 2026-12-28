@@ -72,7 +72,7 @@ export function volTick(dt){
   else if(v.ph === 'monte' || v.ph === 'pretsaut') monte(v, dt);
   else if(v.ph === 'chute') chute(v, i, dt);
   else if(v.ph === 'para') para(v, i, dt);
-  else if(v.ph === 'pose' || v.ph === 'fini'){ v.regard.a -= i.lx*dt*1.9 + i.x*dt*1.9; v.regard.b = clamp(v.regard.b + (i.ly + i.y)*dt*1.2, -.35, 1.25); }
+  else if(v.ph === 'pose' || v.ph === 'fini'){ const k = v.vrai ? 0 : 1; v.regard.a -= (i.lx + i.x*k)*dt*1.9; v.regard.b = clamp(v.regard.b + (i.ly + i.y*k)*dt*1.2, -.35, 1.25); }
   S.pos = v.s - ZV; S.speed = v.v; S.player.x = v.x;
 }
 function pilote(v, i, dt){

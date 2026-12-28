@@ -7,7 +7,7 @@ const REPERES = { hotel:[23, [.565, 90], [.56, 3.6], [.8, 11], [.27, 13]], roi:[
 const allege = tele => { if(tele){ regleGens(18); detail.d0 = 11; detail.d1 = 30; } };
 // depart, suite : on arrive du ciel ; on se promène autant qu'on veut, et le bouton « Terminer » rend la main au vol
 export function ecranPlace({ L, calme, unlock, sfx, rendu, quitte, manette:tele, depart, suite }){
-  const T = L.place, el = document.createElement('div'); el.id = 'vol'; el.className = 'place'; document.body.append(el); document.body.classList.add('envol');
+  const T = L.place, el = document.createElement('div'); el.id = 'vol'; el.className = suite ? 'place suite' : 'place'; document.body.append(el); document.body.classList.add('envol');
   el.innerHTML = `<button class="round p" type="button" aria-label="${L.ui.pause}"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button><div class="c" hidden></div><p class="h non"></p><i class="st" hidden><b></b></i>${depart ? `<button class="go" type="button"><span>${L.vol.fini}</span></button>` : `<div class="ch"><h2>${T.titre}</h2><p>${T.charge}</p><i></i></div>`}<div class="fin" hidden></div>`;
   const $ = q => el.querySelector(q), K = {}, clav = { x:0, y:0, lx:0, ly:0 }, pad = { x:0, y:0, lx:0, ly:0 }, doigt = { x:0, y:0 };
   const v = { x:9.5, z:-5.5, a:0, b:.16, vx:0, vz:0, pas:0, y:OEIL }; v.a = Math.atan2(30 + v.x, v.z - 9); if(depart) Object.assign(v, depart);                               // tourné vers la tour de l'hôtel de ville
@@ -71,7 +71,7 @@ export function atterrissage({ PLACE, CIBLE, manette:tele, rendu, calme, noir, .
     // rend vrai quand l'image est faite ici ; sinon le vol dessine la sienne
     vue(v, dt){
       if(ecran){ ecran.pas(dt); return true; } if(!P || !v || v.cy === undefined) return false;
-      if(!etat){ if(v.ph !== 'para' && v.ph !== 'pose' || v.cy > REEL.haut || v.ph === 'pose' && v.t < .3) return false; etat = 1; noir(true); setTimeout(() => { if(mort || etat !== 1) return; const [x, z] = sur(0, CIBLE); cible(x, z, true); etat = 2; tp = v.ph === 'pose' ? 9 : 0; b = v.ph === 'pose' ? .04 : -.95*Math.pow(borne((v.cy - 1)/26, 0, 1), .36); noir(false); }, 380); return false; }
+      if(!etat){ if(v.ph !== 'para' && v.ph !== 'pose' || v.cy > REEL.haut || v.ph === 'pose' && v.t < .3) return false; etat = 1; noir(true); setTimeout(() => { if(mort || etat !== 1) return; const [x, z] = sur(0, CIBLE); cible(x, z, true); etat = 2; v.vrai = true; tp = v.ph === 'pose' ? 9 : 0; b = v.ph === 'pose' ? .04 : -.95*Math.pow(borne((v.cy - 1)/26, 0, 1), .36); noir(false); }, 380); return false; }
       if(etat < 2) return false; const q = dessine(v, dt); if(v.ph === 'pose' && v.t > 1.7){ o.prend(); ecran = ecranPlace({ ...o, manette:tele, rendu, calme, depart:{ x:q.x, z:q.z, a:q.a, b:q.b, y:q.y } }); o.donne(ecran); } return true;
     },
     ferme(){ mort = true; if(ecran) ecran.ferme(() => {}); else if(P) liberePlace(); } };
