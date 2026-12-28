@@ -249,6 +249,31 @@ F(s_fige) { son_fige(); RIEN; }
 F(s_fini) { return NUM(son_fini()); }
 F(s_temps) { return NUM(son_temps()); }
 
+// ---- gros fichiers : décompression (format gzip) et différences remises en ordre, trop lentes en JavaScript ici ----
+typedef struct { const uint8_t *e; size_t n, i; uint32_t b; int k; } Bits; typedef struct { uint16_t nb[16], s[320]; } Arbre;
+static int bits(Bits *z, int n) { while (z->k < n) { z->b |= (uint32_t)(z->i < z->n ? z->e[z->i] : 0) << z->k; z->i++; z->k += 8; } int v = z->b & ((1u << n) - 1); z->b >>= n; z->k -= n; return v; }
+static void arbre(Arbre *t, const uint8_t *l, int n) { uint16_t p[16]; memset(t->nb, 0, sizeof t->nb); for (int i = 0; i < n; i++) t->nb[l[i]]++; t->nb[0] = 0; p[1] = 0; for (int i = 1; i < 15; i++) p[i + 1] = p[i] + t->nb[i]; for (int i = 0; i < n; i++) if (l[i]) t->s[p[l[i]]++] = i; }
+static int symbole(Bits *z, const Arbre *t) { int c = 0, p = 0, d = 0; for (int l = 1; l < 16; l++) { c |= bits(z, 1); int nb = t->nb[l]; if (c - nb < p) return t->s[d + (c - p)]; d += nb; p += nb; p <<= 1; c <<= 1; } return -1; }
+static size_t gonfle(const uint8_t *e, size_t n, uint8_t *s, size_t m) {
+    static const uint16_t LB[] = { 3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258 }, DB[] = { 1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577 };
+    static const uint8_t LE[] = { 0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0 }, DE[] = { 0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13 }, OR_[] = { 16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15 };
+    if (n < 18 || e[0] != 31 || e[1] != 139) return 0; size_t i = 10, o = 0; int f = e[3]; if (f & 4) i += 2 + (e[i] | e[i + 1] << 8); if (f & 8) { while (i < n && e[i++]) {} } if (f & 16) { while (i < n && e[i++]) {} } if (f & 2) i += 2;
+    Bits z = { e, n, i, 0, 0 }; Arbre a, b; uint8_t l[320]; int fin;
+    do { fin = bits(&z, 1); int g = bits(&z, 2);
+        if (g == 0) { z.b = 0; z.k = 0; if (z.i + 4 > n) return 0; size_t q = z.e[z.i] | z.e[z.i + 1] << 8; z.i += 4; if (z.i + q > n || o + q > m) return 0; memcpy(s + o, e + z.i, q); o += q; z.i += q; continue; }
+        if (g == 1) { memset(l, 8, 144); memset(l + 144, 9, 112); memset(l + 256, 7, 24); memset(l + 280, 8, 8); arbre(&a, l, 288); memset(l, 5, 30); arbre(&b, l, 30); }
+        else if (g == 2) { int nl = bits(&z, 5) + 257, nd = bits(&z, 5) + 1, nc = bits(&z, 4) + 4, k = 0; memset(l, 0, 19); for (int q = 0; q < nc; q++) l[OR_[q]] = bits(&z, 3); arbre(&a, l, 19); while (k < nl + nd) { int y = symbole(&z, &a); if (y < 0) return 0; if (y < 16) { l[k++] = y; continue; } int v = 0, r; if (y == 16) { if (!k) return 0; v = l[k - 1]; r = 3 + bits(&z, 2); } else r = y == 17 ? 3 + bits(&z, 3) : 11 + bits(&z, 7); if (k + r > nl + nd) return 0; while (r--) l[k++] = v; } arbre(&a, l, nl); arbre(&b, l + nl, nd); }
+        else return 0;
+        for (;;) { int y = symbole(&z, &a); if (y < 0 || z.i > n + 8) return 0; if (y < 256) { if (o >= m) return 0; s[o++] = y; continue; } if (y == 256) break; y -= 257; if (y > 28) return 0; int q = LB[y] + bits(&z, LE[y]), w = symbole(&z, &b); if (w < 0 || w > 29) return 0; size_t d = DB[w] + bits(&z, DE[w]); if (d > o || o + q > m) return 0; for (; q--; o++) s[o] = s[o - d]; }
+    } while (!fin); return o;
+}
+F(o_gonfle) { size_t x, y, el; const uint8_t *e = donnees(c, a[0], &x, &el); uint8_t *s = donnees(c, a[1], &y, &el); return NUM(e && s ? gonfle(e, x, s, y) : 0); }
+F(o_de) {
+    int g = I(0); size_t oc, os, el, o = (size_t)N(2), nb = (size_t)N(3), l = (size_t)N(4), v = (size_t)N(5); const uint8_t *b = donnees(c, a[1], &oc, &el); uint8_t *r = donnees(c, a[6], &os, &el); if (!b || !r || o + nb*l*(g > 3 ? 3 : g) > oc || nb*v*el > os) RIEN; b += o;
+    if (g == 1) { for (size_t k = 0; k < l; k++) { uint8_t w = 0; for (size_t i = 0; i < nb; i++) r[i*v + k] = w += *b++; } }
+    else if (g == 2) { uint16_t *t = (uint16_t *)r; const uint8_t *h = b + nb*l; for (size_t k = 0; k < l; k++) { uint16_t w = 0; for (size_t i = 0; i < nb; i++) { int z = *b++ | *h++ << 8; t[i*v + k] = w += z & 1 ? -((z + 1) >> 1) : z >> 1; } } }
+    else { int32_t w = 0; for (size_t i = 0; i < nb; i++) { int z = b[i] | b[i + nb] << 8 | b[i + 2*nb] << 16; w += z & 1 ? -((z + 1) >> 1) : z >> 1; if (g == 4) ((uint32_t *)r)[i] = w; else ((uint16_t *)r)[i] = w; } } RIEN;
+}
 #define L(nom) { #nom, f_##nom, kJSPropertyAttributeNone }
 static const JSStaticFunction GLF[] = {
     L(activeTexture), L(blendEquation), L(blendEquationSeparate), L(blendFunc), L(blendFuncSeparate), L(blendColor), L(clear), L(clearColor), L(clearDepth), L(clearStencil), L(colorMask), L(cullFace), L(depthFunc), L(depthMask), L(enable), L(disable), L(flush), L(finish),
@@ -260,6 +285,7 @@ static const JSStaticFunction GLF[] = {
     L(getActiveUniform), L(getActiveAttrib), L(getUniformLocation), L(getAttribLocation), L(getUniformBlockIndex), L(uniformBlockBinding), L(uniform1fv), L(uniform2fv), L(uniform3fv), L(uniform4fv), L(uniform1iv), L(uniform2iv), L(uniform3iv), L(uniform4iv), L(uniformMatrix2fv), L(uniformMatrix3fv), L(uniformMatrix4fv),
     L(uniform1f), L(uniform2f), L(uniform3f), L(uniform4f), L(uniform1i), L(uniform2i), L(uniform3i), L(uniform4i), L(uniform1ui), L(aExt), L(getError), L(getParameter), L(getShaderPrecisionFormat), L(journal), { 0, 0, 0 } };
 static const JSStaticFunction TF[] = { { "cree", f_t_cree, 0 }, { "libere", f_t_libere, 0 }, { "peint", f_t_peint, 0 }, { "ecrit", f_t_ecrit, 0 }, { "mesure", f_t_mesure, 0 }, { "copie", f_t_copie, 0 }, { "pose", f_t_pose, 0 }, { "charge", f_t_charge, 0 }, { "image", f_t_image, 0 }, { 0, 0, 0 } };
+static const JSStaticFunction OF[] = { { "gonfle", f_o_gonfle, 0 }, { "de", f_o_de, 0 }, { 0, 0, 0 } };
 static const JSStaticFunction CF[] = { { "envoie", f_c_envoie, 0 }, { "jette", f_c_jette, 0 }, { "dessine", f_c_dessine, 0 }, { 0, 0, 0 } };
 #define S(n) { #n, f_s_##n, 0 }
 static const JSStaticFunction SF[] = { S(noeud), S(genre), S(relie), S(param), S(joue), S(arrete), S(tampon), S(pose), S(decode), S(oublie), S(duree), S(fige), S(fini), S(temps), { 0, 0, 0 } };
@@ -279,7 +305,7 @@ JSValueRef pont_lance(JSGlobalContextRef c, const char *code, const char *nom) {
 
 void pont_installe(JSGlobalContextRef c) {
     JSClassDefinition d = kJSClassDefinitionEmpty; d.className = "Objet"; Objet = JSClassCreate(&d);
-    JSObjectRef g = JSContextGetGlobalObject(c); met(c, g, "__gl", boite(c, GLF)); met(c, g, "__toile", boite(c, TF)); met(c, g, "__couches", boite(c, CF)); met(c, g, "__son", boite(c, SF));
+    JSObjectRef g = JSContextGetGlobalObject(c); met(c, g, "__gl", boite(c, GLF)); met(c, g, "__toile", boite(c, TF)); met(c, g, "__couches", boite(c, CF)); met(c, g, "__son", boite(c, SF)); met(c, g, "__outils", boite(c, OF));
     // Selon la version du système, le pointeur d'une vue comprend déjà son décalage ou non : on regarde.
     decalage = 0; JSValueRef v = pont_lance(c, "new Uint8Array([1, 2, 3, 4, 5, 6]).subarray(3)", "essai"); size_t oc, el; uint8_t *p = donnees(c, v, &oc, &el); decalage = p && p[0] == 1;
 }

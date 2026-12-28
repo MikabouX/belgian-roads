@@ -53,7 +53,7 @@ function touche(k){
   if(UI.enBebe()){ if(k.startsWith('r_')) return; audio.unlock(); jeu(k.startsWith('t_') ? k.slice(2) : k); return; }       // mode bébé : gauche, droite, n'importe quel autre bouton fait sauter la voiture, Menu trois fois pour sortir
   if(k.startsWith('r_')){ if(!ouvert()) return; k = k.slice(2); }                 // direction tenue : seulement dans les menus
   audio.unlock(); const tel = k.startsWith('t_'); if(tel) k = k.slice(2); if(tel !== telecommande && k !== 'menu') pastilles(tel);
-  if(ouvert()){ switch(k){ case 'gauche': return va(-1, 0); case 'droite': return va(1, 0); case 'haut': return va(0, -1); case 'bas': return va(0, 1); case 'a': return valide(); case 'x': if(nomEcran === 'settings') UI.toquer(); return; case 'y': if(nomEcran === 'settings') essaiVol(); return; case 'b': case 'menu': if(finVol() && S.vol.ph === 'fini') return; if(window.brBack()) audio.sfx('tap'); } return; }
+  if(ouvert()){ switch(k){ case 'gauche': return va(-1, 0); case 'droite': return va(1, 0); case 'haut': return va(0, -1); case 'bas': return va(0, 1); case 'a': return valide(); case 'x': if(nomEcran === 'settings') UI.toquer(); return; case 'y': if(nomEcran === 'settings') essaiVol(); return; case 'b': case 'menu': if(finVol() && S.vol && S.vol.ph === 'fini') return; if(window.brBack()) audio.sfx('tap'); } return; }
   if(k === 'menu' && S.tut){ const b = $('tutX'); if(b){ lance('click', { target:b }); return; } }
   if(tel && k === 'a'){ const a = G.action(); if(!(a && a.pret)){ const z = G.action(2); if(z && z.pret) return jeu('r2'); if(S.cans > 0 && !S.bonus && store.cansOpen()) return jeu('b'); } }
   if(tel && k === 'x') return jeu(G.tempetePrete() ? 'x' : S.roadstars > 0 ? 'y' : 'x');

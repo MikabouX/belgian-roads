@@ -344,6 +344,12 @@ input{width:560;height:66;dessin:curseur;radius:20}
 #vol .h.non{opacity:0}
 #vol .go{couche:6;right:90;bottom:64;background:#101827c0;border:4 #ffffff;radius:46;padding:22 36;size:36;weight:900;color:#ffffff;text-align:center}
 #vol .go.gros{background:#ffcf2e;color:#1c1c21;size:46}
+#vol .ch{couche:8;marge:0;left:0;right:0;top:0;bottom:0;background:#131a2a;display:flex;align:center;justify:center;gap:20;text-align:center}
+#vol .ch h2{size:96;weight:900;color:#ffcf2e}
+#vol .ch p{size:38;weight:700;color:#c9d6ea}
+#vol .ch i{display:none}
+#vol .st{display:none}
+#vol .c.court p{display:none}
 #vol .fin{couche:7;marge:0;left:0;right:0;top:0;bottom:0;display:flex;align:end;justify:center;padding:60 90}
 .trois{display:grid;cols:3;gap:18}
 .trois .btn{size:28;padding:10 14}
