@@ -6,7 +6,7 @@ import { objDetour, fige, vitesses, S, on, emit, startLevel, startEndless, start
 import { LEVELS, BONUS, DETOURS, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, FRITERIE, REPARE } from './data.js';
 import * as store from './store.js';
 import { ecranBebe } from './bebe-ecran.js'; import { dessineCarte, lieu, TRAJET, DETOUR_LIEU, FORME } from './carte.js';
-import { ecranVol } from './vol-ecran.js'; import { ecranPlace } from './place-ecran.js'; import { debutVol, ETAPES } from './vol.js';
+import { ecranVol } from './vol-ecran.js'; import { ecranPlace, atterrissage } from './place-ecran.js'; import { debutVol, finVol, ETAPES, PLACE, CIBLE } from './vol.js';
 import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
@@ -141,10 +141,15 @@ export function toquer(){ if(screen !== 'settings' || sheet) return; const t = D
 function bebe(){ closeSheet(); if(setFrom === 'pause') bank(); last = { bebe:true }; begin(() => startEndless({ bebe:true })); $('hud').hidden = true; audio.music('loufoque'); bb = ecranBebe({ texte:L.ui.bebeX, titre:L.ui.bebeCub, unlock:audio.unlock, quitte(){ bb = null; title(); } }); }
 export const enBebe = () => !!bb;
 // ---------- le niveau caché : seize lieux, puis la Grand-Place. Il s'ouvre par la carte « ??? » ; un seul lieu à la fois par la liste (réglages, cinq fois Y sur Apple TV) ----------
-let ev = null; export const enVol = () => ev;
+let ev = null, att = null; export const enVol = () => ev;
 function vol(solo){
-  const seul = solo !== undefined; last = { vol:true }; R.nommeVilles(L.vol.villes); begin(() => { R.theme('mons', seul && ETAPES[solo].k === 'saut' ? 'dore' : 'jour'); debutVol(solo); }); $('hud').hidden = true; audio.music('envol'); const sort = () => { ev = null; R.sortVol(); $('fondu').className = ''; };
-  ev = ecranVol({ L, ic, unlock:audio.unlock, sfx:audio.sfx, quitte(){ sort(); startTitle('mons'); if(seul) lieux(); else { vue = 2; map(); } }, rejoue(){ sort(); vol(solo); }, gagne(){ store.offreVolante(); audio.music('gagne'); emit('fete'); }, survole(){ sort(); D().car = 'volante'; store.save(); applyCar(); tour = vue = 0; startTitle('mons'); map(); toast(L.vol.solution); } });
+  const seul = solo !== undefined; last = { vol:true }; R.nommeVilles(L.vol.villes); begin(() => { R.theme('mons', 'jour'); debutVol(solo); }); $('hud').hidden = true; audio.music('envol'); const sort = () => { ev = null; if(att){ att.ferme(); att = null; R.resize(); } R.sortVol(); $('fondu').className = ''; };
+  ev = ecranVol({ L, ic, unlock:audio.unlock, sfx:audio.sfx, quitte(){ sort(); startTitle('mons'); if(seul) lieux(); else { vue = 2; map(); } }, rejoue(){ sort(); vol(solo); }, gagne(){ store.offreVolante(); audio.music('gagne'); emit('fete'); }, survole(){ sort(); D().car = 'volante'; store.save(); applyCar(); tour = vue = 0; startTitle('mons'); map(); toast(L.vol.solution); }, regarde(){ if(att && att.ecran){ ev.dort(true); ev = att.ecran; ev.reveille(); } } }); if(seul && ETAPES[solo].k === 'saut') arrivee();
+}
+// la fin du vol : la vraie Grand-Place se prépare derrière le noir, le parachute s'y pose, et on s'y promène
+function arrivee(){
+  const noir = oui => { $('fondu').className = oui ? 'on' : ''; }, t0 = performance.now(), avion = ev; noir(true); const a = att = atterrissage({ L, calme:D().calm, manette:!!globalThis.__gl, unlock:audio.unlock, sfx:audio.sfx, rendu:R.moteur, PLACE, CIBLE, noir, prend(){ avion.dort(true); }, donne(e){ ev = e; }, suite(){ ev = avion; avion.dort(false); finVol(); } });
+  const pret = () => { if(att !== a) return; if(!a.pret && !a.rate && performance.now() - t0 < 5000){ setTimeout(pret, 60); return; } a.chauffe(S.vol); a.attend = false; noir(false); }; setTimeout(pret, 420);
 }
 function place(){                                                       // la Grand-Place à pied : rien à gagner, on se promène
   begin(() => {}); setMode('place'); $('hud').hidden = true; audio.music(null); setTimeout(() => ev && ev.place && audio.sfx('bourdon', 3), 2600); R.view.mode = 'game';
@@ -152,7 +157,7 @@ function place(){                                                       // la Gr
 }
 const cartePlace = () => `<button class="stage grandplace" data-a="place" style="--sky:url(img/place_vue.webp)"><i class="dot"></i><span class="pan"><span class="top"><b>${L.place.titre}</b></span><small>${L.place.sous}</small></span></button>`;
 function lieux(){ show('lieux', head(L.vol.liste, '', 'detours') + `<div class="lieux"><button class="btn yellow" data-a="vol"><span>${L.vol.tout}</span></button>${ETAPES.map((e, i) => i ? `<button class="btn blue" data-a="lieu:${i}"><span>${L.vol.lieux[e.nom][0]}<small>${L.vol.villes[e.k === 'saut' ? 'bruxelles' : e.id]}</small></span></button>` : '').join('')}</div>`, { opaque:true }); }
-on('volPhase', p => { if(p === 'monte'){ $('fondu').className = 'on'; setTimeout(() => { if(ev){ R.theme('mons', 'dore'); $('fondu').className = ''; } }, 420); } else if(p === 'pose') audio.music('accueil'); }); on('volVille', n => ev && ev.ville(n));
+on('volPhase', p => { if(p === 'monte') arrivee(); else if(p === 'pose') audio.music('accueil'); }); on('volVille', n => ev && ev.ville(n));
 
 export function pause(){ if(bb) return; if(ev){ if(S.mode === 'vol' || ev.pret) ev.pause(true); return; }
   if(S.mode !== 'play') return; setMode('pause'); R.view.mode = 'aire'; audio.setDim(true); setFrom = 'pause'; pauseScreen();
@@ -347,11 +352,12 @@ export function loop(now){
 }
 export function step(dt){
   if(ev && ev.place){ S.t += dt; audio.tick(S, dt, R.view.vehicle, false); ev.pas(dt); return; }
-  const m = S.mode; if(m === 'play' || m === 'dying' || m === 'title' || m === 'pause' || m === 'finale' || m === 'station' || m === 'balade' || m === 'vol') frame(dt); else if(m === 'volpause') return void (menuOpaque || R.draw(dt*.0001)); else { S.t += dt; if(S.fin) S.fin.t += dt; else if((m === 'leveldone' || m === 'bonusdone') && S.arrivee){ apresArrivee(dt); if(endMode && versBonus() && performance.now() > endMode[1] - 380) $('fondu').className = 'on'; } else if(m === 'leveldone' || m === 'bonusdone'){ S.pos += S.speed*.8*dt; for(const o of S.opp) o.s += o.spd*dt; } }
+  if(att && att.attend) return;
+  const m = S.mode; if(m === 'play' || m === 'dying' || m === 'title' || m === 'pause' || m === 'finale' || m === 'station' || m === 'balade' || m === 'vol') frame(dt); else if(m === 'volpause') return void (menuOpaque || att && att.vue(S.vol, dt*.0001) || R.draw(dt*.0001)); else { S.t += dt; if(S.fin) S.fin.t += dt; else if((m === 'leveldone' || m === 'bonusdone') && S.arrivee){ apresArrivee(dt); if(endMode && versBonus() && performance.now() > endMode[1] - 380) $('fondu').className = 'on'; } else if(m === 'leveldone' || m === 'bonusdone'){ S.pos += S.speed*.8*dt; for(const o of S.opp) o.s += o.spd*dt; } }
   if(endMode && performance.now() > endMode[1]){ const e = endMode[0]; endMode = null; if(e === 'leveldone'){ if(versBonus()) passeFrontiere(); else levelDone(); } else if(e === 'bonusdone') bonusDone(); else over(); }
   if(!screen && !ev){ hud(); mirror(dt); } if(screen === 'pause' && (bub += dt) > 4.6){ bub = 0; const b = $('bubble'); if(b){ b.textContent = pick(L.guy); b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); } }
   if(screen === 'train'){ const n = Math.floor(R.view.quai/R.GORGEE); if(n !== gorgees){ gorgees = n; const b = $('bubble'); b.textContent = n >= 11 ? L.quai.fin : L.quai.suite[(n - 1) % L.quai.suite.length]; b.classList.remove('in'); void b.offsetWidth; b.classList.add('in'); audio.sfx('glou1', n % 6); } }
-  audio.tick(S, dt, R.view.vehicle, S.sky === 'pluie'); if(!menuOpaque) R.draw(dt);
+  audio.tick(S, dt, R.view.vehicle, S.sky === 'pluie'); if(att && att.vue(S.vol, dt)) return; if(!menuOpaque) R.draw(dt);
 }
 export function start(){
   store.load(); const nav = (navigator.language || 'fr').slice(0, 2).toLowerCase(); setLang(D().lang || (LANGS[nav] ? nav : 'fr')); R.setSignText(signText); R.view.calm = D().calm; audio.setVolumes(D().music, D().sound); applyCar(); R.setQuality(D().quality); tour = nextStage().tour; title(); addEventListener('resize', R.resize); document.addEventListener('pointerdown', audio.unlock, { once:false, passive:true }); prev = performance.now(); requestAnimationFrame(loop); document.body.classList.add('ready'); setTimeout(preload, 600);
