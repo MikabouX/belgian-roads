@@ -1,9 +1,9 @@
 // Textes propres à la télé : on ne glisse pas sur un écran, on pousse la croix et on appuie sur un bouton. Le reste vient de src/js/lang.
 import fr from '../../src/js/lang/fr.js'; import nl from '../../src/js/lang/nl.js'; import en from '../../src/js/lang/en.js';
 const VOL = {
-  fr:{ aide:'Stick gauche ou croix pour piloter', passer:'A : passer', turbo:'A : turbo', decolle:'A : décoller', saute:'A : saute !', ouvre:'A : parachute !', fini:'A : terminer', pose:'Stick droit pour regarder tout autour de toi' },
-  nl:{ aide:'Linkerstick of kruis om te vliegen', passer:'A: overslaan', turbo:'A: turbo', decolle:'A: opstijgen', saute:'A: spring!', ouvre:'A: parachute!', fini:'A: klaar', pose:'Rechterstick om rond te kijken' },
-  en:{ aide:'Left stick or D-pad to fly', passer:'A: skip', turbo:'A: turbo', decolle:'A: take off', saute:'A: jump!', ouvre:'A: parachute!', fini:'A: finish', pose:'Right stick to look all around you' },
+  fr:{ aide:'Stick gauche ou croix pour piloter', passer:'A : passer', turbo:'A : turbo', decolle:'A : décoller', saute:'A : saute !', lache:'A : lâcher', ouvre:'A : parachute !', fini:'A : terminer', pose:'Stick droit pour regarder tout autour de toi' },
+  nl:{ aide:'Linkerstick of kruis om te vliegen', passer:'A: overslaan', turbo:'A: turbo', decolle:'A: opstijgen', saute:'A: spring!', lache:'A: laat los', ouvre:'A: parachute!', fini:'A: klaar', pose:'Rechterstick om rond te kijken' },
+  en:{ aide:'Left stick or D-pad to fly', passer:'A: skip', turbo:'A: turbo', decolle:'A: take off', saute:'A: jump!', lache:'A: drop', ouvre:'A: parachute!', fini:'A: finish', pose:'Right stick to look all around you' },
 };
 const T = {
   fr:{ ui:{ bebeFin:'Pour sortir : appuie trois fois de suite sur Menu.', bebeX:'Parents : Menu trois fois pour sortir' }, tut:{ right:'Pousse à droite pour changer de bande', left:'Et à gauche', up:'Pousse vers le haut pour accélérer', down:'Et vers le bas pour ralentir', vite:'Maintenant, pousse vers le haut pour rouler à fond', radar:'Un radar arrive ! Quand le bouton A clignote en rouge, appuie dessus pour freiner', police:'La police te guette au bord de la route. Appuie sur A : les phares vont l’éblouir', flanc:'Une voiture vient à ta hauteur. Pousse vers elle : un coup de flanc, et elle sort de la route', camion:'Quand il est à ta hauteur, traverse deux bandes d’un coup : pousse deux fois, très vite', frites:'Trois cornets de frites font une tempête. Appuie sur X pour vider la route', fusee:'Un bouchon ! Appuie sur Y : la fusée passe au-dessus', passer:'Passer le didacticiel : bouton Menu' }, rate:{ radar:'Flashé ! On recommence : appuie sur A avant le radar', camion:'Pas assez d’élan. Laisse une bande vide entre vous, et pousse deux fois très vite', frites:'Trop tard ! On recommence : appuie sur X avant d’arriver dessus', fusee:'Trop tard ! On recommence : appuie sur Y avant le bouchon' },
@@ -17,6 +17,7 @@ const T = {
     cam:'Flat out, button A flashes red: press it to brake', aide:['Change lane and speed', 'Headlights, oil, cannon', 'Can', 'Fries storm', 'Rocket', 'All the way left, all the way right', 'Second action (bell)', 'Pause'], croix:'D-pad or stick', autres:'The remote works too: swipe to drive, click to act, Play/Pause for fries and rocket.' },
 };
 for(const [L, v] of [[fr, VOL.fr], [nl, VOL.nl], [en, VOL.en]]){ const { pose, ...r } = v; Object.assign(L.vol, r); L.vol.aides.pose = pose; L.libre.aide = L.vol.aide; }
+fr.juke.aide = 'A pour écouter un titre, A encore pour l’arrêter.'; nl.juke.aide = 'A om een titel te beluisteren, nog eens A om te stoppen.'; en.juke.aide = 'A to play a title, A again to stop it.';
 for(const [L, t] of [[fr, T.fr], [nl, T.nl], [en, T.en]]){ Object.assign(L.ui, t.ui); Object.assign(L.tut, t.tut); Object.assign(L.tut.rate, t.rate); for(const k in t.lecons) if(L.lecons[k]) L.lecons[k] = [L.lecons[k][0], t.lecons[k]]; if(L.dangers.cam) L.dangers.cam = [L.dangers.cam[0], t.cam]; }
 export const aide = c => T[c] || T.fr;
 // Consignes enregistrées qui disent « glisse » ou « touche » : sur la télé, le texte suffit.

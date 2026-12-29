@@ -354,7 +354,8 @@ input{width:560;height:66;dessin:curseur;radius:20}
 #vol .c b{size:38;weight:900;line-height:1.1;color:#ffcf2e}
 #vol .c small{display:block;size:27;weight:700;color:#c9d6ea}
 #vol .c p{size:30;weight:600;line-height:1.3}
-#vol .m{couche:6;top:250;size:64;weight:900;color:#ffcf2e;max-width:1300;text-align:center;opacity:0;anim:none}
+#vol .m{couche:6;top:250;display:flex;dir:row;align:center;justify:center;gap:20;size:64;weight:900;color:#ffcf2e;max-width:1300;text-align:center;opacity:0;anim:none}
+#vol .m svg{width:84;height:84;color:#ffcf2e}
 #vol .m.in{opacity:1;anim:message 2.4}
 #vol .h{couche:6;top:84;max-width:1200;size:40;weight:800;text-align:center;ombre:#000000d0;transition:.4}
 #vol .h.non{opacity:0}
@@ -381,6 +382,16 @@ input{width:560;height:66;dessin:curseur;radius:20}
 .lieux{display:grid;cols:4;gap:24;margin:10 0 34 0}
 .lieux .btn{size:30;padding:20 16;text-align:center;min-height:120}
 .lieux small{display:block;size:25;weight:600}
+.lieux .esc,.lieux .air{display:flex;dir:row;align:center;gap:18;text-align:left;padding:16 22;size:28}
+.lieux .esc span,.lieux .air span{display:block;grow:1}
+.lieux .esc i svg{width:50;height:50;color:#0b1a3a90}
+.lieux .esc i.on svg{color:#ffcf2e}
+.lieux .air svg{width:40;height:40}
+.lieux .air.joue{background:#ffcf2e;color:#1c1c21}
+#vol .fin .petites{display:flex;dir:row;justify:center;gap:5;margin:8 0 12 0}
+#vol .fin .petites svg{width:36;height:36;color:#ffffff38}
+#vol .fin .petites .on svg{color:#ffcf2e}
+#vol .fin .tot{size:36;weight:900;text-align:center;margin:10 0 0 0}
 #boot,#pad,#c{display:none}
 #pops{display:block}
 `;
