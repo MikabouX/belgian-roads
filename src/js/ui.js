@@ -11,7 +11,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.26.2';
+export const VERSION = '2.27.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -148,7 +148,7 @@ let bb = null, coups = [];
 const feuilleKet = () => openSheet(`<h3>${L.ui.bebeT}</h3><p>${L.ui.bebeTxt}</p><p>${L.ui.bebeFin}</p>${btn('bebe', L.ui.bebeGo, 'yellow')}${btn('close', L.ui.close, 'ghost')}`);
 export function toquer(){ if(screen !== 'settings' || sheet) return; const t = Date.now(); coups = coups.filter(v => t - v < 3000); coups.push(t); if(coups.length < 5) return; coups = []; audio.sfx('buy'); feuilleKet(); }
 function bebe(){                                                          // le petit avion et les bonbons volants, au-dessus du pays du vol libre
-  closeSheet(); if(setFrom === 'pause') bank(); const rentre = () => { ev = null; bb = null; S.vol = null; R.sortVol(); startTitle('mons'); title(); }; last = { bebe:true }; R.nommeVilles(L.vol.villes); begin(() => {}); setMode('place'); $('hud').hidden = true; audio.music(null); const a = ev = attenteVol({ T:{ ...L.libre, titre:L.ui.bebeT }, quitte:rentre });
+  closeSheet(); if(setFrom === 'pause') bank(); const rentre = () => { ev = null; bb = null; S.vol = null; R.sortVol(); startTitle('mons'); title(); }; last = { bebe:true }; R.nommeVilles({ ...L.vol.villes, ...Object.fromEntries(Object.entries(L.vol.aeros).map(([k, a]) => ['aero:' + k, a[0]])) }, D().lang); begin(() => {}); setMode('place'); $('hud').hidden = true; audio.music(null); const a = ev = attenteVol({ T:{ ...L.libre, titre:L.ui.bebeT }, quitte:rentre });
   R.chargeLibre(u => a.avance(u)).then(() => { if(a.fini) return; R.theme('mons', 'jour'); R.view.mini = null; debutBebe(); audio.music('loufoque'); a.ote(); ev = null; bb = ecranBebe({ texte:L.ui.bebeX, titre:L.ui.bebeCub, unlock:audio.unlock, quitte:rentre }); }).catch(e => { console.error(e); a.rate(); });
 }
 export const leBebe = () => bb;
@@ -159,14 +159,15 @@ function vol(solo, pret){
   const seul = solo !== undefined; if(seul && !pret){ const t = setTimeout(() => part(), 5000), part = () => { clearTimeout(t); if(part.fait) return; part.fait = 1; vol(solo, true); }; R.chargeOmbres().then(part, part); return; }
   // la carte entre deux villes est le vrai pays du vol libre : il se charge d'abord (sans lui, l'ancienne maquette sert)
   if(!seul && !pret && !R.paysPret()){ last = { vol:true }; begin(() => {}); setMode('place'); $('hud').hidden = true; audio.music(null); const a = ev = attenteVol({ T:{ ...L.libre, titre:L.vol.titre, charge:L.vol.charge }, quitte(){ ev = null; startTitle('mons'); vue = 2; map(); } }), part = () => { if(a.fini) return; a.ote(); ev = null; vol(undefined, true); }; let garde; const veille = () => { clearTimeout(garde); garde = setTimeout(part, 10000); }; veille(); R.chargeLibre(u => { a.avance(u); veille(); }).then(part, part).then(() => clearTimeout(garde)); return; }     // dix secondes sans rien recevoir : on part quand même
-  last = { vol:true }; R.nommeVilles(L.vol.villes); begin(() => { R.theme('mons', 'jour'); debutVol(solo); }); $('hud').hidden = true; audio.music('envol'); const sort = () => { ev = null; if(att){ att.ferme(); att = null; R.resize(); } R.sortVol(); $('fondu').className = ''; };
+  last = { vol:true }; R.nommeVilles({ ...L.vol.villes, ...Object.fromEntries(Object.entries(L.vol.aeros).map(([k, a]) => ['aero:' + k, a[0]])) }, D().lang); begin(() => { R.theme('mons', 'jour'); debutVol(solo); }); $('hud').hidden = true; audio.music('envol'); const sort = () => { ev = null; if(att){ att.ferme(); att = null; R.resize(); } R.sortVol(); $('fondu').className = ''; };
   ev = ecranVol({ L, ic, unlock:audio.unlock, sfx:audio.sfx, quitte(){ sort(); startTitle('mons'); if(seul) lieux(); else { vue = 2; map(); } }, rejoue(){ sort(); vol(solo); }, gagne(){ store.offreVolante(); audio.music('gagne'); emit('fete'); }, survole(){ sort(); D().car = 'volante'; store.save(); applyCar(); tour = vue = 0; startTitle('mons'); map(); toast(L.vol.solution); }, regarde(){ if(att && att.ecran){ ev.dort(true); ev = att.ecran; ev.reveille(); } } }); if(seul && ETAPES[solo].k === 'saut') arrivee();
 }
 // le vol libre : tout le pays en petit avion, sans rien à gagner ; on garde seulement la liste des lieux déjà vus
 function libre(){
-  const T = L.libre, rentre = () => { ev = null; R.sortVol(); startTitle('mons'); vue = 2; map(); }; last = { vol:true }; R.nommeVilles(L.vol.villes); begin(() => {}); setMode('place'); $('hud').hidden = true; audio.music(null); const a = ev = attenteVol({ T, quitte:rentre });
+  const T = L.libre, rentre = () => { ev = null; R.sortVol(); startTitle('mons'); vue = 2; map(); }; last = { vol:true }; R.nommeVilles({ ...L.vol.villes, ...Object.fromEntries(Object.entries(L.vol.aeros).map(([k, a]) => ['aero:' + k, a[0]])) }, D().lang); begin(() => {}); setMode('place'); $('hud').hidden = true; audio.music(null); const a = ev = attenteVol({ T, quitte:rentre });
   R.chargeLibre(u => a.avance(u)).then(() => { if(a.fini) return; R.theme('mons', 'jour'); debutLibre(D().survol); audio.music('envol'); a.ote(); ev = ecranVol({ L, ic, unlock:audio.unlock, sfx:audio.sfx, libre:true, carte(q){ R.view.mini = q; }, quitte:rentre }); }).catch(e => { console.error(e); a.rate(); });
 }
+on('volPose', id => { if(!D().survol.includes('p-' + id)){ D().survol.push('p-' + id); store.save(); } });
 on('volVu', id => { if(!D().survol.includes(id)){ D().survol.push(id); store.save(); } });
 // la fin du vol : la vraie Grand-Place se prépare derrière le noir, le parachute s'y pose, et on s'y promène
 function arrivee(){
