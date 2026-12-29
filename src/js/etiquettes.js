@@ -1,5 +1,5 @@
 // Belgian Roads – la carte entre deux villes : où sont les villes, d'où on regarde, et où poser les noms, tout petits, sans qu'un nom en cache un autre. Calcul seulement ; l'image : rendu-libre.js.
-export const ECH = 128;                                                 // mètres du pays par unité de la carte
+export const ECH = 185;                                                 // mètres du pays par unité de la carte
 const doux = u => u*u*(3 - 2*u), ucl = (t, a, b) => Math.max(0, Math.min(1, (t - a)/(b - a))), DUREE = 4.8, PI = Math.PI;
 /// Les villes, en unités de la carte, autour du milieu du pays : [vers l'est, vers le sud].
 export function posePays(m){ let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for(const [x, y] of m.frontiere){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const c = [(x0 + x1)/2, (y0 + y1)/2]; return { c, lieux:Object.fromEntries(m.lieux.map(l => [l.id, [(l.x - c[0])/ECH, (c[1] - l.s)/ECH]])) }; }
@@ -25,4 +25,13 @@ export function suitNoms(memoire, pts, de, vers, W, H){
     if(!r && gros){ r = essai(0); r.x = Math.max(4, Math.min(W - w - 4, r.x)); r.y = Math.max(4, Math.min(H - h - 4, r.y)); }
     if(!r){ if(memoire[p.id] === undefined) memoire[p.id] = -1; continue; } pris.push(r); for(const q of pts) if(q.id === p.id) pris.push({ x:q.x - r0*.5, y:q.y - r0*.5, w:r0, h:r0, point:1 }); R.push(r);
   } return R;
+}
+/// Où poser les numéros d'autoroute : numéro, longitude, latitude ; le point le plus proche sur l'autoroute elle-même.
+export const ECUS = [['E40', 3.40, 51.10], ['E40', 5.08, 50.72], ['E19', 4.60, 51.33], ['E17', 3.97, 51.10], ['E313', 4.90, 51.14], ['E314', 5.05, 50.96], ['E411', 5.13, 50.16], ['E25', 5.72, 50.30], ['E42', 5.15, 50.54], ['E429', 3.66, 50.665], ['E34', 3.98, 51.21], ['E403', 3.17, 51.0], ['E42', 5.98, 50.47], ['E411', 5.62, 49.72], ['E19', 4.28, 50.62], ['E40', 2.86, 51.14]];
+export function placeEcus(m, P){ return ECUS.map(([n, lo, la]) => { const x = (lo - 4.45)*.636*30*m.geo.f, y = (la - 50.5)*30*m.geo.f; let mieux = 1e9, r = null; for(const [k, R] of m.routes) if(k.startsWith(n)) for(const p of R){ const d = Math.hypot(p[0] - x, p[1] - y); if(d < mieux){ mieux = d; r = p; } } return r && [n, (r[0] - P.c[0])/ECH, (P.c[1] - r[1])/ECH, mieux]; }).filter(Boolean); }
+/// Les numéros d'autoroute, encore plus petits : seulement là où il reste de la place, et jamais sur un nom. Celui qui a dû céder ne revient pas avant la carte suivante.
+export function suitEcus(memoire, E, noms, pts, W, H){
+  const pris = [...noms.map(r => [r.x, r.y, r.w, r.h]), ...pts.map(p => [p.x - 4, p.y - 4, 8, 8])], R = [], f = Math.max(7.6, Math.min(W, H)*.0135), h = f*1.5;
+  for(const e of E){ const w = e.texte.length*f*.56 + f*1.15, x = e.x - w/2, y = e.y - h/2, k = 'ecu' + e.i; if(x < 4 || y < H*.14 || x + w > W - 4 || y + h > H - 4){ if(memoire[k] === 1) memoire[k] = -1; continue; } if(memoire[k] === -1) continue; if(pris.some(q => x < q[0] + q[2] + 3 && q[0] < x + w + 3 && y < q[1] + q[3] + 3 && q[1] < y + h + 3)){ memoire[k] = -1; continue; } memoire[k] = 1; pris.push([x, y, w, h]); R.push({ i:e.i, texte:e.texte, x, y, w, h, f }); }
+  return R;
 }

@@ -412,7 +412,7 @@ function drawParts(dt, v){
 
 // ---------- panneaux avec texte ----------
 const texCache = new Map();
-function signTex(d){ const k = JSON.stringify(d); let t = texCache.get(k); if(!t){ t = drawSign(d); texCache.set(k, t); if(texCache.size > 24){ const o = texCache.keys().next().value; texCache.get(o).dispose(); texCache.delete(o); } } return t; }
+function signTex(d){ const k = JSON.stringify(d); let t = texCache.get(k); if(!t){ t = drawSign(d); texCache.set(k, t); if(texCache.size > 44){ const o = texCache.keys().next().value; texCache.get(o).dispose(); texCache.delete(o); } } return t; }
 let signN = 0;
 export const signe = b => signText(b);
 export function putSign(d, x, y, z, w, h, ry = 0){
@@ -532,7 +532,7 @@ function dessineLibre(dt){
 }
 export { chargeOmbres } from './pierre.js';
 export const chargeLibre = avance => RL.chargeLibre(scene, fx, avance); export const paysPret = () => RL.paysPret();
-export const nommeVilles = t => { RV.nomme(t); RL.nomme(t); };
+export const nommeVilles = (t, l) => { RV.nomme(t); RL.nomme(t, l); };
 export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m, o] of ranges) m.visible = o; solVol.visible = false; RV.range(); RL.range(); uBC.w = 0; cam.near = .3; cam.far = 2200; cam.updateProjectionMatrix(); sun.shadow.camera.near = 1; R3.setClearColor(T.haze, 1); const c = sun.shadow.camera; [c.left, c.right, c.top, c.bottom, c.far] = view.ombre; c.updateProjectionMatrix(); }
 function camera(dt, garage, v){
   const p = S.player, port = W/H < .8, k = Math.min(1, dt*7), sh = (S.shake || 0), fl = p.lift || 0;

@@ -202,3 +202,6 @@ option) any later version, see `/usr/share/common-licenses/GPL-2'.
 
 
 Plans des villes (niveau caché) : relevés à la main d’après OpenStreetMap, © les contributeurs d’OpenStreetMap, licence ODbL (openstreetmap.org/copyright).
+
+Carte de la Belgique (autoroutes, routes nationales, fleuves, lacs, forêts et zones bâties du vol libre et de la carte entre deux villes) : relevée sur OpenStreetMap et simplifiée, © les contributeurs d’OpenStreetMap, licence ODbL 1.0 (openstreetmap.org/copyright). Le relevé lui-même, sous la même licence, est dans le dépôt du jeu : tools/survol/releve/ (github.com/MikabouX/belgian-roads).
+Frontière de la Belgique : Natural Earth, domaine public (naturalearthdata.com).
