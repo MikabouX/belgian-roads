@@ -37,7 +37,7 @@ M.coquillage = B => {    // une coque rose et blanche
   const f = new THREE.Shape(); f.moveTo(-.12, 0); for(let i = 0; i <= 40; i++){ const a = -1.28 + i*.064, r = .72 + .035*Math.cos(i*Math.PI/2); f.lineTo(Math.sin(a)*r, .1 + Math.cos(a)*r); } f.lineTo(.12, 0); f.closePath(); B.geo(new THREE.ExtrudeGeometry(f, { depth:.1, bevelEnabled:true, bevelThickness:.08, bevelSize:.05, bevelSegments:2 }), '#ffe3ea', MATTE, 0, .08, -.05);
   for(let i = -4; i <= 4; i++){ const a = i*.28; for(const q of [-1, 1]) B.geo(new THREE.BoxGeometry(.075 - Math.abs(i)*.004, .56, .05), '#f08fae', MATTE, Math.sin(a)*.46, .18 + Math.cos(a)*.46, q*.12, { rz:-a }); } B.rbox(.46, .17, .22, 0, .0, 0, '#d9738f', MATTE, .06);
 };
-Object.assign(ITEM_SCALE, { biere:1.05, choucroute:.95, glace:.95, lance:.95, gaillette:1, gosette:.74, savon:.9, coquillage:.8 }); Object.assign(TILT, { choucroute:.75, savon:.35, gosette:-.12 });
+Object.assign(ITEM_SCALE, { biere:1.05, choucroute:.95, glace:.95, lance:.95, lancen:.95, pistole:.9, gaillette:1, gosette:.74, savon:.9, coquillage:.8 }); Object.assign(TILT, { choucroute:.75, savon:.35, gosette:-.12 });
 
 // ---------- ce qu'on conduit ----------
 M.p_velo = B => {        // le vélo du dimanche : panier, fanion et cycliste (couleur = maillot et cadre)
@@ -148,6 +148,25 @@ M.george = B => {        // saint Georges sur son cheval blanc
   pillar(B, -.28, 2.3, -1.0, -.36, 1.86, -1.5, .14, '#f2c23a', MATTE); pillar(B, .3, 2.3, -1.0, .56, 2.36, -1.42, .14, '#f2c23a', MATTE); B.ball(.08, .58, 2.38, -1.48, PEAU, MATTE); tete(B, 2.6, null, { z:-1.0 }); B.ball(.215, 0, 2.66, -.98, OR, METAL, { sy:.9, seg:12 }); B.torus(.215, .03, 0, 2.6, -.98, '#f7e2a0', METAL, { rx:Math.PI/2 }); for(let i = 0; i < 5; i++) B.blob(.12, 0, 2.88 + (i < 3 ? i*.08 : .16 - (i - 3)*.1), -.94 + i*.1, i % 2 ? '#ffffff' : '#d9282e', MATTE);
 };
 M.georgelance = B => { for(let i = 0; i < 9; i++) B.geo(new THREE.CylinderGeometry(.05, .05, .36, 8), i % 2 ? '#f7f3ea' : '#c8202b', MATTE, 0, 0, .6 - i*.36, { rx:Math.PI/2 }); B.geo(new THREE.ConeGeometry(.1, .42, 8), CH, METAL, 0, 0, -2.66, { rx:-Math.PI/2 }); B.geo(new THREE.ConeGeometry(.2, .24, 10), OR, METAL, 0, 0, .1, { rx:-Math.PI/2 }); };
+M.agent = B => {         // un policier d'autrefois, casque et gants blancs : il tend le pistolet de saint Georges
+  marcheur(B, '#22305a', '#22305a'); B.rbox(.52, .64, .3, 0, .76, 0, '#22305a', MATTE, .1); B.box(.53, .08, .31, 0, .94, 0, '#f7f7f2', MATTE); for(const s of [-1, 1]){ pillar(B, s*.24, 1.28, 0, s*.13, 1.17, -.42, .12, '#22305a', MATTE); B.ball(.07, s*.125, 1.175, -.45, '#fbfbf7', MATTE); } tete(B, 1.6, '#4a3020'); B.ball(.21, 0, 1.68, 0, '#fbfbf7', MATTE, { sy:.85 }); B.cyl(.27, .27, .025, 0, 1.64, 0, '#fbfbf7', MATTE, { seg:14 });
+};
+M.cybele = B => {        // Cybèle, en jaune et noir : elle relève les Chin-Chins
+  marcheur(B, '#ffcf2a', '#ffcf2a'); B.geo(new THREE.CylinderGeometry(.18, .44, 1.0, 12), '#ffcf2a', MATTE, 0, .58, 0); B.rbox(.46, .4, .27, 0, 1.0, 0, '#ffcf2a', MATTE, .09); B.box(.47, .07, .28, 0, 1.02, 0, '#23262d', MATTE); tete(B, 1.62, '#6b4020'); B.torus(.16, .025, 0, 1.74, 0, OR, METAL, { rx:Math.PI/2, seg2:14 });
+};
+// les armes de saint Georges. « i » : en main, la pointe vers -z ; l'autre : debout, à ramasser
+const TOUR = (B, c1, c2, base) => { for(let i = 0; i < 9; i++) B.geo(new THREE.CylinderGeometry(.05, .05, .36, 8), i % 2 ? c1 : c2, MATTE, 0, 0, .6 - i*.36, { rx:Math.PI/2 }); B.geo(new THREE.ConeGeometry(.1, .42, 8), CH, METAL, 0, 0, -2.66, { rx:-Math.PI/2 }); B.geo(new THREE.ConeGeometry(.2, .24, 10), OR, METAL, 0, 0, .1, { rx:-Math.PI/2 }); };
+M.i_lancen = B => TOUR(B, '#fbfbf7', '#23262d');                       // la lance noire et blanche, celle qui ne se brise pas
+M.lancen = B => { for(let i = 0; i < 9; i++) B.cyl(.055, .055, .24, 0, i*.24, 0, i % 2 ? '#fbfbf7' : '#23262d', MATTE, { seg:8 }); cone(B, .1, .42, 0, 2.14, 0, CH, METAL, { seg:8 }); cone(B, .2, .22, 0, .5, 0, OR, METAL); const s = new THREE.Shape(); s.moveTo(0, .24); s.lineTo(.72, .02); s.lineTo(0, -.24); s.closePath(); B.geo(new THREE.ShapeGeometry(s), '#ffffff', GLOW, .05, 1.78, 0); };
+M.i_bout = B => { for(let i = 0; i < 4; i++) B.geo(new THREE.CylinderGeometry(.05, .05, .36, 8), i % 2 ? '#f7f3ea' : '#c8202b', MATTE, 0, 0, .6 - i*.36, { rx:Math.PI/2 }); for(let i = 0; i < 5; i++) B.geo(new THREE.ConeGeometry(.02, .2 + (i % 3)*.07, 4), '#e2c79a', MATTE, Math.cos(i*1.3)*.03, Math.sin(i*1.3)*.03, -.78, { rx:-Math.PI/2 + (i - 2)*.12 }); B.geo(new THREE.ConeGeometry(.2, .24, 10), OR, METAL, 0, 0, .1, { rx:-Math.PI/2 }); };      // ce qui reste d'une lance cassée
+M.i_sabre = B => {       // le sabre : lame courbe, garde dorée
+  for(let i = 0; i < 9; i++){ const u = i/9; B.geo(new THREE.BoxGeometry(.026, .085 - .045*u*u, .2), CH, METAL, 0, .16*u*u, -.2 - i*.185, { rx:.17*u }); } B.geo(new THREE.ConeGeometry(.03, .16, 5), CH, METAL, 0, .155, -1.84, { rx:-Math.PI/2 + .17 }); B.geo(new THREE.CylinderGeometry(.034, .034, .24, 8), '#3a2a1e', MATTE, 0, 0, .06, { rx:Math.PI/2 }); B.torus(.1, .018, 0, -.07, .05, OR, METAL, { ry:Math.PI/2, seg2:14 }); B.geo(new THREE.CylinderGeometry(.09, .09, .03, 12), OR, METAL, 0, 0, -.09, { rx:Math.PI/2 });
+};
+M.i_pistole = B => {     // un vieux pistolet de fête, à silex : bois et laiton, gueule évasée
+  pillar(B, 0, -.26, .30, 0, .02, .06, .15, '#8a5a2e', MATTE); B.ball(.09, 0, -.28, .32, OR, METAL); B.rbox(.11, .13, .52, 0, -.05, -.16, '#8a5a2e', MATTE, .04); B.geo(new THREE.CylinderGeometry(.05, .05, .72, 12), CH, METAL, 0, .07, -.30, { rx:Math.PI/2 }); B.geo(new THREE.CylinderGeometry(.05, .10, .16, 12), OR, METAL, 0, .07, -.72, { rx:Math.PI/2 }); B.geo(new THREE.CylinderGeometry(.075, .075, .012, 12), '#17191d', MATTE, 0, .07, -.803, { rx:Math.PI/2 }); for(const z of [-.12, -.42]) B.torus(.058, .016, 0, .07, z, OR, METAL, { seg2:14 });
+  pillar(B, .07, .06, .06, .08, .2, .13, .035, OR, METAL); B.ball(.03, .08, .21, .13, '#4b515c', METAL); B.torus(.06, .013, 0, -.12, -.02, OR, METAL, { ry:Math.PI/2, seg2:12 });
+};
+M.pistole = B => { const c = new Builder(); M.i_pistole(c); shift(B, c, 0, .62, 0, Math.PI/2, 0, 1.5); };
 M.klaxon = B => {        // vieux klaxon à poire
   const p = [[.07, 0], [.075, .5], [.1, .78], [.2, 1.0], [.4, 1.16], [.52, 1.2]].map(v => new THREE.Vector2(v[0], v[1])); B.geo(new THREE.LatheGeometry(p, 18), '#e0a92c', METAL, 0, .5, 0, { rz:-1.15 }); B.torus(.52, .035, 1.09, .99, 0, '#f7d980', METAL, { ry:Math.PI/2, rz:0, seg2:22, rx:0 }); B.geo(new THREE.CylinderGeometry(.13, .13, .16, 12), '#b98420', METAL, -.02, .49, 0, { rz:-1.15 }); B.blob(.36, -.36, .33, 0, '#1d2027', METAL, { d:2, sx:1.25, sy:.95, rz:.4 });
 };

@@ -11,6 +11,7 @@ const model = n => n.includes('+') ? figure(n) : simple(n);
 import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-rue.js'; import './modeles-vol.js';
 import * as RB from './rendu-balade.js';
 import * as RV from './rendu-vol.js'; import * as RL from './rendu-libre.js';
+import { seBat } from './lumecon.js';
 import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js';
 import { paintSkyline, drawSign, SIL_W, SIL_H } from './scenery.js';
 
@@ -390,7 +391,7 @@ export let streaksOnRoad;
 const PK = {
   spark:{ n:'s', c:['#ffd27a', '#ff9a3c', '#fff3c9'], sz:[.14, .34], v:8, up:5, g:16, life:.6 }, gold:{ n:'s', c:['#ffe07a', '#ffc12e', '#ffffff'], sz:[.25, .5], v:4, up:4, g:4, life:.7 },
   smoke:{ n:'m', c:['#8d8f96', '#6d7078', '#a5a7ad'], sz:[.8, 1.8], v:1.6, up:2, g:-1.2, life:1.3, grow:2.2 }, dust:{ n:'m', c:['#b9ab92', '#a59a86'], sz:[.6, 1.2], v:3, up:1.4, g:0, life:.7, grow:2.4 }, spray:{ n:'m', c:['#c6cede', '#aeb8cc'], sz:[.4, .8], v:1.4, up:1.5, g:3, life:.4, grow:2.2 },
-  fire:{ n:'s', c:['#ff8a1e', '#ffb52e', '#ff5a14', '#ffe08a'], sz:[.9, 2.2], v:5, up:5, g:-1.5, life:.75 }, caramel:{ n:'b', c:['#c47a2c', '#a85f1c', '#e3a350'], box:[.24, .17, .24], v:6, up:4.5, g:13, life:1 }, mousse:{ n:'m', c:['#ffffff', '#f7efd8'], sz:[.07, .19], v:.8, up:2.1, g:5, life:.65, grow:.8 },
+  bois:{ n:'b', c:['#c8202b', '#f7f3ea', '#e2c79a'], box:[.07, .07, .42], v:6, up:6, g:14, life:1.1 }, fire:{ n:'s', c:['#ff8a1e', '#ffb52e', '#ff5a14', '#ffe08a'], sz:[.9, 2.2], v:5, up:5, g:-1.5, life:.75 }, caramel:{ n:'b', c:['#c47a2c', '#a85f1c', '#e3a350'], box:[.24, .17, .24], v:6, up:4.5, g:13, life:1 }, mousse:{ n:'m', c:['#ffffff', '#f7efd8'], sz:[.07, .19], v:.8, up:2.1, g:5, life:.65, grow:.8 },
   chou:{ n:'b', c:['#86cc52', '#5a9c34', '#b9e58c'], box:[.24, .05, .2], v:5.5, up:4.6, g:11, life:1.1 },
   ecume:{ n:'m', c:['#ffffff', '#dff4fb', '#bfe6f2'], sz:[.14, .42], v:3.4, up:4.2, g:11, life:.7, grow:1.2 }, sable:{ n:'m', c:['#e6d3a0', '#d3bd86'], sz:[.4, .9], v:2, up:1.8, g:2, life:.6, grow:2 }, suie:{ n:'m', c:['#3c3a38', '#57534e'], sz:[.4, .9], v:2, up:1.6, g:1, life:.6, grow:2.2 }, crin:{ n:'b', c:['#e8d28a', '#f0dfa4', '#5bb25a'], box:[.06, .5, .06], v:5, up:6, g:9, life:1.3 },
   fat:{ n:'m', c:['#ffbe2a', '#f0a512', '#ffd766'], sz:[.3, .75], v:4.6, up:3.2, g:13, life:.75, grow:.9 }, fries:{ n:'b', c:['#ffd34d', '#f2b92e', '#ffe28a'], box:[.12, .7, .12], v:7, up:7, g:13, life:1.4 }, confetti:{ n:'b', c:['#e8413a', '#ffd02e', '#2f74c4', '#3fae5f', '#1d2027', '#ffffff'], box:[.22, .3, .03], v:8, up:9, g:6, life:2.6 }, feather:{ n:'b', c:['#ffffff', '#f3efe6'], box:[.12, .4, .03], v:4, up:4.5, g:3.5, life:2 }, glass:{ n:'b', c:['#cfe6f7', '#9fb9cc'], box:[.1, .1, .05], v:6, up:4, g:16, life:.8 },
@@ -544,9 +545,9 @@ function camera(dt, garage, v){
   if(view.mode === 'station'){ RD.cameraStation(cam, port, W, H); return; }
   if(view.mode === 'quai'){ RD.cameraQuai(cam, port, W, H); return; }
   const title = S.mode === 'title', fin = S.fin ? lisse(S.fin.t, .5, 2) : 0;
-  const tx = p.x*(port ? .74 : .5) - (port ? .6 : .4) + (p.x > .05 ? largeur(PPOS())*.92 : 0), ty = (port ? 6.6 : 4.7) + (S.haut || 0)*.34 + (view.vehicle === 'volante' ? fl*5.1 : fl*2.6*(1 - view.tun)) - view.tun*.9 - (title ? 1.2 : 0) + penteIci*7, tz = port ? -1.3 : -.6;
+  const duel = seBat(), tx = p.x*(port ? .74 : .5) - (port ? .6 : .4) + (p.x > .05 ? largeur(PPOS())*.92 : 0) + (duel ? (S.doudou.x - p.x)*.24 : 0), ty = (port ? 6.6 : 4.7) + (S.haut || 0)*.34 + (view.vehicle === 'volante' ? fl*5.1 : fl*2.6*(1 - view.tun)) - view.tun*.9 - (title ? 1.2 : 0) + penteIci*7, tz = port ? -1.3 : -.6;
   camS.x += (tx - camS.x)*k; camS.y += (ty - camS.y)*Math.min(1, dt*4); camS.z += (tz - camS.z)*k; camS.roll += (-(p.vx || 0)*.0035 - camS.roll)*Math.min(1, dt*5);
-  const boost = S.mode === 'play' ? [0, 2.5, 9, 14][S.gear] + (S.fly > 0 ? 9 : 0) - 6*Math.min(1, S.drag || 0) : 2.5; camS.fov += (boost - camS.fov)*Math.min(1, dt*3);
+  const boost = S.mode === 'play' ? [0, 2.5, 9, 14][S.gear] + (S.fly > 0 ? 9 : 0) - 6*Math.min(1, S.drag || 0) - duel*(port ? 4 : 8) : 2.5; camS.fov += (boost - camS.fov)*Math.min(1, dt*3);
   const hf = (port ? 58 : 0) + (port ? camS.fov : 0); let vf = port ? THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(hf/2))/(W/H))) : 52 + camS.fov*.8; vf = Math.min(vf, 104); if(!S.fin) panneau = 0;
   cam.fov = vf; cam.position.set(camS.x + (sh ? rand(-1, 1)*sh*.45 : 0), camS.y + (sh ? rand(-1, 1)*sh*.4 : 0) + (v > 30 ? Math.sin(time*31)*.012 : 0), camS.z);
   _q.setFromEuler(_e.set((port ? -.262 - fl*.05 : -.17 - fl*.06) - penteIci*.8, 0, camS.roll)); cam.quaternion.copy(_q); if(fin > 0){ finCam(fin, port, dt, sh); return; } if(S.scene){ RB.cameraBalade(cam, port, W, H); return; } cam.setViewOffset(W, H, (title || view.banner) && !port ? -W*(view.banner ? .19 : -.17) : 0, port ? -H*.04 : 0, W, H); cam.updateProjectionMatrix();

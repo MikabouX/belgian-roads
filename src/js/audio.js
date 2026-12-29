@@ -48,8 +48,9 @@ export async function radio(lang, id){
   }catch(e){ if(voix === moi) voix = null; }                            // hors ligne : le texte suffit
 }
 // Consignes du didacticiel et des mini-leçons : la même voix, sans les notes de la radio. Rend la durée, en secondes (0 : pas de voix).
+const SANS_VOIX = ['l-lance'];                                             // consigne changée, voix pas encore refaite : le texte suffit
 export async function consigne(lang, id){
-  if(!ctx || ctx.state !== 'running' || vols.f <= 0 || !VOIX.includes(lang)) return 0; radioStop(); const moi = voix = { id, consigne:true };
+  if(SANS_VOIX.includes(id) || !ctx || ctx.state !== 'running' || vols.f <= 0 || !VOIX.includes(lang)) return 0; radioStop(); const moi = voix = { id, consigne:true };
   try{ const r = await fetch(`audio/radio/${lang}-${id}.mp3`); if(!r.ok) throw 0; const b = await ctx.decodeAudioData(await r.arrayBuffer()); if(voix !== moi) return 0;
     baisse(.35); const s = moi.s = ctx.createBufferSource(); s.buffer = b; s.connect(voc); s.start(ctx.currentTime + .1); moi.fin = performance.now() + b.duration*1000 + 100; s.onended = () => { if(voix === moi){ voix = null; baisse(1); } }; return b.duration;
   }catch(e){ if(voix === moi) voix = null; return 0; }
@@ -112,6 +113,9 @@ const FX = {
   saut(){ tone(230, .22, { type:'triangle', to:700, v:.3 }); tone(460, .2, { to:1300, v:.08, t:.02 }); noise(.16, { f:800, to:2400, v:.14 }); }, moto(){ tone(88, .75, { type:'sawtooth', to:310, v:.3, lp:1100 }); tone(176, .75, { type:'square', to:600, v:.1, lp:1500 }); noise(.7, { f:500, to:2200, v:.2, a:.08 }); },
   figure(){ noise(.5, { f:400, to:3200, v:.2, a:.15, q:.9 }); [0, 5, 9, 12, 17].forEach((n, i) => tone(523*Math.pow(2, n/12), .2, { type:'triangle', v:.17, t:.05 + i*.06 })); },
   dragon(k = 1){ corne(0, [[0, 150], [.12, 118], [.7, 62]], .75, .55*k, { f:420, q:.7, r:27 }); noise(.7, { f:380, to:140, v:.26*k, q:.6 }); }, fouet(){ noise(.16, { f:500, to:5200, v:.4, q:.9 }); noise(.05, { f:4800, v:.8, t:.15, q:.5 }); tone(240, .1, { to:80, v:.25, t:.15 }); },
+  crac(){ noise(.05, { f:2600, v:.7, q:.6 }); noise(.16, { f:1500, to:380, v:.5, q:.7, t:.015 }); tone(420, .09, { type:'square', to:120, v:.2, lp:1500 }); for(let i = 0; i < 4; i++) noise(.03, { f:3000 + Math.random()*1800, v:.24, t:.06 + i*.045 + Math.random()*.02, q:1.4 }); },      // une lance de bois qui casse
+  clic(){ noise(.02, { f:3400, v:.4 }); tone(1700, .03, { type:'square', v:.07, lp:4200 }); noise(.02, { f:2200, v:.3, t:.13 }); for(let i = 0; i < 9; i++) tone(300 + Math.random()*240, .11, { type:'sawtooth', to:380 + Math.random()*260, v:.03, t:.5 + i*.075, a:.02, lp:1400 }); },      // enrayé, et la foule rit
+  pan(){ noise(.07, { f:1700, v:.7, q:.5 }); noise(.5, { f:640, to:150, v:.6, q:.5, type:'lowpass' }); tone(150, .22, { to:52, v:.42 }); noise(.7, { f:2600, to:900, v:.09, t:.08, q:.5 }); },      // un gros pétard de fête
   foule(k = 1){ noise(1.5*k + .4, { f:820, to:1150, v:.5*k, q:.8, a:.16 }); noise(1.3*k + .3, { f:2100, v:.2*k, q:.7, a:.2 }); for(let i = 0; i < 12*k; i++) tone(260 + Math.random()*260, .35 + Math.random()*.4, { type:'sawtooth', to:240 + Math.random()*420, v:.035, t:Math.random()*.6*k, a:.06, lp:1300 }); },
   cloche(){ for(const [t, f] of [[0, 523], [.42, 415], [.84, 466], [1.26, 311]]) for(const [m, v, d] of [[1, .2, 1.3], [2.01, .08, .8], [2.76, .05, .5]]) tone(f*m, d, { v, t }); }, glou1(n = 1){ tone(210 + (n % 12)*16, .1, { to:430 + (n % 12)*26, v:.26 }); noise(.1, { f:1800, v:.05 }); },
   note(n = 0){ const f = 523*Math.pow(2, n/12); for(const [m, v, d] of [[1, .26, 1.5], [2.01, .10, .9], [2.76, .06, .5], [.5, .10, 1.2]]) tone(f*m, d, { v, a:.004 }); noise(.03, { f:4200, v:.12 }); },                                        // une cloche du carillon, à sa hauteur

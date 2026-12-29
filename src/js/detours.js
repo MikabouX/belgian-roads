@@ -4,6 +4,7 @@ import { S, PPOS, vel, emit, sfx, msg, pop, gain, rand, pick, clamp, shuffle, we
 import { VIES, VOIE, LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
 import { traverse } from './issue.js';
 import { RANGS_BALADE, rangeeBalade, updateBalade } from './balade.js';
+import { passePrete, lanceArme, volArme, armeVoulue, updateLumecon } from './lumecon.js';
 
 // ---------- ce qu'on croise ----------
 const GENS = { pieton:1, diable:1, velo:1, trottinette:1, motard:1, chien:1, lapin:1 };   // ils sautent de côté
@@ -13,7 +14,7 @@ const AUTO = { digue:['cuistax', 1.6, 3], dinant:['baignoire', 1.6, 2.6], ravel:
 const PASSE = { digue:['pieton', .8, .7, 1.3, 2.1], balade:['pieton', .8, .7, 1.1, 1.8], dinant:['kayak', 3, 1, 1.4, 2.1], ravel:['chien', 1, 1, 2, 3.4], terril:['wagonnet', 1.9, 1.5, 1.5, 2.3], dunes:['lapin', .8, .8, 2.2, 3.4] };   // qui traversent : … et allure
 const RANGS = {
   digue:  [['ligne', 34], ['auto', 24], ['passe', 24], ['duo', 11], ['ballon', 8], ['mouette', 8], ['cadeau', 7]],
-  doudou: [['lance', 60], ['diable', 30], ['cadeau', 8]],
+  doudou: [['vide', 60], ['diable', 30], ['cadeau', 8]],                // les armes à passer à saint Georges : lumecon.js
   terril: [['ligne', 24], ['auto', 14], ['tremplin', 26], ['rocher', 20], ['boue', 10], ['passe', 10], ['cadeau', 7]],
   ravel:  [['ligne', 30], ['auto', 17], ['face', 22], ['passe', 15], ['chicane', 13], ['duo', 9], ['cadeau', 8]],
   dinant: [['ligne', 32], ['auto', 24], ['passe', 18], ['bouee', 15], ['canard', 9], ['remous', 11], ['cadeau', 7]],
@@ -41,7 +42,7 @@ export function rangeeDetour(arr){
   const motif = weighted(RANGS[k]); if(k === 'balade'){ const q = rangeeBalade(motif, { P, b, arr, meet, met, prend, item, fixe, libres, pr }); if(q !== null) return gap + q; }
   switch(motif){
     case 'ligne': file(6, 4.2); break;
-    case 'lance': if(S.objs.filter(o => o.item === 'lance').length < 3){ item(pick([0, 1, 2, 3].filter(l => l !== S.derLance)), meet, 0); S.derLance = S.objs[S.objs.length - 1].lane; gap *= .55; } break;
+    case 'vide': gap *= .55; break;
     case 'auto': { const [type, w, len] = AUTO[k]; for(const l of libres.slice(0, Math.min(deux(.28), Math.max(0, libres.length - 1)))){ const spd = b*rand(.4, .58); met({ type, lane:l, x:LANE_X[l], s:P + arr*(1 - spd/b), w, l:len, spd, v0:spd, hit:true, solid:true, color:pick(COULEURS) }); prend(l, 4); } break; }
     case 'passe': {                                                   // il vient du bord et sera dans la bande « l » quand tu arrives à sa hauteur
       const [type, w, len, v1, v2] = PASSE[k]; for(const l of libres.slice(0, type === 'kayak' || etroit ? 1 : deux(.35))){ const vm = rand(v1, v2), g = LANE_X[l] + 8.4, q = 8.8 - LANE_X[l], dir = g < 5 ? -1 : q < 5 ? 1 : pick([-1, 1]), dist = (dir > 0 ? g : q) + (type === 'kayak' ? 2.5 : 0); fixe(type, l, w, len, { lane:-1, x:LANE_X[l] - dir*dist, vx:dir*vm, depart:dist/vm, free:true, color:pick(COULEURS), qui:Math.floor(Math.random()*8) }); } break; }
@@ -107,14 +108,14 @@ export function rebond(o){ o.hit = false; o.ko = { vx:(o.x - S.player.x)*4 + ran
 const devant = (types, loin) => { const P = PPOS(), v = vel(), p = S.player; return S.objs.filter(o => types[o.type] && !o.plonge && !o.skid && !o.coule && !o.ko && o.s > P + 1 && o.s < P + loin && Math.abs((o.depart !== undefined ? traverse(o, P, v, (o.s - P)/v) : o.x) - p.x) < 1 + o.w/2); };
 const PRET = {
   sonnette:() => devant({ pieton:1, chien:1 }, 36).some(o => !o.casque),
-  lance:() => { const d = S.doudou; return S.bonus.n > 0 && d.st !== 'pris' && d.off < 30 && Math.abs(d.x - S.player.x) < 2.2; },
+  lance:() => passePrete(),
   seau:() => devant({ baignoire:1, kayak:1 }, 26).length > 0,
   saut:() => { if(S.saut) return false; const v = vel(), P = PPOS() + 2.7; return S.objs.some(o => { const g = o.s - P, r = v - (o.spd || 0); return o.mur && o.hit && g > r*.1 + .3 && g < r*SAUT.bouton[0]*.9 - 3.4; }); },   // juste avant le mur : le saut passera
   figure:() => !!S.saut && !S.figure && S.saut.T - S.saut.t > SAUT.figure,
 };
 // n = 1 : le grand bouton ; n = 2 : le deuxième, quand le niveau en a un (la sonnette du RAVeL)
 export function actionDetour(n = 1){
-  const B = BONUS[S.bonus.kind], a = n === 2 ? B.act2 : B.act; if(!a) return null; const charge = 1 - (n === 2 ? S.actT2 : S.actT); return { quoi:a, pret:charge >= 1 && !S.fly && PRET[a](), charge };
+  const B = BONUS[S.bonus.kind], a = n === 2 ? B.act2 : B.act; if(!a) return null; const charge = 1 - (n === 2 ? S.actT2 : S.actT); return { quoi:a, arme:a === 'lance' ? S.bonus.arme || armeVoulue() || 'pistole' : undefined, pret:charge >= 1 && !S.fly && PRET[a](), charge };
 }
 
 export function useActionDetour(n = 1){
@@ -122,7 +123,7 @@ export function useActionDetour(n = 1){
   if(n === 2) S.actT2 = 1; else S.actT = 1; emit('vib', 25);
   switch(a){
     case 'sonnette': { sfx('klaxon'); emit('sonne'); const q = devant({ pieton:1, chien:1 }, 38).filter(o => !o.casque); for(const o of S.objs) if(o.mur && !o.casque && o.hit && !q.includes(o) && q.some(z => z.mur === o.mur)) q.push(o); q.forEach(o => ecarte(o, o.mur ? (o.x < 0 ? -1 : 1) : Math.sign(o.vx || 0) || undefined)); if(q.length){ gain(40*q.length, 'good'); msg('sonnette', 'good'); } break; }
-    case 'lance': bo.n--; S.vols.push({ quoi:'lance', x:p.x, d:3, t:0 }); sfx('lancer'); break;
+    case 'lance': lanceArme(); break;
     case 'seau': S.vols.push({ quoi:'seau', x:p.x, d:3, t:0 }); sfx('seau'); break;
     case 'saut': saute(...SAUT.bouton); break;
     case 'figure': S.figure = { t:0, k:S.st.figures % 3, sens:Math.random() < .5 ? -1 : 1 }; S.st.figures++; gain(150, 'gold'); addMult(2); msg('figure', 'gold'); sfx('figure'); break;
@@ -140,10 +141,10 @@ function updateSaut(dt){
 // Choc : on écarte ce qu'on a touché ; dans un mur de promeneurs, tout le monde saute de côté.
 export function choc(o){ if(o.mur && o.mur.casque !== undefined){ for(const q of S.objs) if(q.mur === o.mur && !q.plonge) ecarte(q, q.x < S.player.x ? -1 : 1); } else ecarte(o); }
 function updateVols(dt){
-  const P = PPOS(), d = S.doudou;
+  const P = PPOS();
   for(const o of S.vols){
-    o.t += dt; o.d += 36*dt;
-    if(o.quoi === 'lance' && d && o.d >= d.off - 1.5){ o.fini = true; if(Math.abs(d.x - o.x) < 2.3 && d.st !== 'pris') frappe(); else msg('lance.non', 'warn'); }
+    o.t += dt; if(o.quoi === 'jete'){ if(o.t > 1.1) o.fini = true; continue; } o.d += (o.quoi === 'arme' ? 24 : 36)*dt;
+    if(o.quoi === 'arme') volArme(o);
     if(o.quoi === 'seau'){ const q = S.objs.find(q => (q.type === 'baignoire' || q.type === 'kayak' || q.type === 'canard') && q.hit && Math.abs(q.x - o.x) < 1.2 + q.w/2 && q.s < P + o.d && q.s + q.l > P + o.d - 2); emit('goutte', o.x, P + o.d - S.pos); if(q){ o.fini = true; q.hit = q.solid = false; q.free = true; q.coule = { t:0 }; gain(80, 'gold'); addMult(1); msg('seau', 'gold'); sfx('plouf'); emit('burst', q.x, .5, q.s - S.pos + 1, 'ecume', 26); } }
     if(o.d > 60) o.fini = true;
   }
@@ -160,41 +161,12 @@ function updateMouette(dt){
   } else if(m.st === 'part' && m.t > 2) S.mouette = null;
 }
 
-// ---------- saint Georges et le Doudou ----------
-// Le dragon court devant. Sa queue balaie les bandes allumées en orange. Chaque lance qui le touche ouvre la garde : saint Georges frappe.
-const LOIN = 16, PRES = 8.8;
-export function startDoudou(){ S.doudou = { off:75, x:0, tx:0, st:'arrive', t:0, pris:0, coups:BONUS.doudou.coups, cible:[], attente:2.4, bouge:2, vise:0, f:0, saut:0, touche:false, fin:0 }; S.george = { x:-4, off:58, cote:-1, st:'suit', t:0 }; }
-function frappe(){
-  const d = S.doudou, g = S.george; d.pris++; d.saut = 1; g.st = 'frappe'; g.t = 0; S.score += 150*S.mult; S.shake = Math.max(S.shake, .12); pop(d.pris + '/' + d.coups, 'gold'); sfx('dragon', .7); emit('vib', 60); emit('burst', d.x, 2, d.off + 12, 'crin', 16);
-  if(d.pris >= d.coups){ d.st = 'pris'; d.fin = 0; d.cible = []; S.objs = S.objs.filter(o => !o.hit || o.s < PPOS() + 5); S.player.inv = 9; S.shake = .4; msg('doudou.pris', 'gold'); sfx('foule', 1); emit('fete'); } else { msg(d.pris === d.coups - 1 ? 'doudou.presque' : 'doudou.touche', 'gold'); sfx('foule', .5); }
-}
-function viser(d){
-  const l = S.player.lane, trois = d.pris >= 4 && Math.random() < .45, choix = shuffle(trois ? [[0, 1, 2], [1, 2, 3]] : [[0, 1], [1, 2], [2, 3]]).sort((a, b) => b.includes(l) - a.includes(l)), t = 1.2 - .22*d.pris/d.coups;
-  const ok = choix.find(c => !bouche({ duree:5, bande:l, fermes:c.map(q => [q, q === l ? t - .1 : .2, t + .65]) }));      // jamais un coup de queue sans issue
-  if(!ok){ d.attente = .3; return; }
-  d.cible = ok; d.st = 'vise'; d.vise = t; d.touche = false; msg('doudou.queue', 'bad'); sfx('beep');
-}
-function updateDoudou(dt){
-  const d = S.doudou, g = S.george, p = S.player, rage = d.pris/d.coups; d.t += dt; d.saut = Math.max(0, d.saut - dt*1.7); if(d.st !== 'pris') S.st.temps += dt;
-  switch(d.st){
-    case 'arrive': d.off += (LOIN - d.off)*Math.min(1, dt*2); if(d.off < LOIN + 2) d.st = 'court'; break;
-    case 'court': d.off += (LOIN - d.off)*Math.min(1, dt*3.4); d.bouge -= dt; if(d.bouge <= 0){ d.bouge = rand(1.9, 3) - rage*.7; d.tx = pick([-4.6, -1.75, 0, 1.75, 4.6].filter(x => Math.abs(x - d.tx) > 1)); } d.attente -= dt; if(d.attente <= 0) viser(d); break;
-    case 'vise': d.vise -= dt; if(d.vise <= 0){ d.st = 'fouette'; d.f = 0; sfx('fouet'); } break;
-    case 'fouette': d.f += dt; d.off += ((d.f < .42 ? PRES : LOIN) - d.off)*Math.min(1, dt*10); if(!d.touche && d.f > .14 && d.f < .44 && d.cible.some(l => Math.abs(LANE_X[l] - p.x) < 1.5) && S.fly <= 0){ d.touche = true; crash('queue'); if(S.mode !== 'play') return; } if(d.f > .62){ d.st = 'court'; d.cible = []; if(!d.touche){ gain(60, 'good'); addMult(1); } d.attente = rand(1.7, 2.6) - rage*.7; } break;
-    case 'pris': d.fin += dt; d.off += (13 - d.off)*Math.min(1, dt*1.5); d.tx = 0; if(d.fin > 4.6){ setMode('bonusdone'); return; } break;
-  }
-  d.x += (d.tx - d.x)*Math.min(1, dt*(d.st === 'fouette' ? 1 : 2.4));
-  // saint Georges galope à côté du dragon, du côté libre, et fonce quand la garde est ouverte
-  g.t += dt; if(d.x > 1) g.cote = -1; if(d.x < -1) g.cote = 1; const pres = g.st === 'frappe' && g.t < .62, gx = d.x + g.cote*(pres ? 1.6 : 3.7);
-  if(g.st === 'frappe' && g.t > .62) g.st = 'suit'; g.x += (gx - g.x)*Math.min(1, dt*(pres ? 9 : 3)); g.off += (d.off + (pres ? 3.4 : 1.4) - g.off)*Math.min(1, dt*(pres ? 9 : 3));
-}
-
 // ---------- une image d'un détour ----------
 export function updateDetour(dt){
   const P = PPOS();
   for(const b of S.bridges) if(b.kind === 'horloge' && !b.dit && b.s - P < 62){ b.dit = true; const h = new Date(); msg('horloge', 'folk', { h:h.getHours(), m:String(h.getMinutes()).padStart(2, '0') }); sfx('cloche'); }
   if(S.bonus.kind === 'balade') updateBalade(); if(S.mode !== 'play') return;
-  updateSaut(dt); if(S.vols.length) updateVols(dt); if(S.mouette) updateMouette(dt); if(S.doudou) updateDoudou(dt);
+  updateSaut(dt); if(S.vols.length) updateVols(dt); if(S.mouette) updateMouette(dt); if(S.doudou) updateLumecon(dt);
 }
 
 // ---------- la station-service du Luxembourg ----------
