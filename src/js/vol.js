@@ -1,7 +1,7 @@
 // Belgian Roads – le niveau caché : la Titine volante. Règles du vol, des visites, des mini-jeux, du saut et de la Grand-Place. L'image : rendu-vol.js ; les bâtiments : modeles-vol.js.
 // Repère : x vers la droite, y en hauteur, s vers l'avant (mètres). S.pos suit l'avion : l'avion est toujours à ZV mètres devant l'origine.
 import { S, clamp, rand, emit, sfx, setMode } from './game.js';
-import { ARC } from './modeles-vol.js'; import { VILLES, grille, haut } from './villes.js'; import './villes-suite.js'; import { libreTick } from './libre.js';
+import { ARC } from './modeles-vol.js'; import { VILLES, grille, haut } from './villes.js'; import './villes-suite.js'; import { libreTick } from './libre.js'; import { bebePilote, bebeRamasse } from './bebe.js';
 
 export const ZV = 14, VMAX = { x:46, y:44 }, V0 = 38, TURBO = 58;
 // Le parcours : des lieux séparés, reliés par la carte de Belgique. À chaque lieu, son morceau de la ligne s.
@@ -63,7 +63,7 @@ export const etoilesVol = () => { const v = S.vol; return [1, v.pris >= 20 ? 1 :
 
 export function volTick(dt){
   const v = S.vol, i = v.inp; v.t += dt; S.t += dt; S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt); v.heli += dt*(18 + v.v*.6);
-  if(v.libre){ libreTick(v, dt); S.pos = v.s - ZV; S.speed = v.v; S.player.x = v.x; return; }
+  if(v.libre){ if(v.bebe) bebePilote(v, dt); libreTick(v, dt); if(v.bebe) bebeRamasse(v, dt); S.pos = v.s - ZV; S.speed = v.v; S.player.x = v.x; return; }
   if(v.ph === 'atelier') atelier(v); else if(v.ph === 'file') file(v, dt); else if(v.ph === 'carte') surCarte(v);
   else if(v.ph === 'piste'){                                                 // la plage d'Ostende sert de piste
     v.feu = Math.max(0, v.feu - dt); v.turbo = v.feu > 0; v.v = Math.min(V0 + 8, v.v + dt*17); v.s += v.v*dt; if(v.v > 22) v.y += dt*(v.v - 22)*.55; v.tangage = vers(v.tangage, v.v > 22 ? .22 : 0, Math.min(1, dt*3)); v.vx = vers(v.vx, i.x*8, Math.min(1, dt*2)); v.x += v.vx*dt; v.lace = -v.vx*.02; v.roulis = -v.vx*.03;

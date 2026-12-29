@@ -40,7 +40,7 @@ export function libreTick(v, dt){
   const f = besoin(v, v.cap); if(f - v.y > 5){ const g = besoin(v, v.cap - .5), d = besoin(v, v.cap + .5), c = v.cote && (v.cote > 0 ? d - g : g - d) < 18 ? v.cote : d < g ? 1 : -1; v.cote = c; ax = vers(ax, c*1.9, clamp((f - v.y - 5)/9, 0, 1)); } else v.cote = 0;
   // au bord de la carte, demi-tour
   const b = Math.min(v.x - M.x0, M.x1 - v.x, v.s - M.y0, M.y1 - v.s), cx = Math.atan2((M.x0 + M.x1)/2 - v.x, (M.y0 + M.y1)/2 - v.s), e = ecart(cx - v.cap); if(b < VOL.bord && Math.abs(e) > .5){ if(!v.hors){ v.hors = 1; emit('volMsg', 'bord'); } v.sens = v.sens || Math.sign(e) || 1; ax = v.sens*1.45; } else { v.sens = 0; if(b > VOL.bord + 160) v.hors = 0; }
-  v.turbo = !!v.inp.turbo; const but = v.turbo ? VOL.turbo : VOL.v; v.v += (but*(1 - .10*Math.max(0, ay)) - v.v)*Math.min(1, dt*(v.v < 40 ? 2.4 : 1.1));
+  v.turbo = !!v.inp.turbo; const but = v.allure || (v.turbo ? VOL.turbo : VOL.v); v.v += (but*(1 - .10*Math.max(0, ay)) - v.v)*Math.min(1, dt*(v.v < 40 ? 2.4 : 1.1));
   v.w += (ax*VOL.tour - v.w)*Math.min(1, dt*3.2); v.cap = (v.cap + v.w*dt) % PI2; let vy = ay*(ay > 0 ? VOL.monte : 36); if(v.y < f) vy = Math.max(vy, Math.min(VOL.monte*1.5, 3 + (f - v.y)*3.4)); if(v.y > VOL.plafond) vy = Math.min(vy, (VOL.plafond - v.y)*.8); v.vy += (vy - v.vy)*Math.min(1, dt*3);
   const x = v.x, s = v.s, y = v.y; v.x += Math.sin(v.cap)*v.v*dt; v.s += Math.cos(v.cap)*v.v*dt; v.y += v.vy*dt; const h = pierre(v.x, v.s) + 2.2; v.rebond = Math.max(0, v.rebond - dt);
   if(v.y < h){                                                          // il touche : il glisse dessus si c'est bas, il rebondit si c'est un mur
@@ -48,7 +48,7 @@ export function libreTick(v, dt){
     else { v.x = x; v.s = s; v.y = Math.max(y, pierre(x, s) + 2.2); const g = besoin(v, v.cap - 1.7), d = besoin(v, v.cap + 1.7); v.cap += (d < g ? 1 : -1)*(1.7 + .5*(v.chocs % 2)); v.v = Math.min(v.v, 26); v.vy = 9; v.w = 0; if(!v.rebond){ v.chocs++; v.rebond = .7; sfx('thump'); S.shake = .3; emit('vib', 40); emit('burst', v.x, v.y, ZV + 2, 'dust', 16); } } }
   v.x = clamp(v.x, M.x0 + 80, M.x1 - 80); v.s = clamp(v.s, M.y0 + 80, M.y1 - 80);
   v.roulis = vers(v.roulis, -v.w*.92, Math.min(1, dt*5)); v.tangage = vers(v.tangage, clamp(v.vy*.0125, -.5, .5), Math.min(1, dt*5));
-  regarde(v);
+  if(!v.bebe) regarde(v);
 }
 // où est-on ? la fiche du lieu survolé, comptée la première fois
 function regarde(v){
