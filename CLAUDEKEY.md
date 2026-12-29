@@ -97,6 +97,7 @@ Mini-leçons (v2.9) : `src/js/lecons.js` (`LECONS_ECLAIR` : quand, bouton, geste
 
 Info trafic parlée (v2.9) : `audio/radio/<langue>-<annonce>.mp3` (annonce = région + rang dans `L.radio`, ou `n` + étape pour `L.news`), `VOIX` et `radio()` dans `audio.js`. Changer ou déplacer une phrase de `fr.js` oblige à refaire son enregistrement. Outils : `tools/radio/coupe.py` puis `sortie.py`. Une annonce par étape, contrôlée par `node tools/radio.mjs`.
 
+Bruit de l'avion (v2.28.0, remarque de Michaël : « insupportable, ça fait bzzzzz pt bzzzz pt », « quelque chose de stable et léger ») : `AVION` dans `audio.js`, trois sinus accordés et un souffle, hauteur fixe, un peu plus haut en turbo. `set()` dans `tick` n'envoie un réglage que s'il change : ne pas revenir à un envoi à chaque image, le son craque sur iPhone.
 Musiques (v2.8) : `AIR`, `AIR_ETAPE`, `AIR_BONUS`, `airPays` dans `ui.js` ; `quai` suit `perdu` (`SUITE`), `accueil` sert aussi à la scène finale. `tools/musique.py` ne sert plus que pour `perdu`. Les grandes boucles se chargent à la demande (`prepare`) et 200 secondes au plus restent décodées en mémoire. Sur le web, elles sont gardées hors ligne après la première écoute (cache `brm-` de `sw.js`). Sources sur le Mac : `~/Claude/Le prisme/Musique/Musiques Belgian Roads`. Crédits obligatoires dans `www/licences.txt`.
 
 Monde en mètres : x latéral, s le long de la route. Dans la 3D : z = -(s - S.pos), le joueur est à z = -10 (`ZP`).

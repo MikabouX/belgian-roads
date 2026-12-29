@@ -146,20 +146,25 @@ const FX = {
 export function sfx(n, o){ if(!ctx || ctx.state !== 'running' || vols.f <= 0 || !FX[n]) return; FX[n](o); }
 
 // ---------- sons continus : moteur, roulement, pluie, sirène ----------
+const AVION = { f:86, turbo:97, son:.030, vent:.020 };
 function engine(){
   const c = ctx, osc = (type, f, dest) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.connect(dest); o.start(); return o; }, gain = (v, d) => { const g = c.createGain(); g.gain.value = v; g.connect(d); return g; }, bq = (t, f, q, d) => { const b = c.createBiquadFilter(); b.type = t; b.frequency.value = f; b.Q.value = q; b.connect(d); return b; };
   E.g = gain(0, eng); E.lp = bq('lowpass', 420, 1.2, E.g); E.am = gain(.6, E.lp); E.o1 = osc('sawtooth', 50, E.am); E.g2 = gain(.45, E.lp); E.o2 = osc('square', 25, E.g2); E.lfoG = gain(.35, E.am.gain); E.lfo = osc('sine', 25, E.lfoG);
   E.wg = gain(0, eng); E.wl = bq('lowpass', 420, .4, E.wg); E.wo = osc('triangle', 130, gain(.8, E.wl)); E.wo2 = osc('sine', 195, gain(.34, E.wl)); E.wo3 = osc('triangle', 131, gain(.4, E.wl));      // moteur électrique (Roadstar) : un ronron grave et feutré ; l'ancien sifflement montait à 1000 Hz, trop strident
+  // l'avion : trois notes pures accordées ensemble et un souffle d'air. Ni hachage ni dent de scie : l'ancien moteur tremblait de 30 % (« bzzzz pt bzzzz pt »)
+  E.avg = gain(0, eng); E.avl = bq('lowpass', 520, .3, E.avg); E.av = [[1, .5], [2, .34], [3, .13]].map(([m, v]) => [osc('sine', AVION.f*m, gain(v, E.avl)), m]);
   const nz = (f, q, type) => { const g = gain(0, eng), b = bq(type, f, q, g), s = c.createBufferSource(); s.buffer = noiseB; s.loop = true; s.connect(b); s.start(); return { g, b }; };
-  E.road = nz(500, .5, 'lowpass'); E.rain = nz(3200, .4, 'bandpass'); E.jet = nz(700, .5, 'lowpass');
+  E.road = nz(500, .5, 'lowpass'); E.rain = nz(3200, .4, 'bandpass'); E.jet = nz(700, .5, 'lowpass'); E.vent = nz(430, .45, 'bandpass');
   E.sg = gain(0, eng); E.slp = bq('lowpass', 1800, .7, E.sg); E.so = osc('triangle', 440, gain(.8, E.slp)); E.so2 = osc('square', 440, gain(.14, E.slp));
 }
-const CH = { avion:[62, 1.2, 520], volante:[58, 1.2, 500],  titine:[46, 1, 420], bebe:[58, .8, 460], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], bus:[29, 1.35, 340], combi:[40, 1.05, 440], char:[21, 1.7, 260], roadstar:[0, 0, 0] };
+const CH = { volante:[0, 0, 0], titine:[46, 1, 420], bebe:[58, .8, 460], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], bus:[29, 1.35, 340], combi:[40, 1.05, 440], char:[21, 1.7, 260], roadstar:[0, 0, 0] };
 let bellT = 3, zapT = 0;
 export function tick(S, dt, car, rainy){
-  if(!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, play = S.mode === 'play', v = play ? vel()/30 : S.mode === 'vol' ? (S.speed || 0)/38 : 0, set = (p, x, k = .06) => p.setTargetAtTime(x, t, k); const vole = S.mode === 'vol' && S.vol && S.vol.cy === undefined, air = S.mode === 'vol' && S.vol && S.vol.cy > 0; const [f0, g0, lp0] = vole ? CH.avion : CH[car] || CH.titine, fly = S.fly > 0;
+  if(!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, play = S.mode === 'play', v = play ? vel()/30 : S.mode === 'vol' ? (S.speed || 0)/38 : 0, set = (p, x, k = .06) => { if(Math.abs(x - p.vise) <= Math.max(1e-4, Math.abs(x)*.004)) return; p.vise = x; p.setTargetAtTime(x, t, k); };      // rien de neuf : on n'envoie rien (60 réglages par seconde font craquer le son sur iPhone)
+  const vole = S.mode === 'vol' && S.vol && S.vol.cy === undefined, air = S.mode === 'vol' && S.vol && S.vol.cy > 0; const [f0, g0, lp0] = CH[car] || CH.titine, fly = S.fly > 0;
   const rpm = f0*(1 + v*.95 + [0, .18, .45, .72][S.gear || 0]) * (1 + Math.min(.12, Math.abs(S.player.vx || 0)*.01));
-  set(E.g.gain, (play && g0 && !fly) || vole ? .085*g0 : 0, .1); if(f0){ set(E.o1.frequency, rpm); set(E.o2.frequency, rpm/2); set(E.lfo.frequency, rpm/2); set(E.lp.frequency, lp0 + v*420 + (S.gear >= 2 ? 260 : 0)); }
+  set(E.g.gain, play && g0 && !fly ? .085*g0 : 0, .1); if(f0 && play){ set(E.o1.frequency, rpm); set(E.o2.frequency, rpm/2); set(E.lfo.frequency, rpm/2); set(E.lp.frequency, lp0 + v*420 + (S.gear >= 2 ? 260 : 0)); }
+  { const av = vole || (play && car === 'volante'), pousse = av && (vole ? S.vol.turbo : (S.gear || 0) >= 2), sol = vole && S.vol.sol; set(E.avg.gain, av ? AVION.son*(pousse ? 1.25 : sol ? .8 : 1) : 0, .35); set(E.vent.g.gain, av && !sol ? AVION.vent*(pousse ? 1.8 : 1) : 0, .5); for(const [o, m] of E.av) set(o.frequency, (pousse ? AVION.turbo : AVION.f)*m, .45); }
   set(E.wg.gain, play && car === 'roadstar' && !fly ? .062 + .022*v : 0, .14); { const w = 112 + v*88; set(E.wo.frequency, w, .12); set(E.wo2.frequency, w*1.5, .12); set(E.wo3.frequency, w*1.006, .12); set(E.wl.frequency, 340 + v*160, .12); }
   set(E.road.g.gain, play && !fly ? .03 + .045*v : 0, .1); set(E.road.b.frequency, 260 + v*420 + (S.player.lane === 3 ? 700 : 0)); set(E.rain.g.gain, rainy && (play || S.mode === 'title') && !S.tunnel ? .035 : 0, .3); set(E.jet.g.gain, fly && play ? .3 : air ? (S.vol.ph === 'chute' ? .34 : .07) : 0, .1); set(E.jet.b.frequency, fly || air ? 900 : 300); if(S.mode === 'place'){ set(E.road.g.gain, .016 + .006*Math.sin(t*.37) + .004*Math.sin(t*1.13), .4); set(E.road.b.frequency, 620 + 130*Math.sin(t*.21), .4); }
   const a = play && S.amb; if(a){ const d = a.warn > 0 ? 14 + a.warn*22 : Math.abs(a.s - S.pos - 10); set(E.sg.gain, .16/(1 + d*d*.0022), .08); const hi = Math.floor(S.t/.55) % 2, dop = a.passed ? .93 : 1.05; set(E.so.frequency, (hi ? 587 : 440)*dop, .012); set(E.so2.frequency, (hi ? 587 : 440)*dop, .012); } else set(E.sg.gain, 0, .15);
