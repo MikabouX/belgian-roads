@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 29/12/2026 (en ligne avec le GO de Michaël : v2.26.0 sur `main`, Apple TV 0.18.0 sur `appletv` ; à l'essai, en attente du GO : v2.26.2 sur `v2.10`, 0.18.2 sur `appletv-compte`). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 29/12/2026 (en ligne : v2.26.2 sur `main`, Apple TV 0.18.2 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
