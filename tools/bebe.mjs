@@ -17,7 +17,7 @@ for(const [nom, f] of Object.entries(ENFANTS)){
       const devant = S.bebe.bonbons.some(b => { const a = b.x - v.x, c = b.s - v.s, d = Math.hypot(a, c); return d < 260 && a*Math.sin(v.cap) + c*Math.cos(v.cap) > d*.35; }); if(!devant) vide++;
       for(const b of S.bebe.bonbons) if(!b.pris && b.y < L.pierre(b.x, b.s)) touche++;
     } chocs += v.chocs; min = Math.min(min, S.bebe.n); }
-  ok(`le bébé qui ${nom} : au moins ${min} bonbons en trois minutes, ${long.toFixed(1)} s au plus sans en avoir`, min >= (nom.includes('gauche') ? 60 : 90) && long < 6);
+  ok(`le bébé qui ${nom} : au moins ${min} bonbons en trois minutes, ${long.toFixed(1)} s au plus sans en avoir`, min >= (nom.includes('gauche') ? 60 : 90) && long < 5.5);
   ok('   des bonbons devant lui, même en plein virage', vide/(180*4*fps) < .13, (vide/(180*4*fps)*100).toFixed(1) + ' % du temps sans, ' + max + ' à la fois'); ok('   rien ne l’arrête, il ne traverse rien', !chocs && !dedans && !saut && !nan && !perdu && haut < 260, JSON.stringify({ chocs, dedans, saut, nan, perdu, haut:Math.round(haut) })); ok('   aucun bonbon dans un mur ou sous la terre', !touche && max <= 75, touche + ' mal placés, ' + max + ' à la fois'); }
 
 { debutBebe(); const v = S.vol, c = v.cap, tourne = k => { debutBebe(); S.vol.cap = 0; S.bebe.bonbons.length = 0; bebeTourne(k); for(let i = 0; i < 90; i++) G.frame(dt); bebeTourne(0); return S.vol.cap; }; ok('gauche tourne à gauche, droite à droite', tourne(-1) < -.5 && tourne(1) > .5, tourne(-1).toFixed(2) + ' / ' + tourne(1).toFixed(2));
