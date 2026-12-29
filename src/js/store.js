@@ -38,8 +38,8 @@ export const grosBill = () => totalStars() >= ETOILES;
 export function offreChar(){ if(!grosBill() || D.cars.includes('char')) return false; D.cars.push('char'); return true; }
 export function offreVolante(){ const neuf = !D.cars.includes('volante'); if(neuf) D.cars.push('volante'); save(); return neuf; }      // à la fin du niveau caché
 export const garage = () => VEHICLES.filter(v => v.id !== 'volante' || D.cars.includes(v.id));      // la Titine volante reste une surprise tant que le niveau caché n'est pas fini
-export const secretOuvert = () => nParfaits() >= PARFAITS || D.cars.includes('volante');
-export const libreOuvert = () => secretOuvert();                         // le vol libre : une récompense de fin, avec le niveau caché
+export const secretOuvert = () => nParfaits() >= PARFAITS;            // la scène finale : quand toutes les étoiles brillent, et rien d'autre ne l'ouvre
+export const libreOuvert = () => secretOuvert();                         // le vol libre s'ouvre en même temps, et se referme avec elle après « Tabula Rasa »
 export const secretNeuf = () => secretOuvert() && !D.secretVu && !D.cars.includes('volante');      // ouvert, mais jamais lancé : on l'annonce partout jusque-là
 export const cansOpen = () => D.cars.includes(CANETTE.avec);
 export const starKey = (level, tour) => tour + '-' + level;
