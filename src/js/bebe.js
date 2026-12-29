@@ -10,7 +10,7 @@ let main = 0;                                                             // le 
 export function debutBebe(){
   debutLibre([]); const v = S.vol, l = M.lieux.find(q => q.id === pick(DEPARTS)) || M.lieux[0], a = rand(0, PI2); main = 0;
   v.x = clamp(l.x - Math.sin(a)*430, M.x0 + 700, M.x1 - 700); v.s = clamp(l.s - Math.cos(a)*430, M.y0 + 700, M.y1 - 700); v.cap = Math.atan2(l.x - v.x, l.s - v.s); v.y = sommet(v.x, v.s) + BEBE.garde + 6; v.v = BEBE.v; v.allure = BEBE.v;
-  v.bebe = S.bebe = { n:0, bonbons:[], tete:null, perdue:0, sens:0, elan:0, calme:0, turbo:0, boucle:0, vrille:0, tb:0, tv:0, cote:1, sorte:0, reste:0 }; S.pos = v.s - 14; suite(v, 0, 40);
+  v.bebe = S.bebe = { n:0, bonbons:[], tete:null, perdue:0, vide:0, sens:0, elan:0, calme:0, turbo:0, boucle:0, vrille:0, tb:0, tv:0, cote:1, sorte:0, reste:0 }; S.pos = v.s - 14; suite(v, 0, 40);
 }
 export const bebeTourne = k => { main = k; };                             // un doigt qui reste posé
 export function bebeElan(k){ const b = S.bebe; if(!b) return; b.sens = k; b.elan = .55; sfx('lane', k); }      // un petit coup
@@ -53,9 +53,11 @@ export function bebePilote(v, dt){
 }
 // ---------- après le vol : les bonbons viennent à lui ----------
 export function bebeRamasse(v, dt){
-  const b = S.bebe, L = b.bonbons; for(let i = L.length; i--;){ const o = L[i], x = v.x - o.x, y = v.y + .6 - o.y, s = v.s - o.s, d = Math.hypot(x, y, s);
-    if(d < BEBE.aimant){ o.pris = true; o.va = (o.va || 0) + dt; const f = Math.min(1, dt*(4 + o.va*16)); o.x += x*f; o.y += y*f; o.s += s*f; o.e = clamp(d/12, .45, 1); }
-    if(d < BEBE.prise){ L.splice(i, 1); b.n++; sfx('coin'); emit('burst', v.x + rand(-2, 2), v.y + 1.4, 15, 'spark', 7); emit('bebe', b.n); if(b.n % BEBE.fete === 0){ sfx('artifice'); emit('artifice'); emit('vib', 30); } } }
+  const b = S.bebe, L = b.bonbons; b.vide += dt; const portee = BEBE.aimant + clamp(b.vide - 1.8, 0, 3)*16;      // plus il attend, plus ils viennent de loin ; au bout de trois secondes, un petit paquet rien que pour lui
+  if(b.vide > 3 && !b.paquet){ b.paquet = true; for(let i = 0; i < 4; i++){ const [x, s] = bientot(v, 1 + i*.22); pose(x, s, v.y + 1); } } if(b.vide < 1) b.paquet = false;
+  for(let i = L.length; i--;){ const o = L[i], x = v.x - o.x, y = v.y + .6 - o.y, s = v.s - o.s, d = Math.hypot(x, y, s);
+    if(d < portee){ o.pris = true; o.va = (o.va || 0) + dt; const f = Math.min(1, dt*(4 + o.va*16)); o.x += x*f; o.y += y*f; o.s += s*f; o.e = clamp(d/12, .45, 1); }
+    if(d < BEBE.prise){ L.splice(i, 1); b.n++; b.vide = 0; sfx('coin'); emit('burst', v.x + rand(-2, 2), v.y + 1.4, 15, 'spark', 7); emit('bebe', b.n); if(b.n % BEBE.fete === 0){ sfx('artifice'); emit('artifice'); emit('vib', 30); } } }
 }
 
 // ---------- un bouton = une surprise : feu d'artifice, looping, tonneau, pouët, turbo, pluie de frites ----------
