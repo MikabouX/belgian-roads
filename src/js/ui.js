@@ -2,6 +2,7 @@
 import { tutAction, tutFin, lecon, LECONS } from './didacticiel.js';
 import { leconsDe } from './lecons.js';
 import { ideal } from './fourche.js';
+import { armeVoulue } from './lumecon.js';
 import { objDetour, fige, vitesses, S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, bord, shift, useCornets, friterie, tempetePrete, apresArrivee, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
 import { LEVELS, BONUS, DETOURS, ESCALES, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, FRITERIE, REPARE } from './data.js';
 import * as store from './store.js'; import { FORMULE, PLEINE, TOUCHES, ouvre, remplit, sansBaguette, tape } from './formule.js';
@@ -11,7 +12,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.28.1';
+export const VERSION = '2.29.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -250,7 +251,9 @@ function bank(){ if(!runCubs) return; D().cubs = Math.max(0, D().cubs + runCubs)
 // ---------- compteurs ----------
 const ACT = { obus:'babelutte', phares:'phares', frein:'cam', graisse:'graisse', canon:'babelutte', sonnette:'klaxon', lance:'lance', figure:'figure', saut:'saut', seau:'seau' };      // image du bouton d'action
 const cacheT = {}; const put = (id, v) => { if(cacheT[id] !== v){ cacheT[id] = v; $(id).textContent = v; } }; const cls = (id, c, onn) => { const k = id + c; if(cacheT[k] !== onn){ cacheT[k] = onn; $(id).classList.toggle(c, onn); } }; const sty = (id, p, v) => { const k = id + p; if(cacheT[k] !== v){ cacheT[k] = v; $(id).style.setProperty(p, v); } };
-function hudAll(){ for(const k in cacheT) delete cacheT[k]; lives(); skills(); const bo = S.bonus, det = bo && bo.detour; $('hud').classList.toggle('bonus', !!bo && !det); $('dest').textContent = det ? L.detours[bo.kind].dest : bo ? '' : S.endless ? '' : L.levels[S.lv.id].to; $('hudItem').src = 'img/' + (bo ? BONUS[bo.kind].item : 'cub') + '.webp'; $('ticks').hidden = !!bo || S.endless; [1/3, 2/3].forEach((v, i) => $('ticks').style.setProperty(i ? '--b' : '--a', ((!bo && S.lv && S.lv.cp ? S.lv.cp[i] : v)*100).toFixed(1) + '%')); $('radio').className = ''; $('boss').hidden = true; $('btns').hidden = !D().buttons; $('hud').classList.toggle('agauche', D().cote !== 'd'); $('hud').classList.toggle('adroite', D().cote === 'd'); $('gear').querySelector('small').textContent = L.ui.kmh; hud(); }
+// le combat du Doudou : en haut, l'arme que saint Georges attend (ou celle que tu portes)
+const armeHud = () => S.doudou && (S.bonus.arme || armeVoulue() || 'pistole'); on('arme', () => { const a = armeHud(); if(a) $('hudItem').src = 'img/' + a + '.webp'; });
+function hudAll(){ for(const k in cacheT) delete cacheT[k]; lives(); skills(); const bo = S.bonus, det = bo && bo.detour; $('hud').classList.toggle('bonus', !!bo && !det); $('dest').textContent = det ? L.detours[bo.kind].dest : bo ? '' : S.endless ? '' : L.levels[S.lv.id].to; $('hudItem').src = 'img/' + (bo ? armeHud() || BONUS[bo.kind].item : 'cub') + '.webp'; $('ticks').hidden = !!bo || S.endless; [1/3, 2/3].forEach((v, i) => $('ticks').style.setProperty(i ? '--b' : '--a', ((!bo && S.lv && S.lv.cp ? S.lv.cp[i] : v)*100).toFixed(1) + '%')); $('radio').className = ''; $('boss').hidden = true; $('btns').hidden = !D().buttons; $('hud').classList.toggle('agauche', D().cote !== 'd'); $('hud').classList.toggle('adroite', D().cote === 'd'); $('gear').querySelector('small').textContent = L.ui.kmh; hud(); }
 function lives(){ $('lives').classList.toggle('lots', Math.max(S.maxLives, S.lives) > 5); $('lives').innerHTML = S.bonus && !S.bonus.detour ? '' : [...Array(Math.max(S.maxLives, S.lives))].map((_, i) => ic('wheel', i < S.lives ? 'on' : '')).join(''); }
 // l'anneau du bouton : un tiers par cornet, ou le temps de recharge avec la friterie
 function tempete(){ const n = friterie() ? (Math.floor((1 - S.tempT/FRITERIE.pause)*60)/20).toFixed(2) : String(Math.min(3, S.cornets)); if(cacheT.tp === n) return; cacheT.tp = n; $('kC').dataset.n = n; $('kC').style.setProperty('--n', n); $('kC').classList.toggle('ready', tempetePrete()); }
@@ -261,7 +264,7 @@ function hud(){
   for(const [id, on, t] of [['bS', S.slowOn, S.slowT], ['bM', S.mayo > 0, S.mayo]]){ cls(id, 'on', on); if(on){ sty(id, '--p', Math.round(t/GARDE*360) + 'deg'); cls(id, 'fin', t < 6); } }
   cls('odin', 'on', S.star > 0 && S.mode === 'play');
   tempete();
-  for(const [id, n] of [['kA', 1], ['kZ', 2]]){ const a = (S.tut && !tutAction()) || S.auto ? null : action(n), qa = a ? a.quoi : ''; if(cacheT[id] !== qa){ cacheT[id] = qa; $(id).hidden = !a; if(a){ $(id + 'i').src = 'img/' + ACT[a.quoi] + '.webp'; $(id + 't').textContent = L.ui.act[a.quoi]; $(id).setAttribute('aria-label', L.ui.act[a.quoi]); } } if(a){ cls(id, 'has', a.charge >= 1); cls(id, 'charge', a.charge < 1); cls(id, 'ready', a.pret); cls(id, 'alerte', !!a.alerte); cls(id, 'doux', D().calm); sty(id, '--p', Math.round(clamp(a.charge, 0, 1)*100) + '%'); } }
+  for(const [id, n] of [['kA', 1], ['kZ', 2]]){ const a = (S.tut && !tutAction()) || S.auto ? null : action(n), qa = a ? a.quoi + (a.arme || '') : ''; if(cacheT[id] !== qa){ cacheT[id] = qa; $(id).hidden = !a; if(a){ $(id + 'i').src = 'img/' + (a.arme || ACT[a.quoi]) + '.webp'; $(id + 't').textContent = L.ui.act[a.quoi]; $(id).setAttribute('aria-label', L.ui.act[a.quoi]); } } if(a){ cls(id, 'has', a.charge >= 1); cls(id, 'charge', a.charge < 1); cls(id, 'ready', a.pret); cls(id, 'alerte', !!a.alerte); cls(id, 'doux', D().calm); sty(id, '--p', Math.round(clamp(a.charge, 0, 1)*100) + '%'); } }
   const bo = store.cansOpen() && !S.bonus; if(cacheT.bo !== bo){ cacheT.bo = bo; $('kB').hidden = !bo; $('skills').classList.toggle('trois', bo); }
   if(bo){ const P = PPOS(); cls('kB', 'has', S.cans > 0); cls('kB', 'ready', S.cans > 0 && !S.fly && (!!(S.boss && S.boss.st !== 'dead' && Math.abs(S.boss.x - S.player.x) < 3.5) || S.objs.some(o => o.hit && o.solid && !o.ko && o.type !== 'works' && o.type !== 'acc' && o.type !== 'convoi' && o.s > P + 4 && o.s < P + 55 && Math.abs(o.x - S.player.x) < 1.6))); if(cacheT.nb !== S.cans){ cacheT.nb = S.cans; $('nB').textContent = S.cans; } }
   const b = S.boss; if((!!b && b.st !== 'dead') === $('boss').hidden) $('boss').hidden = !(b && b.st !== 'dead'); if(b) sty('boss', '--p', Math.round(b.hp/b.max*100) + '%');

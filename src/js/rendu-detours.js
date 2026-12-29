@@ -5,6 +5,7 @@ import { VOIE, ZP, LANE_X, OPP_X, SAUT } from './data.js';
 import { view, put, vivant, burst, shadowBlob, putSign, signe, Z, time, glow, blob, beam, streaksOnRoad, limb, avantBras, lisse, terrain, lights } from './render.js';
 
 import { decorVille, objetVille } from './rendu-balade.js';
+import { doudou, armeEnVol } from './rendu-lumecon.js'; export { doudou };
 
 const _c = new THREE.Color(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), PI = Math.PI;
 const VIF = ['#d9423f', '#2f74c4', '#ffd02e', '#3f9a5d', '#f07ab2', '#8d5bd6'], IMMEUBLE = ['#f4f1e8', '#e9d9b8', '#f0e2c8', '#dfe6ec', '#e8cdb0'], FACADE = ['#b8583f', '#e9ddc6', '#c9795a', '#f0e6d2', '#a5523c', '#d8b98a'], QUAI = ['#e9a24a', '#d9604a', '#7fb0d0', '#f0d27a', '#9cc48a', '#e7b9a0', '#c9795a'];
@@ -107,27 +108,9 @@ export function alerte(l, long = 34, k = 1){
   const w = view.calm ? 1 : .68 + .32*Math.sin(time*16), q = w*k*(1.2 - .35*view.lights), X = LANE_X[l]; for(let i = 0; i < 4; i++){ const f = q*(1.15 - i*.2)*(.75 + .25*Math.sin(time*16 - i*1.3)); streaksOnRoad.put(X, .05, -ZP - 3 - i*long*.2, 5.2, 0, _c.setRGB(1.15*f, .13*f, 0), 0, 0, 1, long*.3); } beam.put(X, .055, -ZP + 2, 3.5, 0, _c.setRGB(1.1*q, .15*q, 0), 0, 0, 1, long);
 }
 
-// ---------- saint Georges et le Doudou ----------
-let tq = 0, tt = 0;
-export function doudou(dt){
-  const d = S.doudou, g = S.george; if(!d) return; const z = -(d.off + ZP), fin = d.st === 'pris', k = fin ? lisse(d.fin, .1, 1.1) : 0, t = time, vise = d.st === 'vise', f = d.st === 'fouette' ? clamp(d.f/.46, 0, 1) : 0;
-  const bob = Math.abs(Math.sin(t*7.5))*.12*(1 - k) + Math.sin(Math.min(1, d.saut)*PI)*.6, lacet = Math.sin(t*2.4)*.07*(1 - k) + (d.tx - d.x)*-.05, x = d.x, r = .3*k, Y = bob - .62*k;
-  put('doudou', x, Y, z, 1.05, lacet, null, 0, r); shadowBlob(x, z - 3.4, 2.6, 7.4);
-  // la tête se retourne pour viser
-  tt += ((vise || d.st === 'fouette' ? 2.65 : Math.sin(t*1.3)*.35) - tt)*Math.min(1, dt*8); const hx = x - Math.sin(lacet)*6.3, hz = z - Math.cos(lacet)*6.3; put('doudoutete', hx, 1.85 + Y - .5*k, hz, 1.1, lacet + tt*(1 - k), null, fin ? -.3 : Math.sin(t*5)*.06);
-  if(vise || d.st === 'fouette') for(const s of [-1, 1]){ const a = lacet + tt, ex = s*.33, ez = -1.45; glow.put(hx + (ex*Math.cos(a) + ez*Math.sin(a))*1.1, 3.1 + Y, hz + (-ex*Math.sin(a) + ez*Math.cos(a))*1.1, 1.7 + .5*Math.sin(t*20), 0, _c.setRGB(1.3, .3, .08)); }
-  // la queue : elle ondule, s'arme d'un côté, puis balaie
-  const cote = d.cible.includes(0) ? -1 : 1, but = vise ? cote*-1.15 + Math.sin(t*30)*.05 : f ? cote*(-1.15 + 2.3*(1 - (1 - f)**2)) : Math.sin(t*2.8)*.38*(1 - k); tq += (but - tq)*Math.min(1, dt*(f ? 30 : 9)); put('doudouqueue', x + Math.sin(lacet)*.2, Y*.8, z, 1.05, lacet + tq, null, vise ? -.3 : fin ? .06 : -.04);
-  if(f && f < 1){ const a = lacet + tq, L = 6.9; burst(x + Math.sin(a)*L, .8, -(z + Math.cos(a)*L), 'dust', 2); }
-  if(vise || (f && f < .9)) for(const l of d.cible) alerte(l, d.off + 2, f ? 1.3 : 1);
-  if(d.saut > .6) glow.put(x, 2.2, z + .6, 9*d.saut, 0, _c.setRGB(1*d.saut, .75*d.saut, .25*d.saut));
-  if(fin && Math.random() < dt*22) burst(rand(-7, 7), rand(5, 9), d.off + ZP + rand(-6, 4), 'confetti', 4);
-  // saint Georges et sa lance
-  const pres = g.st === 'frappe' && g.t < .62, u = pres ? Math.sin(clamp(g.t/.62, 0, 1)*PI) : 0, gz = -(g.off + ZP), gal = fin && d.fin > 1.2 ? 0 : 1, gb = Math.abs(Math.sin(t*8.5))*.24*gal, gr = g.cote*(.12 + .6*u), gp = Math.sin(t*8.5)*.07*gal + (fin ? .28*lisse(d.fin, 1.2, .5) : 0);
-  put('george', g.x, gb, gz, 1.02, gr, null, gp); shadowBlob(g.x, gz - 1.2, 1.3, 2.8); const lx = .56, lz = -1.48, leve = fin ? 1.15*lisse(d.fin, .9, .6) : .32 - .5*u; put('georgelance', g.x + (lx*Math.cos(gr) + lz*Math.sin(gr)), 2.4 + gb, gz + (-lx*Math.sin(gr) + lz*Math.cos(gr)), 1.05, gr, null, leve);
-}
+// ---------- ce qu'on lance ----------
 export function vols(dt){
-  for(const o of S.vols){ const z = -(ZP + o.d), y = 1.3 + Math.sin(clamp(o.d/18, 0, 1)*PI)*1.1; if(o.quoi === 'lance'){ put('georgelance', o.x, y, z, 1.1, 0, null, .05, o.t*9); for(let i = 1; i < 5; i++) glow.put(o.x, y, z + i*1.1, 2.2 - i*.35, 0, _c.setRGB(.5 - i*.09, .4 - i*.07, .12)); } else { put('seaujet', o.x, y, z, 1.1, 0, '#2f74c4', -o.t*9); burst(o.x, y, -z - .5, 'ecume', 2); } shadowBlob(o.x, z, .6, .8); }
+  for(const o of S.vols){ if(o.arme){ armeEnVol(o); continue; } const z = -(ZP + o.d), y = 1.3 + Math.sin(clamp(o.d/18, 0, 1)*PI)*1.1; put('seaujet', o.x, y, z, 1.1, 0, '#2f74c4', -o.t*9); burst(o.x, y, -z - .5, 'ecume', 2); shadowBlob(o.x, z, .6, .8); }
 }
 // ---------- la mouette ----------
 export function mouette(dt){
