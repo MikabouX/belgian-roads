@@ -21,7 +21,7 @@ const bordure = (x, s) => Math.min(x - M.x0, M.x1 - x, s - M.y0, M.y1 - s);
 // où sera l'avion dans t secondes s'il continue de tourner ainsi ?
 function bientot(v, t){ const w = Math.abs(v.w) < .02 ? .02 : v.w, a = v.cap + w*t, r = v.v/w; return [v.x + r*(Math.cos(v.cap) - Math.cos(a)), v.s + r*(Math.sin(a) - Math.sin(v.cap))]; }
 // la guirlande de bonbons : elle serpente devant l'avion, au-dessus des toits, et contourne les tours. S'il part ailleurs, une autre commence dans son virage.
-function suite(v, dt = 0, pas = 4){
+function suite(v, dt = 0, pas = 1){
   const b = S.bebe, L = b.bonbons, dx = Math.sin(v.cap), dy = Math.cos(v.cap), avance = q => (q.x - v.x)*dx + (q.s - v.s)*dy, loin = q => Math.hypot(q.x - v.x, q.s - v.s);
   for(let i = L.length; i--;) if((avance(L[i]) < -30 && loin(L[i]) > 60) || loin(L[i]) > BEBE.loin + 120) L.splice(i, 1);
   const route = [.7, 1.3, 1.9, 2.6].map(t => bientot(v, t)), perdue = !L.some(q => route.some(([x, s]) => Math.hypot(q.x - x, q.s - s) < 24)); b.perdue = perdue ? b.perdue + dt : 0;
