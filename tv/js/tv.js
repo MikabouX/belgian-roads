@@ -45,12 +45,13 @@ function pastilles(t){ if(t === telecommande) return; telecommande = t; for(cons
 // raccourci : cinq fois Y dans les réglages ouvre la liste des monuments, même si la carte « ??? » est encore fermée
 let coupsY = []; function essaiVol(){ const t = now(); coupsY = coupsY.filter(v => t - v < 3000); coupsY.push(t); if(coupsY.length >= 5){ coupsY = []; audio.sfx('good'); UI.dev.lieux(); } }
 let actVol = false; function manche(x, y, lx, ly, act){                   // niveau caché : les deux sticks et le bouton d'action, à chaque image
+  const bb = UI.leBebe(); if(bb){ bb.tient(Math.abs(x || 0) > .35 ? Math.sign(x) : 0); actVol = !!act; return; }      // mode bébé : le stick gardé d'un côté fait tourner l'avion
   const e = UI.enVol(); if(!e){ actVol = !!act; return; } const z = v => Math.abs(v || 0) < .12 ? 0 : v; if(finVol()){ if(actVol) e.presse('m', false); e.axes(0, 0, 0, 0); actVol = !!act; return; }
   e.axes(z(x), z(y), z(lx), z(ly)); if(!!act !== actVol){ actVol = !!act; if(act) audio.unlock(); e.presse('m', actVol); }
 }
 function touche(k){
   if(UI.enVol() && !finVol()){ if(k === 'menu' || k === 't_menu') UI.enVol().pause(); return; }
-  if(UI.enBebe()){ if(k.startsWith('r_')) return; audio.unlock(); jeu(k.startsWith('t_') ? k.slice(2) : k); return; }       // mode bébé : gauche, droite, n'importe quel autre bouton fait sauter la voiture, Menu trois fois pour sortir
+  if(UI.enBebe()){ if(k.startsWith('r_')) return; audio.unlock(); jeu(k.startsWith('t_') ? k.slice(2) : k); return; }       // mode bébé : gauche, droite, une surprise pour n'importe quel autre bouton, Menu trois fois pour sortir
   if(k.startsWith('r_')){ if(!ouvert()) return; k = k.slice(2); }                 // direction tenue : seulement dans les menus
   audio.unlock(); const tel = k.startsWith('t_'); if(tel) k = k.slice(2); if(tel !== telecommande && k !== 'menu') pastilles(tel);
   if(ouvert()){ switch(k){ case 'gauche': return va(-1, 0); case 'droite': return va(1, 0); case 'haut': return va(0, -1); case 'bas': return va(0, 1); case 'a': return valide(); case 'x': if(nomEcran === 'settings') UI.toquer(); return; case 'y': if(nomEcran === 'settings') essaiVol(); return; case 'b': case 'menu': if(finVol() && S.vol && S.vol.ph === 'fini') return; if(window.brBack()) audio.sfx('tap'); } return; }

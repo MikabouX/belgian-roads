@@ -1,7 +1,7 @@
 // Belgian Roads – l'image du vol libre : tout le pays d'un seul tenant. Le sol est peint par la carte graphique d'après deux petites images de distances ; les villes, les villages et les arbres sont posés tels qu'ils ont été préparés (tools/survol), sans rien recalculer.
 import * as THREE from 'three';
 import { S, clamp, rand } from './game.js';
-import { ZV } from './vol.js'; import { M, lisMonde, poseMonde, terrain, mer } from './libre.js'; import { hh } from './villes.js'; import './modeles-lieux.js'; import './modeles-survol.js'; import './modeles-parc.js';
+import { ZV } from './vol.js'; import { M, lisMonde, poseMonde, terrain, mer } from './libre.js'; import { hh } from './villes.js'; import './modeles-lieux.js'; import './modeles-survol.js'; import './modeles-parc.js'; import './modeles-ket.js';
 import { model } from './models.js'; import { ECH, posePays, suitNoms } from './etiquettes.js'; import { decomprime } from './place.js'; import { SOMMET, POINT, peint, uPierre, genre, chargeOmbres } from './pierre.js';
 import { put, glow, blob, time, view, putSign } from './render.js';
 const PI = Math.PI, _c = new THREE.Color(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _s = new THREE.Sphere(), Z = s => S.pos - s, ecart = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -93,7 +93,7 @@ async function pose(scene, fx, avance){
     // la campagne : un seul lot par modèle, rempli avec les carrés d'alentour
     M.obj = M.t('obj'); M.idx = M.t('objIdx'); const uK = { value:new THREE.Vector4(M.x0, M.y0, M.carre, M.cx) }, PORTEE = { m_foret:1450, m_arbre:1150, m_buisson:750 }, CAPA = { m_foret:14000, m_arbre:7000, m_buisson:3000, m_ard:3600, m_brux:2400, m_toit:900 };
     M.types.forEach((n, i) => { const cap = CAPA[n] || 400, a = new THREE.InstancedInterleavedBuffer(new Int16Array(cap*8), 8, 1), c = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1); a.setUsage(THREE.DynamicDrawUsage); c.setUsage(THREE.DynamicDrawUsage); const uo = { value:new THREE.Vector3() }, m = bloc(n, a, matObj(fx, true, { uK, uO:uo }, n), matOmbre(true, { uK, uO:uo }), 0, c); m.castShadow = n !== 'm_buisson'; const t = { n, i, a, c, cap, m, uo, pres:0, total:0, portee:PORTEE[n] || 2500 }, av = m.onBeforeShadow, ap = m.onAfterShadow; m.onBeforeShadow = () => { av && av.call(m); m.geometry.instanceCount = t.pres; }; m.onAfterShadow = () => { ap && ap.call(m); m.geometry.instanceCount = t.total; }; gr.add(m); semis.push(t); });     // l'ombre ne sert que tout près
-    for(const n of ['a_avion', 'a_helice', 'l_pales', 'windmill', 'sails', 'mouette']) model(n); carte(); lointain(fx, uK); P = posePays(M); pret = true; avance(.92); await souffle();
+    for(const n of ['k_sucette', 'k_bonbon', 'k_aile', 'cub', 'babelutte', 'praline', 'bebecorps', 'bebebras', 'a_avion', 'a_helice', 'l_pales', 'windmill', 'sails', 'mouette']) model(n); carte(); lointain(fx, uK); P = posePays(M); pret = true; avance(.92); await souffle();
   }
   if(!uD.value){ [uD.value, uG.value] = [await image('survol_sol', { minFilter:THREE.LinearMipmapLinearFilter, anisotropy:8 }), new THREE.DataTexture(M.M, M.fx, M.fy, THREE.RGBAFormat)]; uG.value.magFilter = uG.value.minFilter = THREE.LinearFilter; uG.value.needsUpdate = true; tousPlans = await image('survol_plans', { colorSpace:THREE.SRGBColorSpace, minFilter:THREE.LinearMipmapLinearFilter }); for(const v of villes) plan(v, null); } avance(1); return M;
 }
@@ -129,13 +129,21 @@ function vivants(x, s, y){
   if(y < 120) for(let i = 0; i < 6; i++){ const a = time*.22 + i*1.05, X = Math.round(x/300)*300 + Math.cos(a)*(40 + i*14), Y = Math.round(s/300)*300 + Math.sin(a)*(40 + i*14); if(mer(X - 200, Y + 200) || i < 2) put('mouette', X, terrain(X, Y) + 34 + i*5 + Math.sin(a*3)*3, Z(Y), 1.1, a); }
 }
 // ---------- l'avion ----------
-const traine = [], A = {}; function pose_(n, ox, oy, oz, rz = 0, ry = 0){ _v.set(ox, oy, oz).applyQuaternion(_q); put(n, A.x + _v.x, A.y + _v.y, A.z + _v.z, 1, A.ry + ry, null, ry ? -A.rx : A.rx, ry ? -A.rz : A.rz + rz); return _v; }
+const traine = [], A = {}; function pose_(n, ox, oy, oz, rz = 0, ry = 0, rx = 0){ _v.set(ox, oy, oz).applyQuaternion(_q); put(n, A.x + _v.x, A.y + _v.y, A.z + _v.z, 1, A.ry + ry, null, ry ? -A.rx : A.rx + rx, ry ? -A.rz : A.rz + rz); return _v; }
 function avion(v, dt){
-  Object.assign(A, { x:v.x, y:v.y + Math.sin(time*2.1)*.10, z:-ZV, ry:-v.cap, rx:v.tangage, rz:v.roulis + Math.sin(time*1.3)*.012 }); _q.setFromEuler(_e.set(A.rx, A.ry, A.rz)); pose_('a_avion', 0, 0, 0); pose_('barakihead', 0, .62, .42, 0, PI); { const p = pose_('a_helice', 0, 0, -2.8, v.heli); glow.put(A.x + p.x, A.y + p.y, A.z + p.z, 2.3, 0, _c.setRGB(.07, .07, .08)); }
+  const b = v.bebe, o = b ? b.boucle : 0, av = Math.sin(o)*7, mo = (1 - Math.cos(o))*7;      // looping et tonneau du mode bébé
+  Object.assign(A, { x:v.x + Math.sin(v.cap)*av, y:v.y + mo + Math.sin(time*2.1)*.10, z:-ZV - Math.cos(v.cap)*av, ry:-v.cap, rx:v.tangage + o, rz:v.roulis + (b ? b.vrille : 0) + Math.sin(time*1.3)*.012 }); _q.setFromEuler(_e.set(A.rx, A.ry, A.rz)); pose_('a_avion', 0, 0, 0);
+  if(b){ const j = b.n - (K.n || 0); K.n = b.n; K.joie = Math.max(0, Math.min(1, (K.joie || 0) + (j > 0 ? .7 : 0)) - dt*1.6); pose_('bebecorps', 0, -.16, .34); for(const s of [-1, 1]) pose_('bebebras', s*.23, .67, .34, s*.35, 0, 1.5 + K.joie*1.3 + Math.sin(time*(s > 0 ? 9 : 8) + s)*(.18 + K.joie*.35)); bonbons(v); } else pose_('barakihead', 0, .62, .42, 0, PI); { const p = pose_('a_helice', 0, 0, -2.8, v.heli); glow.put(A.x + p.x, A.y + p.y, A.z + p.z, 2.3, 0, _c.setRGB(.07, .07, .08)); }
   if(Math.abs(v.roulis) > .42 || v.turbo) for(const c of [-1, 1]){ _v.set(c*4, 1.62, -.4).applyQuaternion(_q); traine.push({ x:v.x + _v.x, y:v.y + _v.y, s:v.s - _v.z, t:0 }); }
   for(let i = traine.length - 1; i >= 0; i--){ const q = traine[i]; q.t += dt; if(q.t > 1.1){ traine.splice(i, 1); continue; } glow.put(q.x, q.y, Z(q.s), .5, 0, _c.setRGB(.24, .26, .28).multiplyScalar(1 - q.t/1.1)); } if(traine.length > 150) traine.splice(0, traine.length - 150);
   const h = v.y - terrain(v.x, v.s); if(h < 26) blob.put(v.x, terrain(v.x, v.s) + .4, -ZV, 9 - h*.2, 0, null, 0, 0, 1, 8);
 }
+// les bonbons volants : chacun bat des ailes et se dandine, face à l'avion
+const TAILLE = { cub:2.5, babelutte:3.4, praline:2.7, k_sucette:2.0, k_bonbon:2.2 }, MILIEU = { cub:.5, praline:.35 };
+function bonbons(v){
+  for(const o of v.bebe.bonbons){ const d = Math.hypot(o.x - v.x, o.s - v.s); if(d > 380) continue; const e = o.e*clamp((380 - d)/60, 0, 1)*TAILLE[o.k], ry = -v.cap + Math.sin(time*1.7 + o.g)*.35, y = o.y + Math.sin(time*2.6 + o.g)*.5, z = Z(o.s), rz = Math.sin(time*2.2 + o.g)*.16, c = Math.cos(ry), q = Math.sin(ry);
+    put(o.k, o.x, y - (MILIEU[o.k] || 0)*e, z, e, o.k === 'babelutte' ? ry + PI/2 : ry, null, 0, o.k === 'babelutte' ? 0 : rz);
+    const b = Math.sin(time*15 + o.g*3)*.55 + .15, w = 1.15*e*.55; for(const s of [-1, 1]) put('k_aile', o.x + c*s*w*.62, y + e*.12, z - q*s*w*.62, e*.95, s > 0 ? ry : ry + PI, null, 0, b); if(d < 160) glow.put(o.x, y, z, e*2.3, 0, _c.setRGB(.10, .085, .05)); } }
 // les noms des villes, au-dessus d'elles
 function enseignes(v, cam, port){ const L = villes.filter(q => q.d < 1800 && q.g.visible).sort((a, b) => a.d - b.d).slice(0, 7); const mis = []; for(const q of L){ const l = q.l, D = Math.hypot(l.x - cam.position.x, Z(l.s) - cam.position.z), t = noms[l.id] || l.id, k = clamp((D - 210)/120, 0, 1)*Math.min(D, 1500)*(port ? .040 : .030); if(k <= .5) continue; let y = l.haut + 26 + D*.045; const ry = Math.atan2(cam.position.x - l.x, cam.position.z - Z(l.s)), w = (2.2 + t.length*.36)*k; for(const [a, p, b] of mis) if(Math.abs(ecart(ry - a)) < (w/D + p)*.56) y = Math.max(y, cam.position.y + (b + .045)*D); mis.push([ry, w/D, (y + w*.14 - cam.position.y)/D]); putSign({ kind:'ville', lines:[t] }, l.x, y, Z(l.s), w, w*.281, ry); } }
 
@@ -157,7 +165,8 @@ export function dessine(dt, cam, W, H, port){ const v = S.vol; gr.visible = true
   camera(v, cam, dt, port, W, H); plans(v.x, v.s); seme(v.x, v.s, K.cap); voit(cam); vivants(v.x, v.s, v.y); avion(v, dt); enseignes(v, cam, port); montreCarte(v, W, H); }
 function camera(v, cam, dt, port, W, H){
   const sh = S.shake || 0; if(K.neuf){ K.neuf = false; K.cap = v.cap; K.r = 0; K.y = v.y; K.t = 0; K.fov = 60; } K.t += dt; K.cap += ecart(v.cap - K.cap)*(1 - Math.exp(-dt*3.4)); K.r += (v.roulis - K.r)*(1 - Math.exp(-dt*3)); K.y += (v.y - K.y)*(1 - Math.exp(-dt*7)); K.fov += ((port ? 76 : 58) + (v.v - 52)*.22 - K.fov)*(1 - Math.exp(-dt*2.5));
-  const d = port ? 18 : 15.5, fx = Math.sin(K.cap), fz = -Math.cos(K.cap), x = v.x - fx*d, z = -ZV - fz*d, y = Math.max(K.y + (port ? 5.6 : 4.4) - v.tangage*5, terrain(x, S.pos - z) + 2.4); cam.position.set(x + (sh ? rand(-1, 1)*sh*.6 : 0), y + (sh ? rand(-1, 1)*sh*.6 : 0), z); _w.set(v.x + fx*34, K.y + 1.2 + v.tangage*17, -ZV + fz*34); cam.up.set(0, 1, 0); cam.lookAt(_w); cam.rotateZ(K.r*.30); cam.fov = K.fov; cam.near = 1; cam.far = 5600; cam.setViewOffset(W, H, 0, port ? H*.03 : 0, W, H); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  const d = port ? 18 : 15.5, fx = Math.sin(K.cap), fz = -Math.cos(K.cap), x = v.x - fx*d, z = -ZV - fz*d, y = Math.max(K.y + (port ? 5.6 : 4.4) - v.tangage*5, terrain(x, S.pos - z) + 2.4); cam.position.set(x + (sh ? rand(-1, 1)*sh*.6 : 0), y + (sh ? rand(-1, 1)*sh*.6 : 0), z); _w.set(v.x + fx*34, K.y + 1.2 + v.tangage*17, -ZV + fz*34); cam.up.set(0, 1, 0); cam.lookAt(_w); cam.rotateZ(K.r*.30); cam.fov = K.fov; cam.near = 1; cam.far = 5600; cam.setViewOffset(W, H, 0, v.bebe ? H*(port ? .17 : .07) : port ? H*.03 : 0, W, H);      // le mode bébé laisse la place aux gros boutons
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld();
 }
 export const brume = BRUME;
 // l'ombre : un carré autour de l'avion, calé sur ses propres points pour ne pas trembler

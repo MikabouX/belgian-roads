@@ -54,6 +54,9 @@ h1{size:122;weight:900;line-height:.86}
 .foot{display:flex;dir:row;justify:center;align:center;gap:40;size:32;background:#0d1320d0;radius:20;padding:18 24;weight:700}
 .foot .pts{display:flex;dir:row;align:center;gap:12;height:62;margin:-10 0;padding:0 22;radius:16;weight:800;size:34;background:#0b53b0;color:#ffffff}
 .foot .pts .ic{color:#ffcf2e}
+.haut{display:flex;dir:row;align:center;justify:between;gap:20}
+.ket{display:flex;dir:row;align:center;gap:10;background:#0d1320a0;radius:14;padding:10 18;size:23;weight:700;color:#d5deee}
+.ket .ic{width:24;height:24}
 .langs{self:end;display:flex;dir:row;background:#0d1320d0;radius:18;padding:6}
 .langs button{width:84;height:64;radius:13;weight:800;size:29;color:#d5deee;display:flex;dir:row;align:center;justify:center}
 .langs button.on{background:#ffffff;color:#12161f}
