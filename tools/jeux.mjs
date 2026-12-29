@@ -1,0 +1,35 @@
+// Les mini-jeux de l'avion : une étoile par étape, seulement sans faute. Un bon pilote peut toutes les gagner ; personne n'en gagne par hasard ; on ne traverse jamais la pierre.
+// Usage : node tools/jeux.mjs [vols par pilote]
+import * as G from '../src/js/game.js'; import { debutVol, actionVol, ETAPES, DERNIER, ARCHE, PLACE, CIBLE } from '../src/js/vol.js'; import { JEUX, PONT, GRUE, chute } from '../src/js/jeux-vol.js';
+import fr from '../src/js/lang/fr.js'; import nl from '../src/js/lang/nl.js'; import en from '../src/js/lang/en.js';
+const S = G.S, N = +(process.argv[2] || 40); let rate = 0; G.initState(); const ok = (n, c, d = '') => { if(!c) rate++; console.log(c ? 'ok   ' : 'RATÉ ', n, d ? '| ' + d : ''); }, cl = v => Math.max(-1, Math.min(1, v));
+let gagnees = []; G.on('volEtoile', id => gagnees.push(id));
+// ce que vise un joueur qui a compris la règle : [x, y, turbo, action]
+const VISE = {
+  grues:(v, a) => [a.cote*GRUE.voie, 8], ponts:(v, a) => [Math.round(Math.max(-1, Math.min(1, v.x/PONT.pas)))*PONT.pas, 4.5], pylones:(v, a) => [a.x + a.d*10, 15], limbo:(v, a) => [0, a.y + a.d*7], drapeau:(v, a) => { const h = a.h.find(h => h[2] === a.veut); return [h[0], h[1] - .9]; },
+  corbeaux:(v, a) => { if(a.s - v.s > 66) return [0, 24]; a.sens = a.sens || (v.y > 27 ? -1 : 1); return [v.x, v.y + a.sens*24]; }, escargot:(v, a) => [a.libre*19 - 19, 15, true], lumieres:(v, a) => { const t = (a.s - v.s)/Math.max(20, v.v), p = JEUX.lumieres.ou(a, v.jt + t); return [p[0], p[1] - .9]; },
+  largage:(v, a) => { const c = chute(v), dx = a.x - v.x; return [a.x, 24, false, !v.colis.some(q => q.pour === a) && Math.abs(c.x - a.x) < 4 && Math.abs(c.s - a.s) < 5]; },
+};
+const vise = v => { const a = v.anneaux.find(a => !a.st && a.s > v.s - 1); if(!a || a.s - v.s > 260) return [0, 24]; return (VISE[v.jeu] || ((v, a) => [a.x, a.y - .9]))(v, a); };
+const manche = (v, [tx, ty, tu, ac]) => [cl((tx - v.x)*.1 - v.vx*.02), cl((ty - v.y)*.12 - v.vy*.02), tu, ac];
+const main = (retard, bruit) => (v, m) => { if(m.n++ % 8 === 0){ if(Math.random() < .1) m.b = [(Math.random() - .5)*bruit, (Math.random() - .5)*bruit]; const q = vise(v); m.suite.push(manche(v, [q[0] + m.b[0], q[1] + m.b[1], q[2]])); if(m.suite.length > retard) m.suite.shift(); } return m.suite[0]; };
+const PILOTES = { as:main(1, 0), humain:main(2, 4.5), novice:main(4, 8), rien:() => [0, 0], gauche:() => [-1, 0], pique:() => [.2, -1], monte:() => [0, 1], turbo:() => [0, 0, true], fou:(v, m) => { if(m.n++ % 24 === 0) m.d = [Math.random()*2 - 1, Math.random()*2 - 1, Math.random() < .5]; return m.d; } };
+const avec = ETAPES.map((e, i) => [e, i]).filter(([e]) => e.jeu);
+ok('chaque étape a son étoile, et son jeu à elle', ETAPES.length === 17 && new Set(avec.map(([e]) => e.jeu)).size === 15 && avec.every(([e]) => JEUX[e.jeu]), avec.length + ' mini-jeux, plus les arcades et la cible');
+for(const [lg, T] of [['fr', fr], ['nl', nl], ['en', en]]){ const m = avec.map(([e]) => e.jeu).filter(k => !T.vol.lieux[k] || T.vol.lieux[k].some(t => !t)); ok(`${lg} : chaque jeu a son nom et sa consigne`, !m.length, m.join(', ')); }
+for(const [e, i] of avec){ const R = {}; let mur = 0, nan = 0, saut = 0, long = 0, bloque = 0, doubles = 0;
+  for(const [nom, f] of Object.entries(PILOTES)){ let g = 0; const n = nom === 'humain' || nom === 'novice' ? N : nom === 'fou' ? N : nom === 'as' ? 12 : 4;
+    for(let k = 0; k < n; k++){ gagnees = []; debutVol(i, { jeu:true }); const v = S.vol, m = { n:0, suite:[], b:[0, 0], d:[0, 0] }; let t = 0; while(!v.bilan && t < 90){ const [a, b, tu] = f(v, m); v.inp.x = a; v.inp.y = b; v.inp.turbo = !!tu; if(v.jeu === 'largage' && v.annonce && (['as', 'humain', 'novice'].includes(nom) ? vise(v)[3] : nom === 'fou' ? Math.random() < .02 : nom === 'turbo')) actionVol(); const x = v.x, y = v.y, s = v.s; G.frame(1/60); t += 1/60; if(!Number.isFinite(v.x + v.y + v.s + v.vx + v.vy)) nan++; if(Math.hypot(v.x - x, v.y - y, v.s - s) > 2.4) saut++;
+        const o = v.anneaux.find(o => Math.abs(o.s - v.s) < 1.6); if(o && v.jeu === 'grues' && Math.abs(v.x) < 34){ if(Math.abs(Math.abs(v.x) - 26) < 2.2 && v.y < 27 || v.y > 22 && v.y < 29 || (v.y < 18 && Math.abs(v.x + o.cote*GRUE.voie) < 5.5)) mur++; } if(o && v.jeu === 'ponts' && v.y < 16 && Math.abs(Math.abs(v.x) - PONT.pas/2) < 2.6) mur++; }
+      if(t >= 90) bloque++; long = Math.max(long, t); if(gagnees.length > 1) doubles++; if(gagnees[0] === e.id) g++; }
+    R[nom] = g/n; }
+  const p = q => Math.round(R[q]*100) + ' %'; ok(`${e.id}, ${e.jeu} : bon pilote ${p('as')}, joueur ${p('humain')}, débutant ${p('novice')}, au hasard ${p('fou')}`, R.as > .9 && R.humain >= .4 && !R.rien && !R.gauche && !R.pique && !R.monte && !R.turbo && R.fou <= .03 && !mur && !nan && !saut && !bloque && !doubles, [R.as <= .9 && 'trop dur', R.humain < .4 && 'trop dur pour un joueur', ['rien', 'gauche', 'pique', 'monte', 'turbo', 'fou'].filter(q => R[q] > (q === 'fou' ? .03 : 0)).map(q => 'gagné par « ' + q + ' »').join(', '), mur && 'dans la grue ou la pile ' + mur, nan && 'nan', saut && 'saut ' + saut, bloque && 'sans fin', doubles && 'étoile en double'].filter(Boolean).join(', ') || long.toFixed(0) + ' s'); }
+// une seule faute, pas d'étoile
+{ let mal = []; for(const [e, i] of avec){ if(e.jeu === 'escargot') continue; for(let k = 0; k < 4; k++){ gagnees = []; debutVol(i, { jeu:true }); const v = S.vol, m = { n:0, suite:[], b:[0, 0] }, rang = 2 + k; let t = 0; while(!v.bilan && t < 90){ const q = PILOTES.as(v, m); v.inp.x = q[0]; v.inp.y = q[1]; v.inp.turbo = !!q[2]; if(v.jeu === 'largage' && v.annonce && vise(v)[3]) actionVol(); const o = v.anneaux[rang]; if(o && o.st === 1) o.st = -1, v.n--; G.frame(1/60); t += 1/60; } if(gagnees.length) mal.push(e.jeu); } } ok('une seule faute, pas d’étoile', !mal.length, [...new Set(mal)].join(', ')); }
+// les arcades et la cible du parachute
+{ const fait = (i, f) => { gagnees = []; let fin = false, t = 0; const stop = p => { if(p === 'solo' || p === 'fini') fin = true; }; G.on('volPhase', stop); debutVol(i); while(!fin && t < 120){ const v = S.vol; f(v); if(v.ph === 'pose' && v.t > 3) actionVol(); if(v.ph === 'pretsaut' && v.t > 1) actionVol(); G.frame(1/60); t += 1/60; } return gagnees.join(); };
+  const sous = fait(DERNIER - 1, v => { v.inp.x = cl(-v.x*.1); v.inp.y = cl((9 - v.y)*.12 - v.vy*.02); }), dessus = fait(DERNIER - 1, v => { v.inp.x = 0; v.inp.y = 1; }); ok('les arcades : une étoile si on passe dessous', sous === 'bruxelles' && dessus === '', sous + ' / ' + dessus);
+  const dans = fait(DERNIER, v => { if(v.cx !== undefined){ v.inp.x = cl((-v.cx)*.2 - v.vx*.1); v.inp.y = cl((PLACE.s + CIBLE - v.cs)*.2 - (v.vs || 0)*.1); } }), a_cote = fait(DERNIER, v => { v.inp.x = 1; v.inp.y = 1; }); ok('le parachute : une étoile si on touche la cible', dans === 'gplace' && a_cote === '', dans + ' / ' + a_cote); }
+// reprendre le voyage là où on l'a laissé
+{ debutVol(undefined, { depuis:5 }); const v = S.vol; ok('on peut reprendre le voyage en route', v.seg === 5 && !v.solo && v.ph === 'vol'); }
+console.log(rate ? rate + ' raté(s)' : 'tout est bon'); process.exit(rate ? 1 : 0);

@@ -1,7 +1,7 @@
 // Belgian Roads – sauvegarde. Elle vit sur l'appareil ; dans les applis, la progression (jamais les réglages) est aussi copiée sur le compte du joueur (iCloud) : voir compte.js.
-import { LEVELS, VEHICLES, CANETTE, BONUS, DETOURS, FOLK_IDS, WORDS } from './data.js'; import * as C from './compte.js';
+import { LEVELS, VEHICLES, CANETTE, BONUS, DETOURS, ESCALES, FOLK_IDS, WORDS } from './data.js'; import * as C from './compte.js';
 const KEY = 'br2';
-const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, parfaits:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], survol:[], dites:[], vus:[], rates:0, seenStorm:false, ordre:1, secretVu:false, cans:0 });
+const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, parfaits:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], survol:[], dites:[], vus:[], rates:0, seenStorm:false, ordre:1, secretVu:false, escale:0, cans:0 });
 export let D = fresh();
 // Depuis la v2.15, l'Ardenne passe avant Liège : on remet les étoiles et les scores déjà gagnés à leur nouvelle place.
 function reclasse(){ for(const t of [0, 1]) for(const o of [D.stars, D.parfaits, D.score]){ const a = t + '-3', b = t + '-4', x = o[a], y = o[b]; delete o[a]; delete o[b]; if(y !== undefined) o[a] = y; if(x !== undefined) o[b] = x; } D.ordre = 1; }
@@ -19,7 +19,7 @@ const vide = d => { const r = fresh(); for(const k of ['lang', 'music', 'sound',
 export function wipe(){ const c = D.compte && C.effacement(D, copies()); D = vide(D); if(c) D.compte = c; save(); }
 
 // « Tabula Plena 🪄 » : tout est gagné, tout est ouvert. Les scores et les records ne bougent pas, pour que les classements restent honnêtes.
-export function plein(){ for(const k of [...LEVELS.flatMap((_, i) => [starKey(i, 0), starKey(i, 1)]), ...DETOURS.map(k => 'd-' + k)]){ D.stars[k] = [1, 1, 1]; D.parfaits[k] = 1; } const ajoute = (l, n) => { for(const x of n) if(!l.includes(x)) l.push(x); }; ajoute(D.cars, VEHICLES.map(v => v.id)); ajoute(D.folk, FOLK_IDS); ajoute(D.words, [...Array(WORDS).keys()]); D.tut = true; complete(); save(); }
+export function plein(){ for(const k of [...LEVELS.flatMap((_, i) => [starKey(i, 0), starKey(i, 1)]), ...DETOURS.map(k => 'd-' + k)]){ D.stars[k] = [1, 1, 1]; D.parfaits[k] = 1; } const ajoute = (l, n) => { for(const x of n) if(!l.includes(x)) l.push(x); }; ajoute(D.cars, VEHICLES.map(v => v.id)); ajoute(D.folk, FOLK_IDS); ajoute(D.words, [...Array(WORDS).keys()]); ajoute(D.survol, ESCALES.map(e => 'j-' + e)); D.tut = true; complete(); save(); }
 
 // ---------- la copie sur le compte. L'appli pose BRCompte = { appareil, cases:{ nom:copie }, dit(message) } (apple/Compte.m) ; absent sur le web ----------
 const pont = () => typeof window !== 'undefined' && window.BRCompte || null;
@@ -41,6 +41,9 @@ export const garage = () => VEHICLES.filter(v => v.id !== 'volante' || D.cars.in
 export const secretOuvert = () => nParfaits() >= PARFAITS;            // la scène finale : quand toutes les étoiles brillent, et rien d'autre ne l'ouvre
 export const libreOuvert = () => secretOuvert();                         // le vol libre s'ouvre en même temps, et se referme avec elle après « Tabula Rasa »
 export const secretNeuf = () => secretOuvert() && !D.secretVu && !D.cars.includes('volante');      // ouvert, mais jamais lancé : on l'annonce partout jusque-là
+// Les étoiles de l'avion : une par escale, rangées avec les lieux survolés (« j-bruges »), donc déjà réunies d'un appareil à l'autre par compte.js. Toutes gagnées, elles ouvrent le juke-box.
+export const etoileVol = id => D.survol.includes('j-' + id), nEtoilesVol = () => ESCALES.filter(etoileVol).length, jukeOuvert = () => ESCALES.every(etoileVol);
+export function noteVol(id){ if(etoileVol(id) || !ESCALES.includes(id)) return false; D.survol.push('j-' + id); save(); return true; }
 export const cansOpen = () => D.cars.includes(CANETTE.avec);
 export const starKey = (level, tour) => tour + '-' + level;
 export const starsOf = (level, tour) => D.stars[starKey(level, tour)] || [0, 0, 0];
