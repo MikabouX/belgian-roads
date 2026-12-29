@@ -11,7 +11,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.26.0';
+export const VERSION = '2.26.1';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -153,7 +153,7 @@ function bebe(){                                                          // le 
 }
 export const leBebe = () => bb;
 export const enBebe = () => !!bb;
-// ---------- le niveau caché : seize lieux, puis la Grand-Place. Il s'ouvre par la carte « ??? » ; un seul lieu à la fois par la liste (réglages, cinq fois Y sur Apple TV) ----------
+// ---------- le niveau caché : seize lieux, puis la Grand-Place. Il s'ouvre par la carte « ??? » ; un seul lieu à la fois par la liste (la même carte une fois ouverte, ou réglages, cinq fois Y sur Apple TV) ----------
 let ev = null, att = null; export const enVol = () => ev;
 function vol(solo, pret){
   const seul = solo !== undefined; if(seul && !pret){ const t = setTimeout(() => part(), 5000), part = () => { clearTimeout(t); if(part.fait) return; part.fait = 1; vol(solo, true); }; R.chargeOmbres().then(part, part); return; }
@@ -331,7 +331,9 @@ $('tut').addEventListener('click', e => { if(e.target.closest('#tutX')){ audio.s
 on('tut', tutShow);
 
 // ---------- actions ----------
-const A = { libre, bebe, ket:feuilleKet, vol(){ D().secretVu = true; store.save(); vol(); }, lieu(i){ vol(+i); }, lieux,
+const gagne = f => (...a) => { if(store.secretOuvert()) f(...a); };       // la scène finale, la liste de ses vols et le vol libre : seulement quand toutes les étoiles brillent
+export const monuments = gagne(lieux);                                      // le raccourci de la télé (cinq fois Y)
+const A = { libre:gagne(libre), bebe, ket:feuilleKet, vol:gagne(() => { D().secretVu = true; store.save(); vol(); }), lieu:gagne(i => vol(+i)), lieux:gagne(lieux),
   home:title, map, close:closeSheet, resume, garage(){ garage(); }, album, how, about, next(){ const n = last.level < 5 ? last.level + 1 : 0; if(last.level === 5) tour = 1; else tour = last.tour; vue = tour; goStage(n, tour); }, bonus(){ etoiles = null; goBonus(); }, bonusagain:goBonus, etoiles(){ const f = etoiles; etoiles = null; audio.sfx('tap'); if(f) f(); },
   detour:detourSheet, godetour:goDetour, detours(){ vue = 2; map(); },
   settings(){ if(screen === 'title') setFrom = 'title'; if(screen === 'pause') setFrom = 'pause'; settings(); }, setback(){ setFrom === 'pause' ? pauseScreen() : title(); }, stage(i){ stageSheet(+i); }, go(i){ retour = null; goStage(+i); }, endless:goEndless, tour(t){ if(+t === 1 && !store.open(0, 1)){ audio.sfx('no'); toast(L.ui.tour2Lock); return; } vue = +t; if(vue < 2) tour = vue; map(); }, tab(t){ tab = +t; album(); }, folk:folkSheet,
