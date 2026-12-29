@@ -1,7 +1,7 @@
 // Belgian Roads – musiques (fichiers) et bruitages (fabriqués en direct, aucun son emprunté).
 import { on, vel } from './game.js';
 
-const LOOP = { route:94.8837, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
+const LOOP = { route:94.8837, depart:67.2, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
 const SUITE = { perdu:'quai' };                                         // ce qui s'enchaîne après un court morceau
 let ctx, master, mus, fxb, eng, filt, buf = {}, cur = null, want = null, noiseB, vols = { m:.7, f:.9 }, dim = 1, duc = 1, voc, voix = null, E = {}, comboT = 0, combo = 0;
 
@@ -19,7 +19,7 @@ function build(){
   master = c.createGain(); master.connect(comp); filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 19000; filt.connect(master);
   mus = c.createGain(); mus.connect(filt); fxb = c.createGain(); fxb.connect(master); voc = c.createGain(); voc.connect(master); eng = c.createGain(); eng.connect(master); setVolumes(vols.m, vols.f);
   noiseB = c.createBuffer(1, c.sampleRate*2, c.sampleRate); const d = noiseB.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
-  engine(); for(const n of ['accueil', 'gagne', 'perdu']) load(n);     // les autres musiques arrivent à la demande
+  engine(); for(const n of ['depart', 'gagne', 'perdu']) load(n);     // les autres musiques arrivent à la demande
   document.addEventListener('visibilitychange', () => document.hidden ? suspend() : resume());
 }
 // Une minute de musique décodée pèse une vingtaine de Mo : on garde en mémoire les plus récentes, 200 secondes au total.
