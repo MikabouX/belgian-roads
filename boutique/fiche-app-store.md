@@ -291,7 +291,7 @@ All 3D models, texts, drawings and music were made for this game. Map data: Open
 
 Apple TV : même note, avec les commandes de la télécommande, et « press Menu three times in a row » pour sortir du mode bébé.
 
-## Classification par âge : réponses proposées
+## Classification par âge : réponses enregistrées le 30/12/2026 (résultat : 13+)
 
 | Question | Réponse |
 |---|---|
@@ -305,7 +305,8 @@ Apple TV : même note, avec les commandes de la télécommande, et « press Menu
 | Violence animée ou fantastique | Peu fréquent |
 | Violence réaliste | Aucun |
 | Armes | Peu fréquent (lances et vieux pistolet du Lumeçon) |
-| Jeux d'argent, hasard, concours, coffres à butin | Non |
+| Concours | Peu fréquent (les deux classements Game Center) |
+| Jeux d'argent, simulation de jeux d'argent, coffres à butin | Non |
 
 ## Confidentialité de l'app (questionnaire « nutritionnel »)
 
@@ -326,8 +327,8 @@ Adresse : https://mikaboux.github.io/belgian-roads/confidentialite.html
 | Format du score | Entier | Entier |
 | Envoi | Meilleur score | Meilleur score |
 | Ordre | Du plus haut au plus bas | Du plus haut au plus bas |
-| Nom affiché FR | Meilleur score d'une étape | Meilleur score sur le Ring sans fin |
-| Nom affiché NL | Beste score van een etappe | Beste score op de eindeloze Ring |
+| Nom affiché FR (30 signes au plus) | Meilleur score d'une étape | Record du Ring sans fin |
+| Nom affiché NL | Beste score van een etappe | Record op de Eindeloze Ring |
 | Nom affiché EN | Best stage score | Best Endless Ring score |
 
 L'image du classement est facultative.
@@ -341,12 +342,13 @@ L'image du classement est facultative.
 
 Les profils de signature n'ont rien à faire à la main : `ios_sign.py` en crée un neuf à chaque envoi, et s'arrête avec un message clair si une activation manque.
 
+## État au 30/12/2026
+
+Fait, sur accord de Michaël : droits relatifs au contenu (oui, avec les droits), classification par âge (13+), réponses sur les données (enregistrées, pas encore publiées), prix 0 € (base Belgique), 174 pays (tous sauf la Chine continentale), deux classements créés en quatre langues, case Game Center cochée sur les deux versions, builds attachés (iOS 2.29.1, tvOS 0.21.1).
+
 ## Ce qui reste à Michaël
 
 1. Glisser les images dans les deux pages (iPhone et Apple TV), par langue.
-2. Coordonnées pour les vérificateurs : prénom, nom, téléphone, e-mail (dans les deux pages ; Apple refuse d'enregistrer la note sans elles).
-3. Les builds sont déjà attachés (iOS 2.29.1, tvOS 0.21.1) : les changer si une version plus récente part.
-4. Droits relatifs au contenu, classification par âge, questionnaire de confidentialité.
-5. Prix et pays (la Chine continentale demande une évaluation de sécurité et une déclaration en plus : la laisser de côté).
-6. Les deux classements Game Center, puis la case Game Center de chaque version.
-7. « Ajouter pour vérification », puis soumettre.
+2. Coordonnées pour les vérificateurs, dans les deux pages (Apple refuse d'enregistrer la note sans elles).
+3. Confidentialité de l'app : « Publier » (Apple y fait garantir l'exactitude des réponses).
+4. « Ajouter pour vérification » sur les deux versions et sur les deux classements, puis soumettre.
