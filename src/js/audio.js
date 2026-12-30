@@ -48,9 +48,8 @@ export async function radio(lang, id){
   }catch(e){ if(voix === moi) voix = null; }                            // hors ligne : le texte suffit
 }
 // Consignes du didacticiel et des mini-leçons : la même voix, sans les notes de la radio. Rend la durée, en secondes (0 : pas de voix).
-const SANS_VOIX = ['l-lance'];                                             // consigne changée, voix pas encore refaite : le texte suffit
 export async function consigne(lang, id){
-  if(SANS_VOIX.includes(id) || !ctx || ctx.state !== 'running' || vols.f <= 0 || !VOIX.includes(lang)) return 0; radioStop(); const moi = voix = { id, consigne:true };
+  if(!ctx || ctx.state !== 'running' || vols.f <= 0 || !VOIX.includes(lang)) return 0; radioStop(); const moi = voix = { id, consigne:true };
   try{ const r = await fetch(`audio/radio/${lang}-${id}.mp3`); if(!r.ok) throw 0; const b = await ctx.decodeAudioData(await r.arrayBuffer()); if(voix !== moi) return 0;
     baisse(.35); const s = moi.s = ctx.createBufferSource(); s.buffer = b; s.connect(voc); s.start(ctx.currentTime + .1); moi.fin = performance.now() + b.duration*1000 + 100; s.onended = () => { if(voix === moi){ voix = null; baisse(1); } }; return b.duration;
   }catch(e){ if(voix === moi) voix = null; return 0; }
