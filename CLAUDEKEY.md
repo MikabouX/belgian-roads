@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 30/12/2026 (en ligne : v2.29.0 sur `main`, Apple TV 0.21.0 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 30/12/2026 (en ligne : v2.29.1 sur `main`, Apple TV 0.21.1 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -130,7 +130,7 @@ Demande de Michaël du 29/12/2026 : « on doit passer à saint Georges les objet
 - **Six passes**, liste `ARMES` : trois lances (`charge` : elle casse, `sabre` : ça ne suffit pas, puis coup de queue `large` sur trois bandes ; après la troisième, deux coups `seul` sur la bande du joueur), `lancen` (noire et blanche, `pousse`), `pistole` (`tir` : enrayé), `pistole` (deux tirs, le dernier le terrasse). Le pistolet s'appelle `pistole` : `pistolet` est déjà le petit pain qui rend une vie. Il est tendu par un policier d'autrefois (`agent`), alternativement à gauche et à droite.
 - **Source** : programme officiel de la Ville de Mons (Doudou 2022, page 19) : trois lances brisées et le sabre, la lance « celle qui ne se brise pas », trois coups de pistolet dont le premier s'enraye. Cybèle est en jaune et noir. Le vrai combat tourne dans un rond de sable ; ici, la course reste tout droit (choix accepté par Michaël).
 - Saint Georges n'est jamais dans une bande visée par la queue (`viser()` le déplace) : sa bande dorée est donc toujours sûre. Les diables s'écartent devant lui. Une esquive à une bande près donne du crin (100 points). Cybèle (`S.cybele`) relève le joueur après un choc : image seulement.
-- **Voix** : l'enregistrement `fr-l-lance.mp3` disait l'ancienne consigne, il est retiré ; `SANS_VOIX` dans `audio.js`. La nouvelle phrase est prête chez ElevenLabs (voix Victor, « La passe. Tu es derrière saint Georges : passe-lui l'arme ! ») : poser le fichier passé par `tools/radio/sortie.py`, puis vider `SANS_VOIX`.
+- **Voix** : la consigne `fr-l-lance.mp3` a été redite par Victor (« La passe. Tu es derrière saint Georges : passe-lui l'arme ! »), fichier envoyé par Michaël le 30/12/2026 ; source `tools/radio/frc3.mp3`, refaite par `python3 sortie.py frc3`.
 - **Contrôle** : `node tools/detours.mjs` (lignes « lumeçon »). Temps mesurés : bon joueur 45 s, débutant 56 s ; l'étoile reste à 65 s.
 
 ## Les mini-jeux de l'avion et le juke-box (v2.28.0)
