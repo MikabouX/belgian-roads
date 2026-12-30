@@ -346,9 +346,12 @@ Les profils de signature n'ont rien à faire à la main : `ios_sign.py` en crée
 
 Fait, sur accord de Michaël : droits relatifs au contenu (oui, avec les droits), classification par âge (13+), réponses sur les données (enregistrées, pas encore publiées), prix 0 € (base Belgique), 174 pays (tous sauf la Chine continentale), deux classements créés en quatre langues, case Game Center cochée sur les deux versions, builds attachés (iOS 2.29.1, tvOS 0.21.1).
 
-## Ce qui reste à Michaël
+## Envoi à Apple
 
-1. Glisser les images dans les deux pages (iPhone et Apple TV), par langue.
-2. Coordonnées pour les vérificateurs, dans les deux pages (Apple refuse d'enregistrer la note sans elles).
-3. Confidentialité de l'app : « Publier » (Apple y fait garantir l'exactitude des réponses).
-4. « Ajouter pour vérification » sur les deux versions et sur les deux classements, puis soumettre.
+30/12/2026 : iOS 2.29.1 (build 15) avec les deux classements, et tvOS 0.21.1 (build 16), envoyés à la vérification sur accord de Michaël. Sortie automatique dès l'accord d'Apple.
+
+À savoir pour la suite :
+
+- Le premier classement Game Center doit partir dans la même soumission qu'une version de l'app ; « Ajouter pour vérification » sur une version ne prend pas les classements tout seul, il faut les ajouter au même brouillon.
+- « Refusée par le développeur » veut dire que nous avons retiré la soumission nous-mêmes.
+- Captures : 10 au plus par langue. Les fichiers envoyés en vrac arrivent dans le désordre ; ils se glissent dans l'ordre. Une langue sans capture reprend celles du français.
