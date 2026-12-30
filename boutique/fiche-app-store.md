@@ -345,7 +345,7 @@ Les profils de signature n'ont rien à faire à la main : `ios_sign.py` en crée
 
 1. Glisser les images dans les deux pages (iPhone et Apple TV), par langue.
 2. Coordonnées pour les vérificateurs : prénom, nom, téléphone, e-mail (dans les deux pages ; Apple refuse d'enregistrer la note sans elles).
-3. Choisir le build : iOS 2.29.1, tvOS 0.21.1.
+3. Les builds sont déjà attachés (iOS 2.29.1, tvOS 0.21.1) : les changer si une version plus récente part.
 4. Droits relatifs au contenu, classification par âge, questionnaire de confidentialité.
 5. Prix et pays (la Chine continentale demande une évaluation de sécurité et une déclaration en plus : la laisser de côté).
 6. Les deux classements Game Center, puis la case Game Center de chaque version.
