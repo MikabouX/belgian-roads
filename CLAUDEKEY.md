@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 30/12/2026 (en ligne : v2.29.1 sur `main`, Apple TV 0.21.1 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Fiche App Store remplie en brouillon le 30/12/2026 (textes, note, réponses et reste à faire : `boutique/fiche-app-store.md` ; images : `tools/captures-apple.py` et `tools/captures-tv.sh`) ; iOS 2.29.1 et tvOS 0.21.1 envoyés à la vérification d'Apple le 30/12/2026, sortie automatique ; toute nouvelle soumission reste la décision de Michaël. Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 30/12/2026 (en ligne : v2.30.0 sur `main`, Apple TV 0.21.1 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Fiche App Store remplie en brouillon le 30/12/2026 (textes, note, réponses et reste à faire : `boutique/fiche-app-store.md` ; images : `tools/captures-apple.py` et `tools/captures-tv.sh`) ; iOS 2.29.1 et tvOS 0.21.1 envoyés à la vérification d'Apple le 30/12/2026, sortie automatique ; toute nouvelle soumission reste la décision de Michaël. Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -129,7 +129,7 @@ Demande de Michaël, 31/12/2026 (fiche : `docs/superpowers/specs/2026-12-31-depa
 - **Un pays** : une ligne `detour:1` dans `BONUS`, son nom dans `PAYS` (et `VOLS` pour le tableau), ses textes dans `L.detours` et `L.departs`. Étoiles sous `v-<pays>` (`cleDetour`), jamais comptées dans `ETOILES` ni `PARFAITS`.
 - **Dakar** : règles `dakar.js` (`RANGS_DAKAR`, passagers `client`, troupeaux `bande`, boss `S.ladoum`, réglages `LADOUM`), modèles `modeles-dakar.js`, dessin `rendu-dakar.js`. Sol 1.2 = la digue avec une route. Passants `dk0` à `dk7` : les figures `pieton`, teintées dans `figures.js`. Le Ladoum se lasse après 75 s, personne ne reste bloqué.
 - **Taxis pressés** (idée de Michaël, 31/12/2026) : `doubleur` dans `dakar.js`, réglages `DOUBLE` ; deuxième bouton `fumee`, ils se voient dans le rétroviseur (`mir_taxi`).
-- **Musique** : « Teranga » (`www/audio/dakar.mp3`), le thème de Michaël sur un balancement de mbalax ; `tools/musique-dakar.py`, partitions dans `~/Claude/Le prisme/Musique` sur le Mac.
+- **Musique** : « Teranga » (`www/audio/dakar.mp3`), le thème de Michaël à 90 à la noire, tambours façon sabar et tama, voix de synthèse douce et sans paroles (aucun mot, religieux ou autre) ; rien n'est repris de l'extrait qu'il a envoyé ; `tools/musique-dakar.py`, partitions dans `~/Claude/Le prisme/Musique` sur le Mac.
 - **Contrôle** : `node tools/dakar.mjs`.
 - **Reste à faire** : les consignes parlées, la branche `appletv`.
 
