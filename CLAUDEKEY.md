@@ -129,7 +129,7 @@ Demande de Michaël, 31/12/2026 (fiche : `docs/superpowers/specs/2026-12-31-depa
 - **Un pays** : une ligne `detour:1` dans `BONUS`, son nom dans `PAYS` (et `VOLS` pour le tableau), ses textes dans `L.detours` et `L.departs`. Étoiles sous `v-<pays>` (`cleDetour`), jamais comptées dans `ETOILES` ni `PARFAITS`.
 - **Dakar** : règles `dakar.js` (`RANGS_DAKAR`, passagers `client`, troupeaux `bande`, boss `S.ladoum`, réglages `LADOUM`), modèles `modeles-dakar.js`, dessin `rendu-dakar.js`. Sol 1.2 = la digue avec une route. Passants `dk0` à `dk7` : les figures `pieton`, teintées dans `figures.js`. Le Ladoum se lasse après 75 s, personne ne reste bloqué.
 - **Taxis pressés** (idée de Michaël, 31/12/2026) : `doubleur` dans `dakar.js`, réglages `DOUBLE` ; deuxième bouton `fumee`, ils se voient dans le rétroviseur (`mir_taxi`).
-- **Musique** : « Teranga » (`www/audio/dakar.mp3`), le thème de Michaël à 90 à la noire, tambours façon sabar et tama, voix de synthèse douce et sans paroles (aucun mot, religieux ou autre) ; rien n'est repris de l'extrait qu'il a envoyé ; `tools/musique-dakar.py`, partitions dans `~/Claude/Le prisme/Musique` sur le Mac.
+- **Musique** : « Teranga » (`www/audio/dakar.mp3`), sans voix (Michaël n'en veut pas) ; deux rythmes en même temps, un lent (graves, basse, thème de Michaël à 96) et un rapide (petits tambours, six frappes par temps) ; `tools/musique-dakar.py`, partitions dans `~/Claude/Le prisme/Musique` sur le Mac. Rien n'est repris de l'extrait qu'il a envoyé.
 - **Contrôle** : `node tools/dakar.mjs`.
 - **Reste à faire** : les consignes parlées, la branche `appletv`.
 
