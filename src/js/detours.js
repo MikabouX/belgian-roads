@@ -2,7 +2,7 @@
 // Règles seulement, aucun affichage. Personne n'est jamais blessé : les passants sautent de côté.
 import { S, PPOS, vel, emit, sfx, msg, pop, gain, rand, pick, clamp, shuffle, weighted, addMult, crash, bouche, stepWorld, setMode } from './game.js';
 import { VIES, VOIE, LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
-import { RANGS_DAKAR, rangeeDakar, updateDakar, videDakar, ladoumLa, ladoumPret, tapeLadoum, fumeePrete, enfume } from './dakar.js';
+import { auRond, RANGS_DAKAR, rangeeDakar, updateDakar, videDakar, ladoumLa, ladoumPret, tapeLadoum, fumeePrete, enfume } from './dakar.js';
 import { traverse } from './issue.js';
 import { RANGS_BALADE, rangeeBalade, updateBalade } from './balade.js';
 import { passePrete, lanceArme, volArme, armeVoulue, updateLumecon } from './lumecon.js';
@@ -79,9 +79,17 @@ export function decoDetour(){
     for(const c of [-1, 1]){ met('facade', c > 0 ? 17.6 : -17.6, { h:rand(.9, 1.25), c:Math.floor(R()*6), cote:c }); met('foule', c*(9.4 + R()*.5), { cote:c }); if(R() < .5) met('foule', c*11.6, { cote:c }); if(n % 2) met('drapeau', c*8.3, { c:Math.floor(R()*3) }); }
     if(n % 4 === 0) met('guirlande', 0);
   } else if(S.theme === 'dakar'){                                       // la corniche : la mer, les pirogues, le foot sur la plage ; en face, les maisons, les étals et les baobabs
+    const d = S.bonus ? s - PPOS() + S.dist : -1, rond = d > 0 && auRond(d), vend = (x, k) => met('vendeur', x, { s:s + R()*9, c:Math.floor(R()*8), quoi:Math.floor(R()*7), k });
     if(n % 7 === 3) met('baobab', 17 + R()*3, { sc:rand(.85, 1.15) }); else met('maisondk', 19.4, { h:rand(.8, 1.25), c:Math.floor(R()*7) });
-    if(n % 2) met('palmier', -9.6, { sc:rand(.85, 1.15) }); else if(R() < .5) met('palmier', 8.7, { sc:rand(.8, 1) }); if(R() < .5) met('echoppe', 11.6, { c:Math.floor(R()*6) }); if(R() < .8) met('passantdk', 9.7 + R()*.9, { s:s + R()*8, c:Math.floor(R()*8) });
-    if(R() < .62) met('pirogue', -16 - R()*9, { c:Math.floor(R()*6) }); if(R() < .3) met('pirogue', -44 - R()*40, { c:Math.floor(R()*6), mer:1 }); if(n % 5 === 0) met('footdk', -15 - R()*4, { c:Math.floor(R()*6) }); else if(R() < .45) met('plagedk', -13 - R()*12, { c:Math.floor(R()*8) }); if(R() < .22) met('moutondk', 10 + R()*2); if(R() < .2) met('goeland', -10 - R()*26, { h:rand(5, 12) });
+    if(n % 2 && !rond) met('palmier', -10.8, { sc:rand(.85, 1.15) }); else if(R() < .4) met('palmier', 10.4, { sc:rand(.8, 1) }); if(R() < .5) met('echoppe', 12.4, { c:Math.floor(R()*6) }); if(R() < .5) met('passantdk', 10.6 + R()*.9, { s:s + R()*8, c:Math.floor(R()*8) });
+    if(R() < .62) vend(8.7, 1); if(R() < .55) vend(-9.1, -1);
+    if(rond){                                                          // cinq files arrêtées, entre lesquelles on se faufile ; à gauche, l'îlot et son monument
+      for(let q = 0; q < 5; q++) for(const e of [0, 5.5]) if(R() < .93) met('bouchon', (q - 2)*3.5, { s:s + e + R()*1.1, c:Math.floor(R()*8), v:R(), a:rand(-.09, .09) });
+      met('ilot', -9.6, { c:n % 4 }); if(!S.monu){ S.monu = 1; met('monumentdk', -31, { s:s + 150 }); }
+    } else {
+      if(R() < .62) met('pirogue', -17 - R()*8, { c:Math.floor(R()*6) }); if(R() < .3) met('pirogue', -44 - R()*40, { c:Math.floor(R()*6), mer:1 }); if(n % 5 === 0) met('footdk', -16 - R()*4, { c:Math.floor(R()*6) }); else if(R() < .45) met('plagedk', -14 - R()*12, { c:Math.floor(R()*8) });
+    }
+    if(R() < .25) met('moutondk', 10.4 + R()*2); if(R() < .2) met('goeland', -10 - R()*26, { h:rand(5, 12) });
   } else if(S.theme === 'ville'){
     for(const c of [-1, 1]){ met('facadeV', c*11.6, { h:rand(.86, 1.2), c:Math.floor(R()*8) }); if((n + (c > 0 ? 1 : 0)) % 2) met(n % 4 < 2 ? 'arbreville' : 'candelabre', c*7.75, { sc:rand(.75, .95), c:n % 3 ? 1 : 0 }); if(R() < .45) met('flaneur', c*8.35, { s:s + R()*8, c:Math.floor(R()*4) }); }
     if(n % 9 === 0) met('guirlande', 0);
@@ -113,7 +121,7 @@ export function rebond(o){ o.hit = false; o.ko = { vx:(o.x - S.player.x)*4 + ran
 
 // ---------- le bouton d'action de chaque niveau ----------
 const devant = (types, loin) => { const P = PPOS(), v = vel(), p = S.player; return S.objs.filter(o => types[o.type] && !o.plonge && !o.skid && !o.coule && !o.ko && o.s > P + 1 && o.s < P + loin && Math.abs((o.depart !== undefined ? traverse(o, P, v, (o.s - P)/v) : o.x) - p.x) < 1 + o.w/2); };
-const tapables = () => devant({ pieton:1, mouton:1 }, 36);
+const tapables = () => devant({ mouton:1 }, 36);
 const PRET = {
   fumee:() => fumeePrete(),
   tape:() => ladoumPret() || (!ladoumLa() && tapables().length > 0),

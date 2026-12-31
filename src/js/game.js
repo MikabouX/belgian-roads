@@ -71,7 +71,7 @@ function fillWorld(){
   S.oppNext = S.pos;
 }
 function resetRun(){
-  S.bebe = S.ladoum = null; S.fumee = 0; S.doubleT = 9;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
+  S.bebe = S.ladoum = null; S.fumee = S.nuage = S.serre = S.rond = S.rondVu = S.pouet = S.monu = 0; S.doubleT = 9;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
   S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.arrivee = null; S.roueAt = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.chins = null; S.cybele = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
   S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.bande = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
@@ -965,7 +965,7 @@ export function update(dt){
         break;
     }
     if(S.st.flash >= 2) say('flash2', 'warn');
-    if(magnet && o.bonus && !o.taken && z > 0 && z < 45 && (S.ravito || S.mayo > 0 || o.type === 'cub' || o.type === 'item') && Math.abs(o.x - p.x) < magnet) o.x += (p.x - o.x)*Math.min(1, dt*(S.ravito ? 5.5 : 3.5));
+    if(magnet && o.bonus && o.type !== 'client' && !o.taken && z > 0 && z < 45 && (S.ravito || S.mayo > 0 || o.type === 'cub' || o.type === 'item') && Math.abs(o.x - p.x) < magnet) o.x += (p.x - o.x)*Math.min(1, dt*(S.ravito ? 5.5 : 3.5));
     if(o.pousse > 0){                                                 // elle glisse contre la portière tant qu'on la pousse
       o.pousse -= dt; const d = 1 + o.w/2 - .35; o.x = o.cote > 0 ? Math.max(o.x, p.x + d) : Math.min(o.x, p.x - d);
       if(p.lane === o.lane) pousser(o, o.cote);

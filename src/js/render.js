@@ -2,7 +2,7 @@
 // Le jeu (game.js) raisonne sur une route droite ; la courbe et les bosses sont ajoutées par la carte graphique.
 import * as THREE from 'three';
 import { S, on, PPOS, vel, rand, pick, clamp, unlocked, shuffle} from './game.js';
-import { BONUS, ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
+import { RAPIDE, BONUS, ZP, ZFAR, LANE_X, OPP_X, SKY, THEMES, PAINTS, VEHICLES, ENTREE, rampeX } from './data.js';
 import { fourche, largeur, ILOT } from './fourche.js'; import { faitHerbe, regleHerbe, montreHerbe } from './herbe.js'; import { faitCiel, regleCiel, suitCiel, faitPluie, uSolP, uSolC } from './ciel.js';
 import { BASC, bascule, ecart } from './bascule.js'; import { VIFS, REPOS, geste as gestePour, patchVif, ombreVif, geoVive } from './vif.js';
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
@@ -12,12 +12,13 @@ import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-d
 import * as RB from './rendu-balade.js';
 import * as RV from './rendu-vol.js'; import * as RL from './rendu-libre.js';
 import { seBat } from './lumecon.js';
-import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js'; import { ladoum, apprenti, onTape, echappement } from './rendu-dakar.js';
+import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js'; import { ladoum, apprenti, onTape, echappement, car, resto } from './rendu-dakar.js';
 import { paintSkyline, drawSign, SIL_W, SIL_H } from './scenery.js';
 
 // ---------- la route qui tourne, ajoutée à tous les matériaux ----------
 const uBA = { x:0, y:0, z:0, w:0 }, uBC = { x:0, y:0, z:0, w:0 };     // phases des deux virages + bosse, et leurs cosinus
 const uDec = { x:1e6, y:2e6, z:1, w:0 };                                  // basculement : début, fin (depuis la voiture), longueur de la traversée, pente sous la voiture
+const uRon = { x:0, y:0, z:0, w:0 };                                    // le grand rond-point : la route tourne sans fin vers la gauche
 const uPen = { x:1e6, y:2e6, z:0, w:0 };                                 // descente du terril : début, fin (depuis la moto), pente, flanc de la montagne
 const uFou = { x:1e6, y:2e6, z:1, w:0 };                                 // séparation de la route : début, fin (depuis la voiture), longueur de l'écartement, largeur de l'îlot
 const uFx = { value:{ x:0, y:0, z:0, w:0 } };                          // x voiture, éclairage, position (modulo), mouillé
@@ -27,7 +28,7 @@ const cxf = s => C1*Math.sin(s*F1) + C2*Math.sin(s*F2 + 1.3);
 const cxd = s => C1*F1*Math.cos(s*F1) + C2*F2*Math.cos(s*F2 + 1.3);
 THREE.ShaderChunk.common += `
 #ifndef NO_BEND
-uniform vec4 uBA; uniform vec4 uBC; uniform vec4 uDec; uniform vec4 uPen; uniform vec4 uFou;
+uniform vec4 uBA; uniform vec4 uBC; uniform vec4 uDec; uniform vec4 uPen; uniform vec4 uFou; uniform vec4 uRon;
 float fou(float d){ return uFou.w*( smoothstep( uFou.x, uFou.x + uFou.z, d ) - smoothstep( uFou.y - uFou.z, uFou.y, d ) ); }
 float pk(float d){ return clamp( ( d - uPen.x )/60., 0., 1. ) - clamp( ( d - uPen.y )/60., 0., 1. ); }
 float pR(float u){ return u < 0. ? 0. : u < 60. ? u*u/120. : u - 30.; }
@@ -36,7 +37,7 @@ float dec(float d){ return ${BASC.large.toFixed(2)}*( smoothstep( uDec.x, uDec.x
 vec3 bendW(vec3 p, float o){ float d = -p.z - ${ZP}.0;
   if( o > .05 || ( o > -.05 && p.x > .05 ) ) p.x += fou(d);
   float dr = max( 0., 1. - uBC.w ); p.x += dr*( ${C1}.0*(sin(uBA.x + d*${F1}) - uBA.w*0. - sin(uBA.x) - d*${F1}*uBC.x) + ${C2}.0*(sin(uBA.y + d*${F2}) - sin(uBA.y) - d*${F2}*uBC.y) ) - dec(d) + dec(0.) + d*uDec.w;
-  p.y += uBA.w*(sin(uBA.z + d*${F3}) - sin(uBA.z) - d*${F3}*uBC.z) - d*d*.000045*step( uBC.w, 1.5 ) - uPen.z*( pR( d - uPen.x ) - pR( d - uPen.y ) - pR( -uPen.x ) + pR( -uPen.y ) ); return p; }
+  p.x -= uRon.x*d*d; p.y += uBA.w*(sin(uBA.z + d*${F3}) - sin(uBA.z) - d*${F3}*uBC.z) - d*d*.000045*step( uBC.w, 1.5 ) - uPen.z*( pR( d - uPen.x ) - pR( d - uPen.y ) - pR( -uPen.x ) + pR( -uPen.y ) ); return p; }
 #endif
 `;
 THREE.ShaderChunk.project_vertex = `
@@ -117,7 +118,7 @@ THREE.ShaderChunk.opaque_fragment = `
 	outgoingLight += diffuseColor.rgb*vMat.y*( .35 + 1.15*uFx.y );
 #endif
 ` + THREE.ShaderChunk.opaque_fragment;
-for(const k of ['basic', 'lambert', 'depth', 'points', 'phong', 'distance']) Object.assign(THREE.ShaderLib[k].uniforms, { uBA:{ value:uBA }, uBC:{ value:uBC }, uDec:{ value:uDec }, uPen:{ value:uPen }, uFou:{ value:uFou } });
+for(const k of ['basic', 'lambert', 'depth', 'points', 'phong', 'distance']) Object.assign(THREE.ShaderLib[k].uniforms, { uBA:{ value:uBA }, uBC:{ value:uBC }, uDec:{ value:uDec }, uPen:{ value:uPen }, uFou:{ value:uFou }, uRon:{ value:uRon } });
 
 // ---------- scène ----------
 let R3, cam, scene, hemi, sun, W = 0, H = 0, quality = 'auto', lvlQ = 2, dpr = 1;
@@ -143,7 +144,7 @@ class Pool {
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; if(this.iv){ this.iv.clearUpdateRanges(); this.iv.addUpdateRange(0, this.n*4); this.iv.needsUpdate = true; } } this.n = 0; }
 }
 const CAP = { l_pales:30, windmill:14, sails:14, v_nuage:46, v_pont:8, v_ballon:22, gp_lampe:10, cub:90, car0:30, car1:30, car2:30, car3:30, car4:30, car5:30, car6:30, car7:30, tree:70, tree2:60, haie:70, lisiere:60, mur:60, murbois:60, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:40, fan2:40, fan3:40, fan4:40, fan5:40, fan6:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
-Object.assign(CAP, { mangue:90, maisondk:40, palmier:60, baobab:12, echoppe:36, pirogue:50, mouton:60, belier:24, pasteque:12, taxi:24, ndiaga:16, caleche:16, dk0:60, dk1:60, dk2:60, dk3:60, dk4:60, dk5:60, dk6:60, dk7:60, j_corbeau:60, j_plume:120, j_cont:90, j_cerf:20, j_mat:20, j_cerceau:24, j_drag_c:12, j_crin:16, j_feu:10, v_cable:24, v_cible:8,
+Object.assign(CAP, { bouchon:120, mouton2:40, ilot:44, v_eau:24, v_cacahuete:24, v_seche:24, v_couteau:24, v_lunettes:24, v_chapeau:24, v_ventilo:24, sueur:12, peaurose:6, mangue:90, maisondk:40, palmier:60, baobab:12, echoppe:36, pirogue:50, mouton:60, belier:24, pasteque:12, taxi:130, ndiaga:50, caleche:16, dk0:60, dk1:60, dk2:60, dk3:60, dk4:60, dk5:60, dk6:60, dk7:60, j_corbeau:60, j_plume:120, j_cont:90, j_cerf:20, j_mat:20, j_cerceau:24, j_drag_c:12, j_crin:16, j_feu:10, v_cable:24, v_cible:8,
   k_sucette:70, k_bonbon:70, k_aile:140, babelutte:70, praline:70, serviette0:24, serviette1:24, cerfvolant:16, chateau:16, pieton4:40, pieton5:40, pieton6:40, pieton7:40, baigneuse:30, enfantplage:30, facadeV:80, facadeVa:24, facadeVb:24, facadeVc:24, facadea:30, facadeb:30, maisonquaia:16, maisonquaib:16, apparta:16, appartb:16, appartc:16, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
@@ -394,7 +395,7 @@ function makeEffects(){
 export let streaksOnRoad;
 const PK = {
   spark:{ n:'s', c:['#ffd27a', '#ff9a3c', '#fff3c9'], sz:[.14, .34], v:8, up:5, g:16, life:.6 }, gold:{ n:'s', c:['#ffe07a', '#ffc12e', '#ffffff'], sz:[.25, .5], v:4, up:4, g:4, life:.7 },
-  gaz:{ n:'m', c:['#2c2d31', '#3d3f45', '#54565d'], sz:[.5, 1.3], v:1.3, up:1.5, g:-1.4, life:1.2, grow:2.4 }, smoke:{ n:'m', c:['#8d8f96', '#6d7078', '#a5a7ad'], sz:[.8, 1.8], v:1.6, up:2, g:-1.2, life:1.3, grow:2.2 }, dust:{ n:'m', c:['#b9ab92', '#a59a86'], sz:[.6, 1.2], v:3, up:1.4, g:0, life:.7, grow:2.4 }, spray:{ n:'m', c:['#c6cede', '#aeb8cc'], sz:[.4, .8], v:1.4, up:1.5, g:3, life:.4, grow:2.2 },
+  gaz:{ n:'m', c:['#2c2d31', '#3d3f45', '#54565d'], sz:[.5, 1.3], v:1.3, up:1.5, g:-1.4, life:1.2, grow:2.4 }, nuage:{ n:'m', c:['#1d1e21', '#2c2d31', '#3a3c42'], sz:[.9, 1.7], v:2.2, up:3, g:-.6, life:1.7, grow:2 }, smoke:{ n:'m', c:['#8d8f96', '#6d7078', '#a5a7ad'], sz:[.8, 1.8], v:1.6, up:2, g:-1.2, life:1.3, grow:2.2 }, dust:{ n:'m', c:['#b9ab92', '#a59a86'], sz:[.6, 1.2], v:3, up:1.4, g:0, life:.7, grow:2.4 }, spray:{ n:'m', c:['#c6cede', '#aeb8cc'], sz:[.4, .8], v:1.4, up:1.5, g:3, life:.4, grow:2.2 },
   bois:{ n:'b', c:['#c8202b', '#f7f3ea', '#e2c79a'], box:[.07, .07, .42], v:6, up:6, g:14, life:1.1 }, fire:{ n:'s', c:['#ff8a1e', '#ffb52e', '#ff5a14', '#ffe08a'], sz:[.9, 2.2], v:5, up:5, g:-1.5, life:.75 }, caramel:{ n:'b', c:['#c47a2c', '#a85f1c', '#e3a350'], box:[.24, .17, .24], v:6, up:4.5, g:13, life:1 }, mousse:{ n:'m', c:['#ffffff', '#f7efd8'], sz:[.07, .19], v:.8, up:2.1, g:5, life:.65, grow:.8 },
   chou:{ n:'b', c:['#86cc52', '#5a9c34', '#b9e58c'], box:[.24, .05, .2], v:5.5, up:4.6, g:11, life:1.1 },
   ecume:{ n:'m', c:['#ffffff', '#dff4fb', '#bfe6f2'], sz:[.14, .42], v:3.4, up:4.2, g:11, life:.7, grow:1.2 }, sable:{ n:'m', c:['#e6d3a0', '#d3bd86'], sz:[.4, .9], v:2, up:1.8, g:2, life:.6, grow:2 }, suie:{ n:'m', c:['#3c3a38', '#57534e'], sz:[.4, .9], v:2, up:1.6, g:1, life:.6, grow:2.2 }, crin:{ n:'b', c:['#e8d28a', '#f0dfa4', '#5bb25a'], box:[.06, .5, .06], v:5, up:6, g:9, life:1.3 },
@@ -481,7 +482,8 @@ export function draw(dt){
   const ba = bascule(); uDec.x = ba ? ba.s - sp : 1e6; uDec.y = ba ? uDec.x + ba.len : 2e6; uDec.z = BASC.rampe; uDec.w = ba ? (ecart(sp + .5, ba) - ecart(sp - .5, ba)) : 0;
   const pte = S.bonus && BONUS[S.bonus.kind].pente && !garage && S.mode !== 'title' ? BONUS[S.bonus.kind] : null; uPen.x = pte ? 12 - S.dist : 1e6; uPen.y = pte ? pte.len - 85 - S.dist : 2e6; uPen.z = pte ? pte.pente : 0; uPen.w = pte ? 1 : 0; penteIci = pte ? pte.pente*(clamp(-uPen.x/60, 0, 1) - clamp(-uPen.y/60, 0, 1)) : 0;
   const fo = fourche(), fa = fo ? fo.at - S.dist : 0; uFou.x = fo ? fa : 1e6; uFou.y = fo ? fa + fo.len : 2e6; uFou.z = fo ? fo.r : 1; uFou.w = fo ? ILOT : 0; if(fo) drawFourche(fo, sp + fa);
-  const D = s => ecart(s, ba), coupe = x => x > -7.9 && x < 4.6, head = Math.atan(cxd(sp) - uDec.w);
+  uRon.x = S.bonus && !garage && view.mode === 'game' ? .0029*(S.rond || 0) : 0; uRon.y = uRon.x || S.rond ? uRon.y + uRon.x*2*(S.mode === 'play' ? vel() : 0)*dt : 0;
+  const D = s => ecart(s, ba), coupe = x => x > -7.9 && x < 4.6, head = Math.atan(cxd(sp) - uDec.w) + uRon.y;
   // lumière du moment
   view.tun += ((S.tunnel ? 1 : 0) - view.tun)*Math.min(1, dt*3.5); const tn = view.tun, L = view.lights = Math.max(T.lights, tn*.9), fogK = S.fog || 0;
   hemi.color.set(T.amb); hemi.groundColor.set(T.gnd); hemi.intensity = T.ambI*(1 - .5*tn)*(1 + (S.fin ? 1.1*L*lisse(S.fin.t, 1.5, 1.5) : 0)); sun.color.set(T.key).lerp(col(WHITE), .28); sun.intensity = T.keyI*(1 - tn)*(1 - .5*fogK);
@@ -549,7 +551,7 @@ function camera(dt, garage, v){
   if(view.mode === 'station'){ RD.cameraStation(cam, port, W, H); return; }
   if(view.mode === 'quai'){ RD.cameraQuai(cam, port, W, H); return; }
   const title = S.mode === 'title', fin = S.fin ? lisse(S.fin.t, .5, 2) : 0;
-  const duel = seBat(), tx = p.x*(port ? .74 : .5) - (port ? .6 : .4) + (p.x > .05 ? largeur(PPOS())*.92 : 0) + (duel ? (S.doudou.x - p.x)*.24 : 0), ty = (port ? 6.6 : 4.7) + (S.haut || 0)*.34 + (view.vehicle === 'volante' ? fl*5.1 : fl*2.6*(1 - view.tun)) - view.tun*.9 - (title ? 1.2 : 0) + penteIci*7, tz = port ? -1.3 : -.6;
+  const duel = seBat(), tx = p.x*(port ? .74 : .5) - (port ? .6 : .4) + (p.x > .05 ? largeur(PPOS())*.92 : 0) + (duel ? (S.doudou.x - p.x)*.24 : 0), ty = (port ? 6.6 : 4.7) + (view.vehicle === 'rapide' ? port ? 1.5 : 1.2 : 0) + (S.haut || 0)*.34 + (view.vehicle === 'volante' ? fl*5.1 : fl*2.6*(1 - view.tun)) - view.tun*.9 - (title ? 1.2 : 0) + penteIci*7, tz = port ? -1.3 : -.6;
   camS.x += (tx - camS.x)*k; camS.y += (ty - camS.y)*Math.min(1, dt*4); camS.z += (tz - camS.z)*k; camS.roll += (-(p.vx || 0)*.0035 - camS.roll)*Math.min(1, dt*5);
   const boost = S.mode === 'play' ? [0, 2.5, 9, 14][S.gear] + (S.fly > 0 ? 9 : 0) - 6*Math.min(1, S.drag || 0) - duel*(port ? 4 : 8) : 2.5; camS.fov += (boost - camS.fov)*Math.min(1, dt*3);
   const hf = (port ? 58 : 0) + (port ? camS.fov : 0); let vf = port ? THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(hf/2))/(W/H))) : 52 + camS.fov*.8; vf = Math.min(vf, 104); if(!S.fin) panneau = 0;
@@ -571,6 +573,7 @@ export function limb(a, b, n = 'limb'){ put(n, a[0], a[1], a[2], 1); const p = p
 // l'avant-bras et la main au bout ; l'épaule et le coude sont arrondis par une boule de veste
 export function avantBras(a, b, tour = 0){ limb(a, b); put('coude', a[0], a[1], a[2], 1); put('poing', b[0], b[1], b[2], 1); const n = nomFigure('poing', b[2]), p = pools[b[2] < OMBRE ? n + '~' : n], i = p.n - 1; _d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); _q.setFromUnitVectors(UP, _d); if(tour) _q.multiply(_q2.setFromAxisAngle(UP, tour)); _m.compose(_p.set(...b), _q, _s.set(1, 1, 1)); _m.toArray(p.mesh.instanceMatrix.array, i*16); }
 function drawAire(dt){
+  if(S.theme === 'dakar'){ resto(dt, AX, AZ); return; }
   aireT += dt; const y = .03, ry = 1.05, cyc = aireT % 4.6/4.6, k = cyc < .5 ? 0 : cyc < .6 ? (cyc - .5)*10 : cyc < .82 ? 1 : cyc < .92 ? 1 - (cyc - .82)*10 : 0, e = k*k*(3 - 2*k); guy.t = aireT; guy.drink = e;
   put('guyset', AX, y, AZ, 1, ry); put('tree', AX - 1.5, y - .1, AZ - 6.5, 1.35, 2); put('tree', AX + 6, y - .1, AZ - 9, 1.6, 1); put('bush', AX - 5, y - .1, AZ - 3.4, 1.1, 1);
   const g = local(0, y, -.62, ry), br = Math.sin(aireT*1.6)*.006; put('guybody', g[0], g[1] + br, g[2], 1, ry); const hd = local(0, y + 1.24 + br, -.62, ry); put('barakihead', hd[0], hd[1], hd[2], 1, ry + (1 - e)*Math.sin(aireT*.7)*.45, null, -.42*e + (1 - e)*Math.sin(aireT*.9)*.05);
@@ -823,6 +826,7 @@ function drawPlayer(dt, garage){
   const inv = p.inv > 0 && S.star <= 0 && Math.floor(time*14) % 2 === 0 && S.mode === 'play' && !(S.doudou && S.doudou.st === 'pris'), al = RD.allure(view.vehicle), fg = RD.figure(), rampe = (S.station && S.mode === 'station') || (S.arrivee && S.arrivee.r) ? terrain(p.x, (S.pos % 960) + ZP) : 0; const lift = p.lift*5.4 + Math.sin(time*4)*.16*p.lift + (S.haut || 0) + al[0] + rampe, hop = Math.sin(clamp(p.hop, 0, 1)*Math.PI)*.75, vib = S.mode === 'play' || S.mode === 'title' ? Math.sin(time*47)*.012 + Math.sin(time*13.3)*.012 : 0;
   const yaw = -clamp((p.vx || 0)*.026, -.36, .36) + dying*1.9 + (S.lock > 0 ? Math.sin(time*16)*.4*S.lock : 0), roll = clamp((p.vx || 0)*.012, -.17, .17) + al[1], pitch = -p.lift*.1 - penteIci*.9 + hop*.18 + (S.drag > 0 ? -.05*S.drag : 0);
   if(!inv && fg) put(id, p.x + fg[0], lift + hop + fg[1]*1.06, -ZP + fg[2]*1.06, 1.06, yaw + fg[4], view.paint, pitch + fg[3], roll + fg[5]);
+  else if(!inv && view.vehicle === 'rapide') car(p.x, lift + hop + vib, yaw, pitch, roll, view.paint);
   else if(!inv) put(id, p.x, lift + hop + vib + (view.vehicle === 'cuistax' ? .04 : 0), -ZP, 1.06, yaw, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, pitch, roll);
   if(PIL[view.vehicle] && !inv){ if(fg) put('pil_' + view.vehicle, p.x + fg[0], lift + hop + fg[1]*1.06, -ZP + fg[2]*1.06, 1.06, yaw + fg[4], null, pitch + fg[3], roll + fg[5]); else put('pil_' + view.vehicle, p.x, lift + hop + vib + (view.vehicle === 'cuistax' ? .04 : 0), -ZP, 1.06, yaw, null, pitch, roll); }
   if(view.vehicle === 'volante' && !inv) gree(p.x, lift + hop + vib, -ZP, 1.06, yaw, pitch, roll);
@@ -830,8 +834,8 @@ function drawPlayer(dt, garage){
   const bus = view.vehicle === 'bus' && !inv ? arriereBus(dt, p.x, lift + hop + vib, yaw, pitch, roll, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, garage ? .16 : undefined) : null;
   if(view.vehicle === 'combi' && !inv){ const g = Math.floor(time*(view.calm ? 2.5 : 5)) % 2 ? 1 : -1; glow.put(p.x + g*.4, 2.2 + lift + hop, -ZP - 1.8, 2.1, 0, _c.setRGB(.05, .2, .8)); glow.put(p.x - g*.5, 2.15 + lift + hop, -ZP - .1, 1.3, 0, _c.setRGB(.05, .18, .7)); }
   if(view.vehicle === 'char' && !inv){ const A = AP.char.c, q = S.mode === 'play' ? S.recul : 0; put('p_chart', p.x + A[1]*1.06*Math.sin(yaw), lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06*Math.cos(yaw) + q*.3, 1.06, yaw*.6, S.star > 0 ? _c.setHSL(.125, 1, .58 + .16*Math.sin(time*19)).clone() : view.paint, pitch + q*.05, roll); put('pil_char', p.x + A[1]*1.06*Math.sin(yaw), lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06*Math.cos(yaw) + q*.3, 1.06, yaw*.6, null, pitch + q*.05, roll); if(q > .45) glow.put(p.x, 1.95 + lift, -ZP - 5.8, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); if(S.prop > .5 && S.mode === 'play'){ const k = (S.prop - .5)*1.4; glow.put(p.x, 1.1 + lift, -ZP + .9, 2.7*k, 0, _c.setRGB(1*k, .5*k, .14*k)); } }
-  const sh = Math.max(.2, 1 - p.lift*.55) - Math.min(.5, (S.haut || 0)*.14); blob.put(p.x, .035, -ZP - 1.8, (view.vehicle === 'char' ? 4.3 : 3.0)*sh, yaw, null, 0, 0, 1, 5*sh); if(garage) return;
-  if(!inv && !RD.SANS_FEUX[view.vehicle]){ lights(bus ? bus[0] : p.x, bus ? bus[1] + .1 : -ZP + .1, view.vehicle === 'titine' ? .6 : .7, .74 + lift + hop, false, S.drag > .2 || (S.brakeT || 0) > 0); if(p.lift > .1) for(const s of [-1, 1]){ glow.put(p.x + s*.42, .5 + lift, -ZP + .5, 2.4 + Math.random()*.9, 0, _c.setRGB(1.3, .6, .2)); glow.put(p.x + s*.42, .3 + lift, -ZP + 1.3, 1.6 + Math.random(), 0, _c.setRGB(.9, .3, .1)); if(Math.random() < dt*30) burst(p.x + s*.42, .3 + lift, ZP - 1, 'spark', 1); } }
+  const sh = Math.max(.2, 1 - p.lift*.55) - Math.min(.5, (S.haut || 0)*.14); blob.put(p.x, .035, -ZP - 1.8, (view.vehicle === 'char' || view.vehicle === 'rapide' ? 4.3 : 3.0)*sh, yaw, null, 0, 0, 1, 5*sh); if(garage) return;
+  if(!inv && view.vehicle === 'rapide') lights(p.x, -ZP + 1.4, .84*RAPIDE*(1 - .34*S.serre), 1.08 + lift + hop, false, S.drag > .2); else if(!inv && !RD.SANS_FEUX[view.vehicle]){ lights(bus ? bus[0] : p.x, bus ? bus[1] + .1 : -ZP + .1, view.vehicle === 'titine' ? .6 : .7, .74 + lift + hop, false, S.drag > .2 || (S.brakeT || 0) > 0); if(p.lift > .1) for(const s of [-1, 1]){ glow.put(p.x + s*.42, .5 + lift, -ZP + .5, 2.4 + Math.random()*.9, 0, _c.setRGB(1.3, .6, .2)); glow.put(p.x + s*.42, .3 + lift, -ZP + 1.3, 1.6 + Math.random(), 0, _c.setRGB(.9, .3, .1)); if(Math.random() < dt*30) burst(p.x + s*.42, .3 + lift, ZP - 1, 'spark', 1); } }
   const bs = S.boss; if(bs && !inv && view.vehicle !== 'char'){ const A = AP[view.vehicle].c, u = clamp((bs.t - .35)/.45, 0, 1), k = u < 1 ? u*(1 + .5*Math.sin(u*Math.PI)) : 1; if(k > 0) put('canon', p.x, lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06 + S.recul*.24, k, yaw, null, pitch + S.recul*.07, roll); if(S.recul > .45){ const q = S.recul; glow.put(p.x, lift + A[0]*1.06 + .8, -ZP + A[1]*1.06 - 1.5, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); } }
   if(S.feu > 0 && !inv) grandsPhares(p.x, lift);
   if(view.vehicle === 'bebe' && !inv) RB.passager(p.x, lift + hop + vib, yaw, roll); if(view.vehicle === 'rapide') echappement(dt, p.x, lift); if(view.vehicle === 'rapide' && !inv) apprenti(dt, p.x, lift + hop + vib, yaw, roll); drawOdin(dt, p.x, lift); if(feux.length) drawFeux(dt); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
@@ -870,5 +874,5 @@ export const dbg = { get cam(){ return cam; }, get R3(){ return R3; }, camS, par
 
 // petites aides pour l'interface
 const _v = new THREE.Vector3();
-export function screenPos(x, y, s){ if(!R3) return [0, 0]; const d = s - S.pos - ZP; _v.set(x, y, -(s - S.pos)); if(x > .05) _v.x += largeur(s); _v.x += C1*(Math.sin(uBA.x + d*F1) - Math.sin(uBA.x) - d*F1*uBC.x) - ecart(s) + ecart(S.pos + ZP) + d*uDec.w; _v.project(cam); return [(_v.x*.5 + .5)*W, (-_v.y*.5 + .5)*H]; }
+export function screenPos(x, y, s){ if(!R3) return [0, 0]; const d = s - S.pos - ZP; _v.set(x, y, -(s - S.pos)); if(x > .05) _v.x += largeur(s); _v.x -= uRon.x*d*d; _v.x += C1*(Math.sin(uBA.x + d*F1) - Math.sin(uBA.x) - d*F1*uBC.x) - ecart(s) + ecart(S.pos + ZP) + d*uDec.w; _v.project(cam); return [(_v.x*.5 + .5)*W, (-_v.y*.5 + .5)*H]; }
 export const skyColors = () => T.g; export const grass = () => THEMES[S.theme].grass;
