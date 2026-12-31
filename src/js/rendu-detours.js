@@ -5,6 +5,7 @@ import { VOIE, ZP, LANE_X, OPP_X, SAUT } from './data.js';
 import { view, put, vivant, burst, shadowBlob, putSign, signe, Z, time, glow, blob, beam, streaksOnRoad, limb, avantBras, lisse, terrain, lights } from './render.js';
 
 import { decorVille, objetVille } from './rendu-balade.js';
+import { decorDakar, objetDakar } from './rendu-dakar.js';
 import { doudou, armeEnVol } from './rendu-lumecon.js'; export { doudou };
 
 const _c = new THREE.Color(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), PI = Math.PI;
@@ -13,7 +14,7 @@ const VIF = ['#d9423f', '#2f74c4', '#ffd02e', '#3f9a5d', '#f07ab2', '#8d5bd6'], 
 // ---------- décor ----------
 const POSE = { terrasse:1, kiosque:1, bancmer:1, brise:1, quai:1, guirlande:1 };     // posés tels quels
 export function decor(o, z, y){
-  const c = o.c || 0, a = o.seed || 0; if(S.theme === 'ville' && decorVille(o, z)) return true;
+  const c = o.c || 0, a = o.seed || 0; if(S.theme === 'ville' && decorVille(o, z)) return true; if(S.theme === 'dakar' && decorDakar(o, z)) return true;
   switch(o.kind){
     case 'appart': put(z > -48 ? 'appart' + 'abc'[Math.floor(a*3.7 + c) % 3] : 'appart', o.x, 0, z, 1, 0, IMMEUBLE[c % 5], 0, 0, o.h/24, 1); return true;
     case 'facade': put(z > -48 ? 'facade' + 'ab'[Math.floor(a*3.7 + c) % 2] : 'facade', o.x, 0, z, 1, o.cote > 0 ? 0 : PI, FACADE[c % 6], 0, 0, o.h, 1); return true;
@@ -65,7 +66,7 @@ const COUL = { pieton0:'#2f74c4', pieton1:'#f07ab2', pieton2:'#ffd02e', pieton3:
 const cap = o => o.vx > 0 ? -PI/2 : PI/2;                             // il regarde où il va
 function gens(m, g, x, y, z, ry, casque, color, rx = 0, rz = 0){ const s = m === 'pieton6' ? .76 : 1.06; vivant(m, g, x, y, z, s, ry, color || COUL[m], rx, rz); if(casque) put('ecouteurs', x - Math.sin(rz)*1.62*s, y + 1.62*s*Math.cos(rz), z, 1.24*s, ry + (g[3] || 0)); }
 export function objet(o, z){
-  const a = o.seed || 0;
+  const a = o.seed || 0; if(S.theme === 'dakar' && objetDakar(o, z)) return true;
   if(o.plonge){                                                       // il saute de côté, les bras au ciel
     const t = o.plonge.t, u = Math.min(1, t/.62), y = Math.sin(u*PI)*1.25, rz = -o.plonge.dir*(.75*Math.sin(u*PI) + .12*Math.sin(t*14)*Math.max(0, 1 - t)), m = o.type;
     if(m === 'pieton'){ const n = o.duo ? 2 : 1; for(let i = 0; i < n; i++) gens('pieton' + (o.qui + i) % 8, [-(t*16 + i), .9, 1, 0], o.x + (n > 1 ? (i - .5)*1.1 : 0), y, z, PI + Math.sin(t*9)*.3, o.casque, null, 0, rz); } else put({ motard:'p_moto', velo:'velo' }[m] || m, o.x, y*(m === 'motard' ? .4 : 1), z, 1, o.vx ? cap(o) : Math.sin(t*12)*.25*Math.max(0, 1 - t), o.type === 'chien' ? POIL[(o.qui || 0) % 4] : o.color, 0, rz*.7);

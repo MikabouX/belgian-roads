@@ -108,6 +108,9 @@ const FX = {
     else { corne(0, [[0, 170], [.16, 400], [.5, 415]], .52, .7, { r:41 }); corne(.5, [[0, 405], [.34, 150]], .36, .65, { r:33 }); }
   },
   mouette(){ [[0, 1750, .2], [.23, 1650, .17], [.42, 1600, .15], [.58, 1500, .22]].forEach(([t, f, d]) => { tone(f*.8, d, { type:'sawtooth', to:f, k:.25, v:.1, t, lp:4200 }); tone(f, d, { type:'sawtooth', to:f*.58, v:.25, t:t + .03, lp:3600 }); }); },
+  volets(){ for(let i = 0; i < 26; i++) noise(.018, { f:2300 + Math.random()*1500, v:.13, t:.15 + i*.05 + Math.random()*.02, q:1.2 }); }, tampon(){ noise(.07, { f:420, v:.8, q:.6, type:'lowpass' }); tone(120, .14, { to:60, v:.5 }); },
+  tape(){ for(const t of [0, .15, .34]){ noise(.05, { f:1100, v:.6, t, q:.8 }); tone(190, .12, { type:'square', to:120, v:.26, t, lp:900 }); tone(760, .16, { type:'triangle', to:610, v:.1, t }); } },      // la main de l'apprenti sur la tôle
+  mouton(){ for(const [t, f, d] of [[0, 330, .55], [.7, 300, .45]]) for(let i = 0; i < 7; i++) tone(f*(i % 2 ? 1.07 : 1), d/7 + .03, { type:'sawtooth', to:f*(i % 2 ? 1 : 1.07), v:.12, t:t + i*d/7, lp:1500, a:.008 }); },
   seau(){ noise(.3, { f:600, to:2600, v:.4, q:.7 }); noise(.45, { f:3600, to:1200, v:.22, q:.6, t:.12 }); }, plouf(){ noise(.55, { f:900, to:170, v:.75, q:.5, type:'lowpass' }); noise(.4, { f:3000, to:900, v:.28, t:.04, q:.6 }); for(let i = 0; i < 6; i++) tone(260 + Math.random()*260, .09, { to:600 + Math.random()*300, v:.1, t:.22 + i*.08 }); },
   saut(){ tone(230, .22, { type:'triangle', to:700, v:.3 }); tone(460, .2, { to:1300, v:.08, t:.02 }); noise(.16, { f:800, to:2400, v:.14 }); }, moto(){ tone(88, .75, { type:'sawtooth', to:310, v:.3, lp:1100 }); tone(176, .75, { type:'square', to:600, v:.1, lp:1500 }); noise(.7, { f:500, to:2200, v:.2, a:.08 }); },
   figure(){ noise(.5, { f:400, to:3200, v:.2, a:.15, q:.9 }); [0, 5, 9, 12, 17].forEach((n, i) => tone(523*Math.pow(2, n/12), .2, { type:'triangle', v:.17, t:.05 + i*.06 })); },
@@ -160,7 +163,7 @@ function engine(){
   E.road = nz(500, .5, 'lowpass'); E.rain = nz(3200, .4, 'bandpass'); E.jet = nz(700, .5, 'lowpass'); E.vent = nz(430, .45, 'bandpass');
   E.sg = gain(0, eng); E.slp = bq('lowpass', 1800, .7, E.sg); E.so = osc('triangle', 440, gain(.8, E.slp)); E.so2 = osc('square', 440, gain(.14, E.slp));
 }
-const CH = { volante:[0, 0, 0], titine:[46, 1, 420], bebe:[58, .8, 460], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], bus:[29, 1.35, 340], combi:[40, 1.05, 440], char:[21, 1.7, 260], roadstar:[0, 0, 0] };
+const CH = { volante:[0, 0, 0], titine:[46, 1, 420], bebe:[58, .8, 460], rapide:[31, 1.45, 330], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], bus:[29, 1.35, 340], combi:[40, 1.05, 440], char:[21, 1.7, 260], roadstar:[0, 0, 0] };
 let bellT = 3, zapT = 0;
 export function tick(S, dt, car, rainy){
   if(!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, play = S.mode === 'play', v = play ? vel()/30 : S.mode === 'vol' ? (S.speed || 0)/38 : 0, set = (p, x, k = .06) => { if(Math.abs(x - p.vise) <= Math.max(1e-4, Math.abs(x)*.004)) return; p.vise = x; p.setTargetAtTime(x, t, k); };      // rien de neuf : on n'envoie rien (60 réglages par seconde font craquer le son sur iPhone)

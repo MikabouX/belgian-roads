@@ -573,6 +573,6 @@ D.tree2 = D.tree; D.haie = B => { for(let i = 0; i < 4; i++) B.blob(1, 0, .8, i*
 D.house2 = D.house3 = D.house; F.pilote = F.vide; for(const k of ['cartes', 'barbecue', 'benne', 'hamac', 'quilles', 'danseur', 'radio', 'tricot', 'peche', 'trampo', 'sauteur']) D['ch_' + k] = O.worker; D.ch_palette = F.vide;   // les vrais modèles sont dans modeles.bin
 export const DEFS = { ...V, ...O, ...I, ...D, ...F };
 const cache = {};
-export function model(name){ if(!cache[name]){ const b = /^[vd]_/.test(name) ? new Dense() : new Builder(); DEFS[name](b); cache[name] = b.build(); } return cache[name]; }
+export function model(name){ if(!cache[name]){ if(!DEFS[name]) console.error('modèle absent : ' + name); const b = /^[vd]_/.test(name) ? new Dense() : new Builder(); DEFS[name](b); cache[name] = b.build(); } return cache[name]; }
 export const TILT = { gaufre:1.0, speculoos:1.15, praline:.6, croissant:-.1 };
 export const ITEM_SCALE = { cub:1.0, frite:.95, gaufre:.95, roadstar:.95, praline:1.0, speculoos:.95, pistolet:1.0, mayo:1.15, roue:1.1, graisse:1, croissant:1.0, bretzel:1.0, jerrycan:1.0, stroopwafel:1.15, finchantier:1 };

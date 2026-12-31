@@ -1,5 +1,5 @@
 // Belgian Roads – sauvegarde. Elle vit sur l'appareil ; dans les applis, la progression (jamais les réglages) est aussi copiée sur le compte du joueur (iCloud) : voir compte.js.
-import { LEVELS, VEHICLES, CANETTE, BONUS, DETOURS, ESCALES, FOLK_IDS, WORDS } from './data.js'; import * as C from './compte.js';
+import { LEVELS, VEHICLES, CANETTE, BONUS, DETOURS, PAYS, ESCALES, FOLK_IDS, WORDS } from './data.js'; import * as C from './compte.js';
 const KEY = 'br2';
 const fresh = () => ({ v:2, lang:null, music:.7, sound:.9, voix:true, vib:true, quality:'auto', calm:false, buttons:false, frites20:false, cote:'d', stock:null, tut:false, cubs:0, best:0, bestEndless:0, stars:{}, parfaits:{}, score:{}, cars:['titine'], car:'titine', paint:{}, folk:[], words:[], survol:[], dites:[], vus:[], rates:0, seenStorm:false, ordre:1, secretVu:false, escale:0, cans:0 });
 export let D = fresh();
@@ -48,16 +48,21 @@ export const cansOpen = () => D.cars.includes(CANETTE.avec);
 export const starKey = (level, tour) => tour + '-' + level;
 export const starsOf = (level, tour) => D.stars[starKey(level, tour)] || [0, 0, 0];
 export const nStars = a => a[0] + a[1] + a[2];
-export const totalStars = () => Object.values(D.stars).reduce((n, a) => n + nStars(a), 0);
+export const totalStars = () => Object.entries(D.stars).reduce((n, [k, a]) => n + (k.startsWith('v-') ? 0 : nStars(a)), 0);
 export const open = (level, tour) => starsOf(level, tour)[0] > 0 || deja(level, tour);
 const deja = (level, tour) => tour === 0 ? level === 0 || starsOf(level - 1, 0)[0] > 0 : starsOf(LEVELS.length - 1, 0)[0] > 0 && (level === 0 || starsOf(level - 1, 1)[0] > 0);
 // Sans-faute : les trois étoiles dans la même partie. Les étoiles brillent alors plus fort.
 export const PARFAITS = LEVELS.length*2 + DETOURS.length;
 export const parfait = k => !!D.parfaits[k];
-export const nParfaits = () => Object.keys(D.parfaits).length;
+export const nParfaits = () => Object.keys(D.parfaits).filter(k => !k.startsWith('v-')).length;
 // Avec le Char-Lemagne (« total » : les étoiles d'aujourd'hui et d'avant), pas besoin de tout réussir dans la même partie : elles brillent dès qu'elles sont là toutes les trois.
 export const complet = (got, perk, total) => perk !== 'volante' && (got.every(Boolean) || (perk === 'char' && !!total && total.every(Boolean)));
 export function noteParfait(k, got, perk, total){ if(!complet(got, perk, total) || D.parfaits[k]) return false; D.parfaits[k] = 1; return true; }
-export const starsDetour = k => D.stars['d-' + k] || [0, 0, 0];
-export const detourOpen = k => starsOf(BONUS[k].apres, 0)[0] > 0;
+// Les pays (au départ de Bruxelles-National) ont leurs étoiles à eux, « v-dakar » : elles ne changent ni le total, ni les 19 sans-faute qui ouvrent tout le reste.
+export const cleDetour = k => (PAYS.includes(k) ? 'v-' : 'd-') + k;
+export const starsDetour = k => D.stars[cleDetour(k)] || [0, 0, 0];
+export const departsOuverts = () => secretOuvert() && jukeOuvert();       // toutes les étoiles et le juke-box
+export const departsVus = () => departsOuverts() && D.survol.includes('departs');      // on s'est déjà posé là : le tableau s'ouvre aussi depuis les Détours
+export function noteDeparts(){ if(!departsOuverts()) return false; if(!D.survol.includes('departs')){ D.survol.push('departs'); save(); } return true; }
+export const detourOpen = k => PAYS.includes(k) ? departsVus() : starsOf(BONUS[k].apres, 0)[0] > 0;
 export const endlessOpen = () => starsOf(2, 0)[0] > 0;

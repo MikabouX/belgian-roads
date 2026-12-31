@@ -1,0 +1,46 @@
+// Belgian Roads – Dakar en car rapide : ce qu'on croise sur la corniche, les passagers, et le grand Ladoum. Règles seulement, aucun affichage. Aucune bête n'est blessée : les moutons sautent de côté.
+import { S, PPOS, vel, emit, sfx, msg, gain, addMult, rand, pick, clamp, shuffle } from './game.js';
+import { LANE_X, BONUS } from './data.js';
+const VIF = ['#d9423f', '#2f74c4', '#eeb43a', '#3f9a5d', '#f4f1e8', '#f07ab2', '#dd6a34', '#8d5bd6'];
+export const RANGS_DAKAR = [['ligne', 24], ['trafic', 28], ['client', 17], ['troupeau', 13], ['passe', 10], ['duo', 7], ['ballon', 6], ['cadeau', 7]];
+const TRAFIC = [['taxi', 1.7, 3.5, .42, .6], ['taxi', 1.7, 3.5, .42, .6], ['ndiaga', 1.9, 4.9, .4, .52], ['caleche', 1.5, 3.4, .24, .32]];      // type, largeur, longueur, allure
+// a : { P, b, arr, meet, met, prend, item, libres, pr } ; renvoie la longueur prise en plus, ou null si le motif n'est pas d'ici
+export function rangeeDakar(motif, a){
+  const { P, b, arr, meet, met, prend, item, libres, pr } = a;
+  switch(motif){
+    case 'trafic': for(const l of libres.slice(0, Math.min(Math.random() < .3 + .3*pr ? 2 : 1, Math.max(0, libres.length - 1)))){ const [type, w, len, v1, v2] = pick(TRAFIC), spd = b*rand(v1, v2); met({ type, lane:l, x:LANE_X[l], s:P + arr*(1 - spd/b), w, l:len, spd, v0:spd, hit:true, solid:true, color:pick(VIF), qui:Math.floor(Math.random()*8) }); prend(l, 5); } return 0;
+    case 'client': if(!libres.includes(3)) return 0; met({ type:'client', lane:3, x:LANE_X[3] + 1.1, s:meet, w:2.6, l:3, spd:0, bonus:true, n:pick([2, 3, 3]), qui:Math.floor(Math.random()*8) }); prend(3, 9); return 0;      // ils lèvent la main au bord de la route
+    case 'troupeau': {                                                // des moutons sur deux ou trois bandes, une bande toujours libre
+      if(libres.length < 4) return 0; const ouverte = pick([0, 1, 2, 3]), bande = {}, ls = shuffle([0, 1, 2, 3].filter(l => l !== ouverte)).slice(0, pr > .35 ? 3 : 2);
+      for(const l of ls) met({ type:'mouton', lane:l, x:LANE_X[l], s:meet, w:2.2, l:1.6, spd:0, hit:true, free:true, bande, n:3 }); for(let i = 0; i < 3; i++) item(ouverte, meet - 3 + i*4, i); for(let l = 0; l < 4; l++) prend(l, 14); return 14; }
+  }
+  return null;
+}
+// des passagers montent en marche, comme il se doit
+export function monte(o){ S.st.pass += o.n; gain(60*o.n, 'gold'); addMult(1); sfx('good'); emit('vib', 30); emit('burst', o.x, .3, o.s - S.pos, 'dust', 8); msg('client', 'gold', { n:S.st.pass }); }
+
+// ---------- le grand Ladoum ----------  st : arrive, guette, souffle, saute, part, fini ; off : mètres devant le car
+export const LADOUM = { at:.76, coups:4, off:17, vise:1.2, souffle:2.7, patience:75 };
+export const ladoumLa = () => !!S.ladoum && S.ladoum.st !== 'fini';
+const suivant = (b, st) => { b.st = st; b.t = 0; };
+const loinDe = l => pick([0, 1, 2, 3].filter(k => Math.abs(k - l) > 0));
+function vise(b){ const l = S.player.lane, autre = pick([0, 1, 2, 3].filter(k => k !== l)); b.cible = [l, autre]; suivant(b, 'guette'); msg('ladoum.vise', 'warn'); sfx('mouton'); }
+export const ladoumPret = () => { const b = S.ladoum; return !!b && b.st === 'souffle' && Math.abs(b.x - S.player.x) < 1.5; };
+export function tapeLadoum(){
+  const b = S.ladoum; if(!ladoumPret()) return false; b.coups++; b.choc = 1; gain(200, 'gold'); addMult(1); sfx('mouton'); emit('burst', b.x, 1.4, b.off + 12, 'laine', 22); emit('vib', 60);
+  if(b.coups >= LADOUM.coups){ suivant(b, 'part'); gain(600, 'gold'); msg('ladoum.fini', 'gold'); sfx('checkpoint'); emit('fete'); } else { b.lane = loinDe(b.lane); suivant(b, 'saute'); msg('ladoum.tape', 'gold'); } return true;
+}
+export function updateDakar(dt){
+  const bo = S.bonus, at = bo.len*LADOUM.at; if(!S.ladoum){ if(S.dist < at) return; S.ladoum = { st:'arrive', t:0, tt:0, coups:0, lane:2, x:13, off:LADOUM.off + 8, cible:[], choc:0 }; msg('ladoum', 'warn'); sfx('mouton'); emit('vib', [60, 40, 90]); }
+  const b = S.ladoum; if(b.st === 'fini') return; b.t += dt; b.tt += dt; b.choc = Math.max(0, b.choc - dt*2.2);
+  if(b.st === 'part'){ b.x += (12.4 - b.x)*Math.min(1, dt*1.6); b.off -= dt*(b.t > 1 ? 12 : 0); if(b.off < -26) suivant(b, 'fini'); return; }      // il va se coucher à l'ombre, on le dépasse
+  S.dist = Math.min(S.dist, at);                                       // la route continue tant qu'il est là
+  b.off += (LADOUM.off - b.off)*Math.min(1, dt*2); b.x += clamp((LANE_X[b.lane] - b.x)*5, -9, 9)*dt;
+  if(b.tt > LADOUM.patience){ suivant(b, 'part'); msg('ladoum.parti', 'good'); return; }                                                         // il se lasse : personne ne reste coincé ici
+  if(b.st === 'arrive' && b.t > 2.2) vise(b);
+  else if(b.st === 'guette' && b.t > LADOUM.vise){
+    for(const l of b.cible) S.objs.push({ type:'pasteque', lane:l, x:b.x, vers:LANE_X[l], s:PPOS() + b.off - 1, w:1.3, l:1.2, spd:vel()*.12, hit:true, free:true, seed:Math.random()*9 }); sfx('lancer'); b.cible = []; suivant(b, 'souffle'); b.dit = false;
+  } else if(b.st === 'souffle'){ if(b.t > .9 && !b.dit){ b.dit = true; msg('ladoum.souffle', 'good'); } if(b.t > LADOUM.souffle) vise(b); }
+  else if(b.st === 'saute' && b.t > 1.1) vise(b);
+}
+export const videDakar = au => { const b = S.ladoum, at = S.bonus.len*LADOUM.at; return b ? b.st !== 'fini' && b.st !== 'part' : au > at - 12; };      // rien d'autre sur la route pendant qu'il est là

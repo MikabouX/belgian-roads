@@ -8,11 +8,11 @@ import { BASC, bascule, ecart } from './bascule.js'; import { VIFS, REPOS, geste
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { figure, nomFigure } from './figures.js';
 const model = n => n.includes('+') ? figure(n) : simple(n);
-import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-rue.js'; import './modeles-vol.js';
+import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-dakar.js'; import './modeles-rue.js'; import './modeles-vol.js';
 import * as RB from './rendu-balade.js';
 import * as RV from './rendu-vol.js'; import * as RL from './rendu-libre.js';
 import { seBat } from './lumecon.js';
-import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js';
+import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js'; import { ladoum, apprenti, onTape } from './rendu-dakar.js';
 import { paintSkyline, drawSign, SIL_W, SIL_H } from './scenery.js';
 
 // ---------- la route qui tourne, ajoutée à tous les matériaux ----------
@@ -143,7 +143,7 @@ class Pool {
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; if(this.iv){ this.iv.clearUpdateRanges(); this.iv.addUpdateRange(0, this.n*4); this.iv.needsUpdate = true; } } this.n = 0; }
 }
 const CAP = { l_pales:30, windmill:14, sails:14, v_nuage:46, v_pont:8, v_ballon:22, gp_lampe:10, cub:90, car0:30, car1:30, car2:30, car3:30, car4:30, car5:30, car6:30, car7:30, tree:70, tree2:60, haie:70, lisiere:60, mur:60, murbois:60, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:40, fan2:40, fan3:40, fan4:40, fan5:40, fan6:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
-Object.assign(CAP, { j_corbeau:60, j_plume:120, j_cont:90, j_cerf:20, j_mat:20, j_cerceau:24, j_drag_c:12, j_crin:16, j_feu:10, v_cable:24, v_cible:8,
+Object.assign(CAP, { mangue:90, maisondk:40, palmier:60, baobab:12, echoppe:36, pirogue:50, mouton:60, belier:24, pasteque:12, taxi:24, ndiaga:16, caleche:16, dk0:60, dk1:60, dk2:60, dk3:60, dk4:60, dk5:60, dk6:60, dk7:60, j_corbeau:60, j_plume:120, j_cont:90, j_cerf:20, j_mat:20, j_cerceau:24, j_drag_c:12, j_crin:16, j_feu:10, v_cable:24, v_cible:8,
   k_sucette:70, k_bonbon:70, k_aile:140, babelutte:70, praline:70, serviette0:24, serviette1:24, cerfvolant:16, chateau:16, pieton4:40, pieton5:40, pieton6:40, pieton7:40, baigneuse:30, enfantplage:30, facadeV:80, facadeVa:24, facadeVb:24, facadeVc:24, facadea:30, facadeb:30, maisonquaia:16, maisonquaib:16, apparta:16, appartb:16, appartc:16, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
@@ -212,7 +212,11 @@ function makeGround(){
         else c = bord < .22 ? vec3( .5, .49, .46 ) : uGrass*( .6 + .6*q.r );                                        // bordure, puis herbe
       } else if( uSol > .5 && uSol < 1.5 ){                                  // la digue : dalles, sable, mer
         road01 = 0.;
-        if( x > -8.6 ){
+        if( uSol > 1.1 && x > -8.6 ){                                  // la corniche : asphalte usé, sable qui déborde, bordure peinte et trottoir de terre battue
+          float b4 = .15 + .035*n2.r + .04*( n1.r - .5 ); c = vec3( b4*1.06, b4, b4*.93 ); c *= 1. - .12*smoothstep( .1, .0, abs( abs( fract( ( x + 7. )/3.5 ) - .5 ) - .22 ) ); c = mix( c, vec3( .80, .78, .70 ), clamp( ( ln( x, -3.5, .16 ) + ln( x, 0., .16 ) + ln( x, 3.48, .16 ) )*step( .55, fract( s/7. ) ), 0., 1. )*.75*smoothstep( .3, .5, n1.r ) );
+          vec3 ter = vec3( .60, .42, .25 )*( .74 + .34*n1.r + .18*n2.r ); float deb = smoothstep( 5.6, 7.4, x + ( n1.r - .5 )*2.6 ) + smoothstep( 5.9, 7.6, -x + ( n2.r - .5 )*2.4 ); c = mix( c, ter, clamp( deb, 0., 1. )*.85 ); if( x > 7.5 ) c = ter;
+          c = mix( c, fract( s/2.4 ) < .5 ? vec3( .82, .80, .72 ) : vec3( .68, .07, .05 ), step( abs( x + 8.2 ), .22 ) + step( abs( x - 7.5 ), .16 ) );
+        } else if( x > -8.6 ){
           float h; vec3 j = joints( vec2( x, s )/1.15, .47, h ); c = mix( vec3( .49, .39, .27 ), vec3( .63, .52, .38 ), h*.65*j.y + .35*n2.r )*( .9 + .2*n1.r ); c *= 1. - .3*j.x;
           float g = ln( x, -3.5, .42 ) + ln( x, 0., .42 ) + ln( x, 3.48, .42 ); c = mix( c, vec3( .42, .16, .09 ), clamp( g, 0., 1. )*.5 ); if( x > 7.3 ) c = mix( c, vec3( .40, .39, .38 ), .55 ); c = mix( c, vec3( .74, .72, .67 ), clamp( ln( x, 7.1, .4 ) + step( x, -7.3 ), 0., 1. )*.8 );
         } else {
@@ -394,7 +398,7 @@ const PK = {
   bois:{ n:'b', c:['#c8202b', '#f7f3ea', '#e2c79a'], box:[.07, .07, .42], v:6, up:6, g:14, life:1.1 }, fire:{ n:'s', c:['#ff8a1e', '#ffb52e', '#ff5a14', '#ffe08a'], sz:[.9, 2.2], v:5, up:5, g:-1.5, life:.75 }, caramel:{ n:'b', c:['#c47a2c', '#a85f1c', '#e3a350'], box:[.24, .17, .24], v:6, up:4.5, g:13, life:1 }, mousse:{ n:'m', c:['#ffffff', '#f7efd8'], sz:[.07, .19], v:.8, up:2.1, g:5, life:.65, grow:.8 },
   chou:{ n:'b', c:['#86cc52', '#5a9c34', '#b9e58c'], box:[.24, .05, .2], v:5.5, up:4.6, g:11, life:1.1 },
   ecume:{ n:'m', c:['#ffffff', '#dff4fb', '#bfe6f2'], sz:[.14, .42], v:3.4, up:4.2, g:11, life:.7, grow:1.2 }, sable:{ n:'m', c:['#e6d3a0', '#d3bd86'], sz:[.4, .9], v:2, up:1.8, g:2, life:.6, grow:2 }, suie:{ n:'m', c:['#3c3a38', '#57534e'], sz:[.4, .9], v:2, up:1.6, g:1, life:.6, grow:2.2 }, crin:{ n:'b', c:['#e8d28a', '#f0dfa4', '#5bb25a'], box:[.06, .5, .06], v:5, up:6, g:9, life:1.3 },
-  fat:{ n:'m', c:['#ffbe2a', '#f0a512', '#ffd766'], sz:[.3, .75], v:4.6, up:3.2, g:13, life:.75, grow:.9 }, fries:{ n:'b', c:['#ffd34d', '#f2b92e', '#ffe28a'], box:[.12, .7, .12], v:7, up:7, g:13, life:1.4 }, confetti:{ n:'b', c:['#e8413a', '#ffd02e', '#2f74c4', '#3fae5f', '#1d2027', '#ffffff'], box:[.22, .3, .03], v:8, up:9, g:6, life:2.6 }, feather:{ n:'b', c:['#ffffff', '#f3efe6'], box:[.12, .4, .03], v:4, up:4.5, g:3.5, life:2 }, glass:{ n:'b', c:['#cfe6f7', '#9fb9cc'], box:[.1, .1, .05], v:6, up:4, g:16, life:.8 },
+  fat:{ n:'m', c:['#ffbe2a', '#f0a512', '#ffd766'], sz:[.3, .75], v:4.6, up:3.2, g:13, life:.75, grow:.9 }, fries:{ n:'b', c:['#ffd34d', '#f2b92e', '#ffe28a'], box:[.12, .7, .12], v:7, up:7, g:13, life:1.4 }, confetti:{ n:'b', c:['#e8413a', '#ffd02e', '#2f74c4', '#3fae5f', '#1d2027', '#ffffff'], box:[.22, .3, .03], v:8, up:9, g:6, life:2.6 }, laine:{ n:'m', c:['#ffffff', '#f6eddc'], sz:[.2, .5], v:4, up:4, g:5, life:1.1, grow:1.2 }, feather:{ n:'b', c:['#ffffff', '#f3efe6'], box:[.12, .4, .03], v:4, up:4.5, g:3.5, life:2 }, glass:{ n:'b', c:['#cfe6f7', '#9fb9cc'], box:[.1, .1, .05], v:6, up:4, g:16, life:.8 },
 };
 export function burst(x, y, z, kind, n){ const k = PK[kind]; if(!k) return; if(lvlQ === 0) n = Math.ceil(n*.6); for(let i = 0; i < n; i++){ if(parts.length > 420) parts.shift(); const a = Math.random()*Math.PI*2, v = k.v*(.3 + Math.random()*.8); parts.push({ k, x:x + rand(-.5, .5), y, z:-z, vx:Math.cos(a)*v, vz:Math.sin(a)*v*.6, vy:k.up*(.4 + Math.random()*.8), t:0, life:k.life*(.6 + Math.random()*.6), c:pick(k.c), s:k.sz ? rand(...k.sz) : 1, r:Math.random()*6, vr:rand(-9, 9) }); } }
 const tombes = [];                                                    // ce qui tombe du véhicule : cuberdons, glaces…
@@ -495,7 +499,7 @@ export function draw(dt){
   const f2 = Math.floor((pos - 60)/48); for(let i = 0; i < 8; i++){ const s = (f2 + i)*48 + 24, z = Z(s); if(z > 14) continue; if(inTun(s) || (halte && z > -20)) continue; const lx = -8.8 + D(s); if(D(s) > .05 && lx > -9.5 && lx < 5) continue; put('lamp', lx, 0, z); if(L > .3){ const k = L*1.1; for(const q of [-1, 1]) glow.put(lx + q*2.6, 9.9, z + .3, 3.2, 0, _c.setRGB(1*k, .7*k, .38*k)); } }
   const f3 = Math.floor((pos - 14)/100); for(let i = 0; i < 4; i++) if(!ent || Math.abs((f3 + i)*100 - ent.s - 60) > 75) put('km', 8.9 + D((f3 + i)*100), 0, Z((f3 + i)*100));
   }
-  drawDeco(); if(view.mode === 'aire') drawAire(dt); else if(view.mode === 'station') RD.station(dt); else if(view.mode === 'quai') RD.quai(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.doudou) RD.doudou(dt); if(S.vols && S.vols.length) RD.vols(dt); RD.mouette(dt); if(S.scene) RB.scene(); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
+  drawDeco(); if(view.mode === 'aire') drawAire(dt); else if(view.mode === 'station') RD.station(dt); else if(view.mode === 'quai') RD.quai(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.doudou) RD.doudou(dt); if(S.ladoum) ladoum(dt); if(S.vols && S.vols.length) RD.vols(dt); RD.mouette(dt); if(S.scene) RB.scene(); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
   for(let i = hen.length - 1; i >= 0; i--){ const h = hen[i]; h.t += dt; const u = h.t/1.15; if(u > 1.5){ hen.splice(i, 1); continue; } const e = Math.min(1, u); put('hen', h.x + (cam.position.x*.9 + .2 - h.x)*e, .8 + Math.sin(e*1.9)*4.9 - (u > 1 ? (u - 1)*9 : 0), h.z + (cam.position.z - 2.6 - h.z)*e*e, .9 + .1*e, Math.sin(h.t*9)*.5, null, -.25 + Math.sin(h.t*13)*.3, Math.sin(h.t*11)*.35 + h.t*(u > 1 ? 4 : 0)); if(Math.random() < dt*26) burst(h.x + (cam.position.x - h.x)*e, 2 + e*2.5, -(h.z + (cam.position.z - 3 - h.z)*e*e), 'feather', 1); }
 
   // particules continues
@@ -699,7 +703,7 @@ const SPIN = 2.1;
 function drawObjects(dt){
   for(const o of S.objs){
     const z = Z(o.s); if(z < -ZFAR || z - (o.l || 0) > 17) continue;   // un long chantier reste affiché tant qu'on n'en a pas vu le bout
-    if(sol && !o.ko && !o.skid && !o.bonus && RD.objet(o, z)) continue;
+    if(sol && !o.ko && !o.skid && (!o.bonus || o.type === 'client') && RD.objet(o, z)) continue;
     if(o.ko){ const k = o.ko; const n = o.type === 'car' ? CARV[o.v] : { bcone:'bcone', baril:'baril', chou:'chou', pepe:'pepe', panne:'car0', speeder:'speeder', insere:'speeder', truck:'truck', caravan:'car2', tracteur:'tracteur', boar:'boar', velo:'velo', works:'barrier', acc:'car1', ...RD.KO }[o.type]; if(n) put(n, o.x, k.y, z, 1, k.r*.6, o.color, k.r*.25, k.r*.5); continue; }
     if(o.skid){ const a = o.skid.r, h = o.l/2, n = o.type === 'car' ? CARV[o.v || 0] : { pepe:'pepe', ...RD.SKID }[o.type] || (DEFS[o.type] ? o.type : 'speeder'); put(n, o.x + h*Math.sin(a), 0, z - h + h*Math.cos(a), 1, a, o.color); shadowBlob(o.x, z - h, 3, o.l + 1); continue; }
     if(o.bonus){
@@ -830,8 +834,8 @@ function drawPlayer(dt, garage){
   if(!inv && !RD.SANS_FEUX[view.vehicle]){ lights(bus ? bus[0] : p.x, bus ? bus[1] + .1 : -ZP + .1, view.vehicle === 'titine' ? .6 : .7, .74 + lift + hop, false, S.drag > .2 || (S.brakeT || 0) > 0); if(p.lift > .1) for(const s of [-1, 1]){ glow.put(p.x + s*.42, .5 + lift, -ZP + .5, 2.4 + Math.random()*.9, 0, _c.setRGB(1.3, .6, .2)); glow.put(p.x + s*.42, .3 + lift, -ZP + 1.3, 1.6 + Math.random(), 0, _c.setRGB(.9, .3, .1)); if(Math.random() < dt*30) burst(p.x + s*.42, .3 + lift, ZP - 1, 'spark', 1); } }
   const bs = S.boss; if(bs && !inv && view.vehicle !== 'char'){ const A = AP[view.vehicle].c, u = clamp((bs.t - .35)/.45, 0, 1), k = u < 1 ? u*(1 + .5*Math.sin(u*Math.PI)) : 1; if(k > 0) put('canon', p.x, lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06 + S.recul*.24, k, yaw, null, pitch + S.recul*.07, roll); if(S.recul > .45){ const q = S.recul; glow.put(p.x, lift + A[0]*1.06 + .8, -ZP + A[1]*1.06 - 1.5, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); } }
   if(S.feu > 0 && !inv) grandsPhares(p.x, lift);
-  if(view.vehicle === 'bebe' && !inv) RB.passager(p.x, lift + hop + vib, yaw, roll); drawOdin(dt, p.x, lift); if(feux.length) drawFeux(dt); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
-  if(sol && S.mode === 'play' && !S.haut && !S.fly && Math.random() < dt*(sol === 3 ? 26 : view.vehicle === 'moto' ? 22 : 5)) burst(p.x + rand(-.6, .6), .15, ZP - .4, sol === 3 ? 'ecume' : S.theme === 'terril' ? 'suie' : sol === 1 || S.theme === 'dunes' ? 'sable' : 'dust', 1);
+  if(view.vehicle === 'bebe' && !inv) RB.passager(p.x, lift + hop + vib, yaw, roll); if(view.vehicle === 'rapide' && !inv) apprenti(dt, p.x, lift + hop + vib, yaw, roll); drawOdin(dt, p.x, lift); if(feux.length) drawFeux(dt); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
+  if(sol && S.mode === 'play' && !S.haut && !S.fly && Math.random() < dt*(sol === 3 ? 26 : view.vehicle === 'moto' ? 22 : 5)) burst(p.x + rand(-.6, .6), .15, ZP - .4, sol === 3 ? 'ecume' : S.theme === 'terril' ? 'suie' : sol === 1 || S.theme === 'dakar' || S.theme === 'dunes' ? 'sable' : 'dust', 1);
   if(S.gear >= 2 && !sol && S.mode === 'play' && !S.fly && Math.random() < dt*8) burst(p.x + rand(-.6, .6), .15, ZP - .5, T.wet ? 'spray' : 'dust', 1);
 }
 
@@ -845,7 +849,7 @@ on('boum', (x, y, s, k) => boums.push({ x, y, z:-s, k, t:0 }));
 on('mousse', () => burst(canP[0], canP[1] + .16, -canP[2], 'mousse', 26));
 on('perdus', (n, quoi = 'cub') => { for(let i = 0; i < n; i++) tombes.push({ n:quoi, x:S.player.x + rand(-.6, .6), y:1.4, z:-ZP - rand(0, 1.8), vx:rand(-4.6, 4.6), vy:rand(5, 9), vz:rand(-3.5, 1.5), r:rand(0, 6), vr:rand(-9, 9), t:0 }); });
 on('reset', () => { tombes.length = 0; boums.length = 0; traces.length = roues.length = 0; bolts.length = 0; parts.length = 0; queue.ok = false; hen.length = 0; camS.x = 0; });
-on('dying', () => { const d = S.bonus && S.bonus.detour; burst(S.player.x, 1.2, ZP + 2, d ? (sol === 3 ? 'ecume' : 'dust') : 'smoke', 24); if(!d) burst(S.player.x, 1.2, ZP + 2, 'glass', 24); });
+on('tape', onTape); on('dying', () => { const d = S.bonus && S.bonus.detour; burst(S.player.x, 1.2, ZP + 2, d ? (sol === 3 ? 'ecume' : 'dust') : 'smoke', 24); if(!d) burst(S.player.x, 1.2, ZP + 2, 'glass', 24); });
 on('goutte', (x, z) => burst(x, 1, z, 'ecume', 1));
 on('fete', () => { for(let i = 0; i < 5; i++) burst(rand(-8, 8), rand(5, 9), ZP + rand(6, 22), 'confetti', 26); });
 on('checkpoint', () => { burst(-4, 7, ZP + 14, 'confetti', 24); burst(4, 7, ZP + 14, 'confetti', 24); });

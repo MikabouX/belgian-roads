@@ -123,6 +123,14 @@ Demande de Michaël du 29/12/2026 : « il va falloir beaucoup de mini jeux entre
 - **Écrans** : la liste des escales (`lieux()` dans `ui.js`) montre les étoiles ; une escale seule se termine par un résultat, et « Recommencer » repart juste avant le mini-jeu (`debutVol(i, { jeu:true })`).
 - **Juke-box** : `juke()` et `jukeCarte()` dans `ui.js`, titres dans `juke.airs` (trois langues, inventés). Visible seulement avec les dix-sept étoiles (`store.jukeOuvert`). Une nouvelle musique dans `www/audio` : ajouter son titre là. Contrôle : fin de `tools/formule.mjs`.
 
+## Les départs de Bruxelles-National et Dakar (v2.30.0)
+Demande de Michaël, 31/12/2026 (fiche : `docs/superpowers/specs/2026-12-31-departs-dakar-design.md`). Une mise à jour = un pays.
+- **Portes** : `store.departsOuverts()` = toutes les étoiles et le juke-box. Se poser à Zaventem (`volPose`) ferme le vol libre et ouvre `departs()` (`ui.js`). `departs` dans `D.survol` : déjà venu, la carte paraît aussi dans les Détours.
+- **Un pays** : une ligne `detour:1` dans `BONUS`, son nom dans `PAYS` (et `VOLS` pour le tableau), ses textes dans `L.detours` et `L.departs`. Étoiles sous `v-<pays>` (`cleDetour`), jamais comptées dans `ETOILES` ni `PARFAITS`.
+- **Dakar** : règles `dakar.js` (`RANGS_DAKAR`, passagers `client`, troupeaux `bande`, boss `S.ladoum`, réglages `LADOUM`), modèles `modeles-dakar.js`, dessin `rendu-dakar.js`. Sol 1.2 = la digue avec une route. Passants `dk0` à `dk7` : les figures `pieton`, teintées dans `figures.js`. Le Ladoum se lasse après 75 s, personne ne reste bloqué.
+- **Contrôle** : `node tools/dakar.mjs`.
+- **Reste à faire** : une musique à lui (thème de Michaël aux percussions ; les partitions MIDI sont sur le Mac), les consignes parlées, la branche `appletv`.
+
 ## Le vol libre (v2.23.0, `tools/survol`)
 Depuis la v2.26.0, sa carte n'apparaît dans les Détours que quand tout est gagné (`store.libreOuvert`). Règle de Michaël (29/12/2026) : le vol libre, la scène finale et la liste de ses vols s'ouvrent ensemble, quand les étoiles des 19 niveaux brillent, et se referment ensemble après « Tabula Rasa ». Aucune autre porte : posséder la Titine volante ne suffit pas, les boutons (`gagne()` dans `ui.js`) et le raccourci de la télé (`monuments`) vérifient tous. Pour tester sans tout gagner : « Tabula Plena ». Contrôle : fin de `tools/libre.mjs`. Le pays, lui, sert aussi à la carte entre deux villes et au mode bébé.
 Demande de Michaël du 28/12/2026 : « une très grande map, libre où on peut voler en avion, avec les monuments répartis d'une manière plus ou moins correcte, pas trop d'espace entre chaque mais un petit peu quand même », et la Grand-Place retirée des Détours (elle reste la surprise de la fin du voyage en voiture volante ; `dev.place()` l'ouvre encore pour les essais). L'avion est un petit biplan, pas la Titine volante : le niveau caché reste une surprise.

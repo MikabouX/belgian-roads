@@ -4,7 +4,7 @@ import { leconsDe } from './lecons.js';
 import { ideal } from './fourche.js';
 import { armeVoulue } from './lumecon.js';
 import { objDetour, fige, vitesses, S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, bord, shift, useCornets, friterie, tempetePrete, apresArrivee, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
-import { LEVELS, BONUS, DETOURS, ESCALES, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, FRITERIE, REPARE } from './data.js';
+import { LEVELS, BONUS, DETOURS, PAYS, VOLS, ESCALES, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, FRITERIE, REPARE } from './data.js';
 import * as store from './store.js'; import { FORMULE, PLEINE, TOUCHES, ouvre, remplit, sansBaguette, tape } from './formule.js';
 import { ecranBebe } from './bebe-ecran.js'; import { dessineCarte, lieu, TRAJET, DETOUR_LIEU, FORME } from './carte.js';
 import { ecranVol, attenteVol } from './vol-ecran.js'; import { debutLibre } from './libre.js'; import { debutBebe } from './bebe.js'; import { ecranPlace, atterrissage } from './place-ecran.js'; import { debutVol, finVol, ETAPES, PLACE, CIBLE } from './vol.js';
@@ -12,7 +12,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.29.1';
+export const VERSION = '2.30.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -77,7 +77,7 @@ function map(){
   const points = vue === 2 ? DETOURS.map(k => pt(DETOUR_LIEU[k], 'detour:' + k, im(BONUS[k].item), (store.detourOpen(k) ? '' : 'off') + (store.starsDetour(k)[0] ? ' fait' : ''), L.detours[k].name)).join('') : LEVELS.map((lv, i) => pt(TRAJET[lv.id].n, 'stage:' + i, i + 1, (store.open(i, tour) ? '' : 'off') + (store.starsOf(i, tour)[0] ? ' fait' : '') + (nx.level === i && nx.tour === tour ? ' ici' : ''), L.levels[lv.id].name)).join('');
   const carte = `<div class="carte"><canvas id="carte" width="1000" height="${Math.round(1000/FORME)}"></canvas>${points}</div>`;
   show('map', head(L.ui.map, `<span class="cubs">${ic('star', 'on')}<b>${store.totalStars()}</b></span><span class="cubs super">${ic('star', 'on')}<b>${store.nParfaits()}/${store.PARFAITS}</b></span>`) + `<div class="tabs"><button data-a="tour:0" class="${vue === 0 ? 'on' : ''}">${L.ui.tour1}</button><button data-a="tour:1" class="${vue === 1 ? 'on' : ''} ${t2 ? '' : 'off'}">${t2 ? '' : ic('lock')}${L.ui.tour2}</button><button data-a="tour:2" class="${vue === 2 ? 'on' : ''}">${L.ui.detours}</button></div>
-   <div class="voyage">${carte}<div class="etapes">${vue === 2 ? `<p class="sub">${L.ui.detoursSub}</p><div class="route">${carteLibre()}${DETOURS.map(det).join('')}${secret()}${jukeCarte()}</div>` : `${cadeauSecret()}<div class="route">${[0, 1, 2, 3, 4, 5].map(item).join('')}</div>
+   <div class="voyage">${carte}<div class="etapes">${vue === 2 ? `<p class="sub">${L.ui.detoursSub}</p><div class="route">${carteLibre()}${carteDeparts()}${DETOURS.map(det).join('')}${secret()}${jukeCarte()}</div>` : `${cadeauSecret()}<div class="route">${[0, 1, 2, 3, 4, 5].map(item).join('')}</div>
    <button class="stage end ${eo ? '' : 'off'}" data-a="endless" style="--sky:url(img/sky_bxl.webp)"><span class="pan"><span class="top">${ic('loop')}<b>${L.ui.endless}</b></span><small>${eo ? L.ui.endlessSub : L.ui.needEndless}</small>${eo ? (D().bestEndless ? `<span class="rec">${L.ui.best} ${num(D().bestEndless)}</span>` : '') : `<span class="lk">${ic('lock')}</span>`}</span></button>`}</div></div>`, { opaque:true });
   const cv = $('carte'), c = cv && cv.getContext('2d'); if(c) dessineCarte(c, cv.width, cv.height, { trajet:vue < 2, faits:LEVELS.map((l, i) => !!store.starsOf(i, tour)[0]), noms:L.carte });
 }
@@ -88,7 +88,7 @@ function detourSheet(k){
   if(!store.detourOpen(k)){ audio.sfx('no'); toast(fill(L.ui.needDetour, { n:BONUS[k].apres + 1 })); return; }
   audio.prepare(AIR[k]); detourVu = k; const T = L.detours[k], st = store.starsDetour(k), o = objDetour(k, auChar());
   openSheet(`<div class="hero" style="background-image:url(img/sky_${k}.webp)"><div class="mini green"><b>${T.lieu}</b></div></div><h3>${T.name}</h3><p>${T.sub}</p>
-   <ul class="objs ${store.parfait('d-' + k) ? 'super' : ''}">${[T.but, objTxt(o[0]), objTxt(o[1])].map((t, i) => `<li class="${st[i] ? 'on' : ''}">${ic('star')}${t}</li>`).join('')}</ul><p class="news">${im(ACT[BONUS[k].act])}<span>${T.act}</span></p>
+   <ul class="objs ${store.parfait(store.cleDetour(k)) ? 'super' : ''}">${[T.but, objTxt(o[0]), objTxt(o[1])].map((t, i) => `<li class="${st[i] ? 'on' : ''}">${ic('star')}${t}</li>`).join('')}</ul><p class="news">${im(ACT[BONUS[k].act])}<span>${T.act}</span></p>
    ${f20('detour:' + k)}<div class="two">${btn('close', L.ui.back, 'ghost')}${btn('godetour:' + k, L.ui.play, 'yellow')}</div>`);
 }
 function stageSheet(i){
@@ -138,7 +138,7 @@ function goEndless(){ if(!store.endlessOpen()){ audio.sfx('no'); toast(L.ui.need
 function goBonus(){ const k = LEVELS[last.level].bonus; begin(() => startBonus(k)); audio.music(AIR_BONUS[k]); const B = L.bonus[k], el = $('intro'); el.innerHTML = `<div class="mini green"><span class="plate">${BONUS[k].route}</span><b>${B.name}</b></div><p>${B.sub}</p>`; el.className = ''; void el.offsetWidth; el.className = 'on'; }
 // Une musique par niveau, toutes tirées des thèmes de Michaël
 // étapes : surf au départ, carnaval à Mons, course en France, orage à Liège, vol de nuit en Ardenne, surf vers Anvers
-const AIR = { digue:'kermesse', doudou:'heros', terril:'course', ravel:'bonus-nl', dinant:'bonus-fr', dunes:'envol', balade:'loufoque' }, AIR_ETAPE = [['route', 'loufoque', 'course', 'heros', 'envol', 'route'], ['heros', 'route', 'loufoque', 'course', 'envol', 'heros']], AIR_BONUS = { fr:'bonus-fr', de:'bonus-de', nl:'bonus-nl', lux:'valse' };
+const AIR = { digue:'kermesse', doudou:'heros', terril:'course', ravel:'bonus-nl', dinant:'bonus-fr', dunes:'envol', balade:'loufoque', dakar:'kermesse' }, AIR_ETAPE = [['route', 'loufoque', 'course', 'heros', 'envol', 'route'], ['heros', 'route', 'loufoque', 'course', 'envol', 'heros']], AIR_BONUS = { fr:'bonus-fr', de:'bonus-de', nl:'bonus-nl', lux:'valse' };
 const airPays = () => AIR_ETAPE[0][Math.max(0, LEVELS.findIndex(l => l.id === S.lv.id))];   // route sans fin : la musique suit la région traversée
 const airNow = () => last.detour ? AIR[last.detour] : S.boss ? 'boss' : S.ravito ? 'kermesse' : last.endless ? airPays() : AIR_ETAPE[last.tour][last.level];
 function goDetour(k){ last = { detour:k }; detourVu = k; begin(() => { if(BONUS[k].car) R.view.vehicle = BONUS[k].car; startBonus(k, { stock:D().stock, frites20:D().frites20, scene:true, blinde:auChar() }); }); audio.music(AIR[k]); const T = L.detours[k], el = $('intro'); el.innerHTML = `<div class="mini green"><b>${T.name}</b></div><p>${T.intro}</p>`; el.className = ''; void el.offsetWidth; el.className = 'on'; }
@@ -167,9 +167,20 @@ function vol(solo, pret, o = {}){
 // le vol libre : tout le pays en petit avion, sans rien à gagner ; on garde seulement la liste des lieux déjà vus
 function libre(){
   const T = L.libre, rentre = () => { ev = null; R.sortVol(); startTitle('mons'); vue = 2; map(); }; last = { vol:true }; R.nommeVilles({ ...L.vol.villes, ...Object.fromEntries(Object.entries(L.vol.aeros).map(([k, a]) => ['aero:' + k, a[0]])) }, D().lang); begin(() => {}); setMode('place'); $('hud').hidden = true; audio.music('depart'); const a = ev = attenteVol({ T, quitte:rentre });
-  R.chargeLibre(u => a.avance(u)).then(() => { if(a.fini) return; R.theme('mons', 'jour'); debutLibre(D().survol); audio.music('envol'); a.ote(); ev = ecranVol({ L, ic, unlock:audio.unlock, sfx:audio.sfx, libre:true, carte(q){ R.view.mini = q; }, quitte:rentre }); }).catch(e => { console.error(e); a.rate(); });
+  R.chargeLibre(u => a.avance(u)).then(() => { if(a.fini) return; R.theme('mons', 'jour'); debutLibre(D().survol); S.vol.departs = store.departsOuverts(); if(S.vol.departs) setTimeout(() => { if(ev && S.vol && S.vol.libre) emit('volMsg', 'departs'); }, 2600); audio.music('envol'); a.ote(); ev = ecranVol({ L, ic, unlock:audio.unlock, sfx:audio.sfx, libre:true, carte(q){ R.view.mini = q; }, quitte:rentre }); }).catch(e => { console.error(e); a.rate(); });
 }
 on('volEtoile', id => { store.noteVol(id); });
+// ---------- les départs de Bruxelles-National : on s'y pose, le tableau s'ouvre. Seulement avec toutes les étoiles et le juke-box ----------
+const carteDeparts = () => !store.departsVus() ? '' : `<button class="stage secret departs" data-a="departs"><i class="dot"></i><span class="pan"><span class="top">${ic('avion')}<b>${L.departs.titre}</b></span><small>${L.departs.sous}</small></span></button>`;
+const volets = (t, d) => `<span class="volets" aria-hidden="true">${[...t.toUpperCase()].map((c, i) => `<i style="--d:${(d + i*.045).toFixed(2)}s">${c === ' ' ? '&nbsp;' : esc(c)}</i>`).join('')}</span>`;
+function departs(){
+  if(!store.noteDeparts()) return; const T = L.departs; if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('depart'); audio.sfx('volets');
+  show('departs', head(T.titre, ic('avion'), 'detours') + `<div class="tableau"><p class="sub">${T.aide}</p>${VOLS.map((k, i) => { const oui = PAYS.includes(k), e = oui ? T.oui : T.non; return `<button class="ligne ${oui ? 'oui' : ''}" data-a="${oui ? 'pays' : 'retarde'}:${k}" aria-label="${T.villes[k]}, ${e}"${i ? '' : ' data-focus'}><em>BR ${204 + i*117}</em>${volets(T.villes[k], .15 + i*.22)}${volets(e, .5 + i*.22)}${oui ? starRow(store.starsDetour(k), '', store.cleDetour(k)) : ''}</button>`; }).join('')}</div>`, { opaque:true });
+}
+function passeport(k){ if(!store.detourOpen(k)) return; const T = L.departs, st = store.starsDetour(k), o = objDetour(k, auChar()), d = new Date(); detourVu = k; audio.prepare(AIR[k]); setTimeout(() => sheet && audio.sfx('tampon'), 650);
+  openSheet(`<div class="passeport"><small>${T.passeport}</small><b>${L.detours[k].name}</b><p>${T.texte}</p><div class="tampon"><span>${T.visa}</span><strong>${T.pays[k]}</strong><span>${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}</span></div></div><p>${L.detours[k].sub}</p><ul class="objs ${store.parfait(store.cleDetour(k)) ? 'super' : ''}">${[L.detours[k].but, objTxt(o[0]), objTxt(o[1])].map((t, i) => `<li class="${st[i] ? 'on' : ''}">${ic('star')}${t}</li>`).join('')}</ul><p class="news">${im(ACT[BONUS[k].act])}<span>${L.detours[k].act}</span></p>${f20('pays:' + k)}<div class="two">${btn('close', L.ui.back, 'ghost')}${btn('embarque:' + k, T.go, 'yellow')}</div>`); }
+function embarque(k){ if(!store.detourOpen(k)) return; closeSheet(); audio.unlock(); audio.sfx('rocket'); const el = document.createElement('div'); el.className = 'envolee'; el.innerHTML = `${ic('avion')}<b>${L.departs.bon}</b>`; document.body.append(el); setTimeout(() => goDetour(k), 1250); setTimeout(() => el.remove(), 1900); }
+let versDeparts = 0; on('volPose', id => { if(id !== 'zaventem' || !store.departsOuverts() || last.bebe) return; const e = ev; clearTimeout(versDeparts); versDeparts = setTimeout(() => { if(ev === e && ev && ev.ferme && S.vol && S.vol.sol) ev.ferme(() => { ev = null; R.sortVol(); startTitle('mons'); departs(); }); }, 1700); });
 on('volPose', id => { if(!D().survol.includes('p-' + id)){ D().survol.push('p-' + id); store.save(); } });
 on('volVu', id => { if(!D().survol.includes(id)){ D().survol.push(id); store.save(); } });
 // la fin du vol : la vraie Grand-Place se prépare derrière le noir, le parachute s'y pose, et on s'y promène
@@ -222,10 +233,10 @@ function levelDone(direct){
 function detourDone(){
   $('fondu').className = '';                                             // le noir de la panne se lève sur le résultat
   const b = S.bonus, k = b.kind, B = BONUS[k], T = L.detours[k], o = objDetour(k, S.blinde), pk = S.blinde ? 'char' : null, got = [1, objMet(o[0]) ? 1 : 0, objMet(o[1]) ? 1 : 0], old = store.starsDetour(k), sc = Math.round(S.score); let won = Math.max(0, k === 'doudou' ? 60 : b.n*2);
-  got.forEach((g, i) => { if(g && !old[i]) won += 80; }); D().stars['d-' + k] = got.map((g, i) => g || old[i] ? 1 : 0); D().cubs += won; D().stock = reste(); D().best = Math.max(D().best, sc); learn(MOTS[k]); store.noteParfait('d-' + k, got, pk, D().stars['d-' + k]); const bill = store.offreChar(); store.save(); audio.music(null); audio.music('gagne'); R.burst(0, 6, 24, 'confetti', 90); emit('vib', [80, 60, 80]);
+  got.forEach((g, i) => { if(g && !old[i]) won += 80; }); D().stars[store.cleDetour(k)] = got.map((g, i) => g || old[i] ? 1 : 0); D().cubs += won; D().stock = reste(); D().best = Math.max(D().best, sc); learn(MOTS[k]); store.noteParfait(store.cleDetour(k), got, pk, D().stars[store.cleDetour(k)]); const bill = store.offreChar(); store.save(); audio.music(null); audio.music('gagne'); R.burst(0, 6, 24, 'confetti', 90); emit('vib', [80, 60, 80]);
   show('result', `<div class="grow"></div><div class="panel"><p class="kick">${T.lieu}</p><h2>${bill ? L.ui.billTitre : T.fini}</h2><p>${bill ? L.ui.billFin : pick(T.end)}</p>${cadeauSecret()}<div class="big ${brille(got, old) ? 'super' : ''}">${[0, 1, 2].map(i => `<i class="${got[i] ? 'on' : old[i] ? 'old' : ''}" style="--d:${.25 + i*.32}s">${ic('star')}</i>`).join('')}</div>
    <ul class="objs small">${o.map((x, i) => `<li class="${got[i + 1] || old[i + 1] ? 'on' : ''}">${ic('star')}${objTxt(x)}</li>`).join('')}</ul>${sansFaute(got, old)}<div class="sums"><div><small>${L.ui.score}</small><b id="cs">0</b></div><div><small>${L.ui.cub}</small><b><span id="cc">0</span>${im('cub')}</b></div></div>${bill ? btn('bill', L.ui.billGo, 'yellow') : extras()}
-   ${btn('detours', L.ui.toDetours, 'yellow')}<div class="two">${btn('restart', L.ui.again, 'blue', 'loop')}${btn('home', L.ui.home, 'blue')}</div></div>`);
+   ${PAYS.includes(k) ? btn('departs', L.departs.retour, 'yellow') : btn('detours', L.ui.toDetours, 'yellow')}<div class="two">${btn('restart', L.ui.again, 'blue', 'loop')}${btn('home', L.ui.home, 'blue')}</div></div>`);
   count($('cs'), sc); count($('cc'), won); got.forEach((g, i) => { if(g) setTimeout(() => screen === 'result' && audio.sfx('star'), 260 + i*320); });
 }
 const MOTS = { digue:21, doudou:26, terril:23, ravel:29, dinant:20, dunes:24, balade:33 };   // le mot du lexique qu'on apprend dans chaque détour
@@ -249,7 +260,7 @@ function train(){                                                      // on ren
 function bank(){ if(!runCubs) return; D().cubs = Math.max(0, D().cubs + runCubs); runCubs = 0; store.save(); }   // les cuberdons ramassés sont toujours gardés
 
 // ---------- compteurs ----------
-const ACT = { obus:'babelutte', phares:'phares', frein:'cam', graisse:'graisse', canon:'babelutte', sonnette:'klaxon', lance:'lance', figure:'figure', saut:'saut', seau:'seau' };      // image du bouton d'action
+const ACT = { obus:'babelutte', phares:'phares', frein:'cam', graisse:'graisse', canon:'babelutte', sonnette:'klaxon', lance:'lance', figure:'figure', saut:'saut', seau:'seau', tape:'klaxon' };      // image du bouton d'action
 const cacheT = {}; const put = (id, v) => { if(cacheT[id] !== v){ cacheT[id] = v; $(id).textContent = v; } }; const cls = (id, c, onn) => { const k = id + c; if(cacheT[k] !== onn){ cacheT[k] = onn; $(id).classList.toggle(c, onn); } }; const sty = (id, p, v) => { const k = id + p; if(cacheT[k] !== v){ cacheT[k] = v; $(id).style.setProperty(p, v); } };
 // le combat du Doudou : en haut, l'arme que saint Georges attend (ou celle que tu portes)
 const armeHud = () => S.doudou && (S.bonus.arme || armeVoulue() || 'pistole'); on('arme', () => { const a = armeHud(); if(a) $('hudItem').src = 'img/' + a + '.webp'; });
@@ -294,7 +305,7 @@ function mirror(dt){
 }
 
 // ---------- messages ----------
-let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'insere':2, 'canette':2, 'pousse':2, 'grease':2, 'ravito':3, 'canon':3, 'fin':3, 'phares':2, 'fini':1, 'mur':3, 'doudou':3, 'mouette':2, 'station':3, 'horloge':2, 'feu':1, 'bouchon':2, 'trottoir':1, 'figure':2, 'seau':2, 'sonnette':2, 'lance':2 };
+let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'insere':2, 'canette':2, 'pousse':2, 'grease':2, 'ravito':3, 'canon':3, 'fin':3, 'phares':2, 'fini':1, 'mur':3, 'doudou':3, 'mouette':2, 'station':3, 'horloge':2, 'feu':1, 'bouchon':2, 'trottoir':1, 'figure':2, 'seau':2, 'sonnette':2, 'lance':2, 'ladoum':3, 'client':2, 'tape':2 };
 on('msg', (key, tone, p) => {
   const base = key.split('.')[0], pr = PRIO[base] || 1; let t; if(base === 'folk') t = L.folk[key.slice(5)].m; else { const a = S.bonus && !S.bonus.detour && L.bonus[S.bonus.kind].msg && L.bonus[S.bonus.kind].msg[key] || L.msg[key]; if(!a) return; const q = { ...p }; if(q.item) q.item = L.items[q.item] ? L.items[q.item][0] : (L.bonus[S.bonus.kind] || L.detours[S.bonus.kind]).item; if(q.city) q.city = cityName(q.city); if(q.n) q.n = num(q.n); t = fill(pick(a), q); }
   if(performance.now() < msgT && pr < msgPrio) return; msgT = performance.now() + 900; msgPrio = pr; const m = $('msgs'); while(m.children.length > 1) m.firstChild.remove(); if(m.firstChild) m.firstChild.classList.add('out'); const e = document.createElement('div'); e.className = 'm ' + tone; e.textContent = t; m.append(e); setTimeout(() => e.remove(), 1900);
@@ -345,7 +356,7 @@ on('tut', tutShow);
 // ---------- actions ----------
 const gagne = f => (...a) => { if(store.secretOuvert()) f(...a); };       // la scène finale, la liste de ses vols et le vol libre : seulement quand toutes les étoiles brillent
 export const monuments = gagne(lieux);                                      // le raccourci de la télé (cinq fois Y)
-const A = { libre:gagne(libre), bebe, ket:feuilleKet, vol:gagne(() => { D().secretVu = true; store.save(); vol(); }), lieu:gagne(i => vol(+i)), lieux:gagne(lieux), escale:gagne(() => vol(undefined, false, { depuis:D().escale })), juke:gagne(() => { if(store.jukeOuvert()) juke(); }), air:n => { if(store.jukeOuvert()) joueAir(n); },
+const A = { libre:gagne(libre), bebe, ket:feuilleKet, vol:gagne(() => { D().secretVu = true; store.save(); vol(); }), lieu:gagne(i => vol(+i)), lieux:gagne(lieux), escale:gagne(() => vol(undefined, false, { depuis:D().escale })), departs:gagne(departs), pays:gagne(passeport), embarque:gagne(embarque), retarde(){ audio.sfx('no'); toast(L.departs.pas); }, juke:gagne(() => { if(store.jukeOuvert()) juke(); }), air:n => { if(store.jukeOuvert()) joueAir(n); },
   home:title, map, close:closeSheet, resume, garage(){ garage(); }, album, how, about, next(){ const n = last.level < 5 ? last.level + 1 : 0; if(last.level === 5) tour = 1; else tour = last.tour; vue = tour; goStage(n, tour); }, bonus(){ etoiles = null; goBonus(); }, bonusagain:goBonus, etoiles(){ const f = etoiles; etoiles = null; audio.sfx('tap'); if(f) f(); },
   detour:detourSheet, godetour:goDetour, detours(){ vue = 2; map(); },
   settings(){ if(screen === 'title') setFrom = 'title'; if(screen === 'pause') setFrom = 'pause'; settings(); }, setback(){ setFrom === 'pause' ? pauseScreen() : title(); }, stage(i){ stageSheet(+i); }, go(i){ retour = null; goStage(+i); }, endless:goEndless, tour(t){ if(+t === 1 && !store.open(0, 1)){ audio.sfx('no'); toast(L.ui.tour2Lock); return; } vue = +t; if(vue < 2) tour = vue; map(); }, tab(t){ tab = +t; album(); }, folk:folkSheet,
@@ -362,7 +373,7 @@ export function setLang(k){ L = LANGS[k] || LANGS.fr; document.documentElement.l
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if(!b){ if(sheet && e.target.id === 'sheet') closeSheet(); return; } audio.unlock(); const [a, ...r] = b.dataset.a.split(':'); if(a !== 'go' && a !== 'buy' && a !== 'gar') audio.sfx('tap'); if(['map', 'garage', 'home'].includes(a) && ['over', 'pause', 'result'].includes(screen)) bank(); A[a] && A[a](...r); });
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if(!k) return; D()[k] = +e.target.value; e.target.style.setProperty('--v', D()[k]*100 + '%'); audio.unlock(); audio.setVolumes(D().music, D().sound); }); document.addEventListener('change', e => { if(e.target.dataset && e.target.dataset.k){ store.save(); if(e.target.dataset.k === 'sound') audio.sfx('coin'); } });
 // touche « retour » d'Android : vrai = géré ici, faux = l'appli peut se fermer
-window.brBack = () => { if(bb){ bb.retour(); return true; } if(ev){ ev.pause(); return true; } if(sheet){ closeSheet(); return true; } if(!screen){ if(S.mode === 'finale') skipFinale(); else pause(); return true; } if(screen === 'title') return false; if(screen === 'lieux' || screen === 'juke'){ A.detours(); return true; } if(screen === 'pause'){ resume(); return true; } if(screen === 'how' || screen === 'about'){ settings(); return true; } if(screen === 'settings'){ A.setback(); return true; } bank(); if(screen === 'over' || screen === 'result' || screen === 'train') map(); else title(); return true; };
+window.brBack = () => { if(bb){ bb.retour(); return true; } if(ev){ ev.pause(); return true; } if(sheet){ closeSheet(); return true; } if(!screen){ if(S.mode === 'finale') skipFinale(); else pause(); return true; } if(screen === 'title') return false; if(screen === 'lieux' || screen === 'juke' || screen === 'departs'){ A.detours(); return true; } if(screen === 'pause'){ resume(); return true; } if(screen === 'how' || screen === 'about'){ settings(); return true; } if(screen === 'settings'){ A.setback(); return true; } bank(); if(screen === 'over' || screen === 'result' || screen === 'train') map(); else title(); return true; };
 window.brInsets = (t, r, b, l) => { const e = document.documentElement.style; e.setProperty('--st', t + 'px'); e.setProperty('--sr', r + 'px'); e.setProperty('--sb', b + 'px'); e.setProperty('--sl', l + 'px'); };
 // La partie copiée sur le compte : l'appli appelle brCompte(copies) quand un autre appareil a joué, brSansClassement() quand Game Center n'est pas disponible.
 window.brCompte = store.recoitCompte; window.brSansClassement = () => toast(L.ui.sansClassement);

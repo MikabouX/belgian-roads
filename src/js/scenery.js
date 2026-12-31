@@ -46,6 +46,9 @@ export function paintSkyline(c, theme, sky){
       X([.02, .21], 15, px => { R(px, 2, 30, far, 12); for(let i = 0; i < 3; i++){ const a = i*2.09 + px; x.strokeStyle = far; x.lineWidth = 2; x.beginPath(); x.moveTo(px + 1, B - 42); x.lineTo(px + 1 + Math.cos(a)*13, B - 42 + Math.sin(a)*13); x.stroke(); } }); X([.1, .2], 1, px => { R(px, 46, 6, near, 12); R(px + 30, 10, 12, near, 18); });   // un cargo
       X([.265, .47], 40, px => { const w = 16 + rnd()*22, h = 34 + rnd()*62; R(px, w, h, near); win(px, w, 12, h - 4); }); X([.27, .47], 22, px => R(px, 20 + rnd()*24, 22 + rnd()*36, far)); }
     at(.262, px => { P(px, near, [[-7, 0], [-4, 78], [4, 78], [7, 0]]); R(px - 7, 14, 5, near, 78); R(px - 4, 8, 10, near, 83); P(px, near, [[-6, 93], [0, 101], [6, 93]]); });      // le phare
+  } else if(theme === 'dakar'){                                        // la mer, les deux collines des Mamelles et leur phare ; en face, la ville
+    for(const o of [0, .5]){ const X = (f, w, fn) => { for(let q = 0; q < w; q++) fn((o + f[0] + rnd()*(f[1] - f[0]))*SIL_W); }; X([.03, .15], 2, px => { R(px, 44, 6, near, 12); R(px + 30, 10, 12, near, 18); }); X([.275, .47], 34, px => { const w = 18 + rnd()*24, h = 20 + rnd()*46; R(px, w, h, near); win(px, w, 8, h - 4); }); X([.28, .47], 12, px => R(px, 14 + rnd()*12, 50 + rnd()*44, far)); }
+    for(const [f, w, h] of [[.196, 74, 62], [.226, 66, 54]]) at(f, px => { x.fillStyle = near; x.beginPath(); x.moveTo(px - w, B); x.quadraticCurveTo(px - w*.45, B - h*.96, px, B - h); x.quadraticCurveTo(px + w*.45, B - h*.96, px + w, B); x.fill(); }); at(.196, px => { R(px - 12, 24, 10, near, 58); R(px - 5, 10, 28, near, 62); R(px - 7, 14, 4, near, 88); P(px, near, [[-5, 92], [0, 101], [5, 92]]); });
   } else if(theme === 'dinant'){                                       // la vallée, le rocher et sa citadelle
     ridge(26, 120, far, 6); ridge(8, 74, near, 9); trees(150, near); for(const f of [.2, .315]) at(f, px => P(px, near, [[-150, 0], [-120, 70], [-84, 96], [-30, 104], [40, 100], [96, 78], [140, 30], [160, 0]]));
     at(.2, px => { R(px - 70, 116, 16, near, 100); for(const s of [-70, -30, 14, 42]) R(px + s, 14, 12, near, 112); R(px - 6, 26, 30, near, 104); P(px + 7, near, [[-17, 134], [0, 146], [17, 134]]); });
@@ -59,7 +62,7 @@ export function paintSkyline(c, theme, sky){
     at(.19, px => { R(px - 24, 48, 70, near); R(px - 14, 28, 24, near, 70); win(px - 24, 48, 14, 68); });
   }
   const g = x.createLinearGradient(0, B*.45, 0, B); g.addColorStop(0, rgba(T.haze, 0)); g.addColorStop(1, rgba(T.haze, .85)); x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(0, 0, SIL_W, B); x.globalCompositeOperation = 'source-over';
-  if(theme === 'digue') for(const o of [0, .5, 1]){ const m = x.createLinearGradient(0, B - 14, 0, B); m.addColorStop(0, mix(far, T.haze, .3)); m.addColorStop(1, T.haze); x.fillStyle = m; x.fillRect((o - .02)*SIL_W, B - 14, .27*SIL_W, 14); }      // la mer jusqu'à l'horizon
+  if(theme === 'digue' || theme === 'dakar') for(const o of [0, .5, 1]){ const m = x.createLinearGradient(0, B - 14, 0, B); m.addColorStop(0, mix(far, T.haze, .3)); m.addColorStop(1, T.haze); x.fillStyle = m; x.fillRect((o - .02)*SIL_W, B - 14, .27*SIL_W, 14); }      // la mer jusqu'à l'horizon
   return c;
 }
 

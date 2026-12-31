@@ -7,7 +7,7 @@ import { trajet, DUR } from './ambulance.js';
 import { startDoudou, ramasse } from './lumecon.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startSortie, updateStation, passeStation } from './detours.js';
 import { debutBalade, sceneBalade, passeBalade } from './balade.js';
-export { lacheMouette } from './detours.js';
+export { lacheMouette } from './detours.js'; import { monte } from './dakar.js';
 import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
 import { chronoTick, planBonus, rangeeBonus, borne, pres } from './fourche.js';
 import { prevoitBascule, poseBascule, basculeTick, separe, dedans, HORS_BASCULE } from './bascule.js';
@@ -31,7 +31,7 @@ export function weighted(t){ let s = 0; for(const x of t) s += x[1]; let r = Mat
 // ---------- état ----------
 export const S = { mode:'boot', player:{ lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 } };
 export const PPOS = () => S.pos + ZP;                              // arrière de la voiture du joueur
-const STAT0 = () => ({ cub:0, crash:0, holes:0, amb:0, fous:0, flash:0, fast:0, mult:1, cpCrash:0, passed:0, grease:0, temps:0, figures:0, said:{} });
+const STAT0 = () => ({ cub:0, crash:0, holes:0, amb:0, fous:0, flash:0, fast:0, mult:1, cpCrash:0, passed:0, grease:0, temps:0, figures:0, pass:0, said:{} });
 export const fige = () => !!S.bonus && !!BONUS[S.bonus.kind].fige;        // routes bonus : une seule vitesse, 150 km/h
 const allure = g => fige() ? LIMITE : GEAR_SPEED[g];
 export const vitesses = () => S.bonus || S.tut ? 3 : 4;                 // combien de vitesses ici
@@ -71,7 +71,7 @@ function fillWorld(){
   S.oppNext = S.pos;
 }
 function resetRun(){
-  S.bebe = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
+  S.bebe = S.ladoum = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
   S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.arrivee = null; S.roueAt = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.chins = null; S.cybele = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
   S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.bande = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
@@ -453,7 +453,7 @@ function toucheChou(o){
 }
 // Coup de flanc : une voiture touchée de côté, à notre hauteur, sort de la route sans nous abîmer. Un chauffard rapporte plus : il l'a cherché.
 // Les poids lourds (camion, caravane, tracteur, convoi) ne se poussent pas.
-const POUSSE = { car:1, pepe:1, speeder:1, insere:1, cuistax:1, baignoire:1, trottinette:1, motard:1, velo:1 };
+const POUSSE = { car:1, pepe:1, speeder:1, insere:1, cuistax:1, baignoire:1, trottinette:1, motard:1, velo:1, taxi:1, caleche:1 };
 const placeEn = (o, n) => n >= 0 && n <= 3 && !S.objs.some(q => q !== o && !q.ko && !q.bonus && (q.solid || q.hit) && q.lane === n && q.s < o.s + o.l + 9 && q.s + q.l > o.s - 5);
 function pousser(o, dir){
   const p = S.player, z = o.s - S.pos;
@@ -1062,6 +1062,7 @@ function take(o){
   switch(o.type){
     case 'cub': S.st.cub++; S.score += 10*S.mult; serie(); emit('cub'); return;
     case 'item': { const bo = S.bonus; if(o.arme){ ramasse(o); return; } bo.n++; S.score += 40; sfx('coin'); if(bo.n % (bo.detour ? 10 : 25) === 0) msg('bonus.count', 'gold', { n:bo.n, item:BONUS[bo.kind].item }); return; }
+    case 'client': monte(o); return;
     case 'frite': S.cornets++; S.frites++; msg(S.cornets === 3 && !friterie() ? 'got.frite3' : 'got.frite', 'gold', { n:S.cornets }); break;
     case 'gaufre': gain(300, 'gold'); msg('got.gaufre', 'gold'); break;
     case 'roadstar': S.roadstars++; msg('got.roadstar', 'gold'); break;
