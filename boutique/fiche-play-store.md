@@ -32,14 +32,15 @@ SUR LA ROUTE
 
 À RAMASSER
 • Des cuberdons, la monnaie du jeu
-• Des cornets de frites : un bouclier, et à trois, la tempête de frites
+• Des cornets de frites : à trois, la tempête de frites, et la friterie ambulante qui la rend gratuite
 • Une fusée pour s'envoler au-dessus des bouchons
-• Une praline qui réveille Odin : cinq secondes d'éclairs et d'invincibilité
+• Une praline qui réveille Odin : dix secondes d'éclairs et d'invincibilité
 • Speculoos et mayonnaise, une minute de pouvoir si tu évites les chocs
 • De l'huile de friture à lâcher sous les roues des chauffards
 
 AU PROGRAMME
 • 12 étapes avec trois étoiles à gagner, et le Ring sans fin
+• Un voyage caché en Titine volante au-dessus de toute la Belgique, avec dix-sept mini-jeux et la Grand-Place à visiter
 • 6 détours : la digue en cuistax, saint Georges face au Doudou, le RAVeL à vélo, la régate de baignoires et deux parcours de motocross
 • 4 étapes bonus en France, en Allemagne, au Luxembourg et aux Pays-Bas
 • 6 véhicules à débloquer, de la friterie ambulante au cuistax
@@ -72,14 +73,15 @@ OP DE WEG
 
 OPRAPEN
 • Cuberdons, het geld van het spel
-• Puntzakken friet: een schild, en met drie een frietstorm
+• Puntzakken friet: met drie een frietstorm, en de rijdende frituur maakt hem gratis
 • Een raket om over de file te vliegen
-• Een praline die Odin wekt: vijf seconden bliksem en onkwetsbaarheid
+• Een praline die Odin wekt: tien seconden bliksem en onkwetsbaarheid
 • Speculoos en mayonaise, een minuut kracht als je niet botst
 • Frituurolie om onder de wielen van wegpiraten te lozen
 
 IN HET SPEL
 • 12 etappes met drie sterren, en de Eindeloze Ring
+• Een verborgen reis met de vliegende Titine boven heel België, met zeventien minispelletjes en de Grote Markt om te bezoeken
 • 6 omwegen: met de gocart op de dijk, Sint-Joris tegen de Doudou, met de fiets op de RAVeL, de badkuipenregatta en twee motorcrossritten
 • 4 bonusetappes in Frankrijk, Duitsland, Luxemburg en Nederland
 • 6 voertuigen, van de rijdende frituur tot de gocart van de dijk
@@ -112,14 +114,15 @@ ON THE ROAD
 
 PICK UP
 • Cuberdons, the raspberry sweets that serve as money
-• Cones of fries: a shield, and with three of them, a storm of fries
+• Cones of fries: with three of them, a storm of fries, free with the fries van
 • A rocket to fly over the traffic
-• A praline that wakes Odin: five seconds of lightning and invincibility
+• A praline that wakes Odin: ten seconds of lightning and invincibility
 • Speculoos and mayonnaise, a minute of power if you avoid crashes
 • Frying oil to drop under the wheels of road hogs
 
 IN THE GAME
 • 12 stages with three stars each, plus the Endless Ring
+• A hidden trip in flying Titine over the whole of Belgium, with seventeen mini-games and the Grand-Place to visit
 • 6 detours: the seafront in a pedal cart, Saint George against the Doudou, the RAVeL by bike, the bathtub regatta and two motocross rides
 • 4 bonus stages in France, Germany, Luxembourg and the Netherlands
 • 6 vehicles to unlock, from the fries van to the seaside pedal cart
