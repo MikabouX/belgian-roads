@@ -128,6 +128,7 @@ Demande de Michaël, 31/12/2026 (fiche : `docs/superpowers/specs/2026-12-31-depa
 - **Portes** : `store.departsOuverts()` = toutes les étoiles et le juke-box. Se poser à Zaventem (`volPose`) ferme le vol libre et ouvre `departs()` (`ui.js`). `departs` dans `D.survol` : déjà venu, la carte paraît aussi dans les Détours.
 - **Un pays** : une ligne `detour:1` dans `BONUS`, son nom dans `PAYS` (et `VOLS` pour le tableau), ses textes dans `L.detours` et `L.departs`. Étoiles sous `v-<pays>` (`cleDetour`), jamais comptées dans `ETOILES` ni `PARFAITS`.
 - **Dakar** : règles `dakar.js` (`RANGS_DAKAR`, passagers `client`, troupeaux `bande`, boss `S.ladoum`, réglages `LADOUM`), modèles `modeles-dakar.js`, dessin `rendu-dakar.js`. Sol 1.2 = la digue avec une route. Passants `dk0` à `dk7` : les figures `pieton`, teintées dans `figures.js`. Le Ladoum se lasse après 75 s, personne ne reste bloqué.
+- **Taxis pressés** (idée de Michaël, 31/12/2026) : `doubleur` dans `dakar.js`, réglages `DOUBLE` ; deuxième bouton `fumee`, ils se voient dans le rétroviseur (`mir_taxi`).
 - **Musique** : « Teranga » (`www/audio/dakar.mp3`), le thème de Michaël sur un balancement de mbalax ; `tools/musique-dakar.py`, partitions dans `~/Claude/Le prisme/Musique` sur le Mac.
 - **Contrôle** : `node tools/dakar.mjs`.
 - **Reste à faire** : les consignes parlées, la branche `appletv`.

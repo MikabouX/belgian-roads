@@ -77,7 +77,7 @@ export const BONUS = {
   dunes:  { detour:1, item:'coquillage', theme:'dunes',  len:1950, speed:26,   kmh:[45, 60, 80], car:'moto',      act:'figure',   recharge:.1, apres:5, obj:[{k:'figures',n:8},{k:'crash',n:1}] },
   balade: { detour:1, item:'hochet', items:['hochet', 'sucette'], theme:'ville', len:1250, speed:15.5, kmh:[20, 30, 40], car:'bebe', act:'sonnette', recharge:2.5, apres:0, obj:[{k:'item',n:32},{k:'crash',n:1}] },   // « Baby on board » : une scène au départ, une panne à la fin
   // Les pays, au départ de Bruxelles-National : des niveaux en plus, hors du compte des étoiles (liste PAYS).
-  dakar:  { detour:1, item:'mangue', theme:'dakar', len:2000, speed:20, kmh:[30, 45, 60], car:'rapide', act:'tape', recharge:1.1, apres:5, obj:[{k:'pass',n:14},{k:'crash',n:1}] },
+  dakar:  { detour:1, item:'mangue', theme:'dakar', len:2000, speed:20, kmh:[30, 45, 60], car:'rapide', act:'tape', recharge:1.1, act2:'fumee', recharge2:4.5, apres:5, obj:[{k:'pass',n:14},{k:'crash',n:1}] },
 };
 // Routes bonus : « fige » = toujours à 150 km/h ; « peages » = [premier, écart] en mètres, une flèche verte = 1 au multiplicateur (7 vertes = ×7) ; « chrono » (Allemagne) = pas de péage, c'est le temps qui multiplie ; « fourche » = [distance après le péage, longueur de l'écartement, partie droite].
 // les dix-sept escales de la Titine volante, dans l'ordre du voyage (les mêmes que ETAPES dans vol.js) : une étoile chacune

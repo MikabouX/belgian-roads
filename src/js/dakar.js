@@ -19,6 +19,20 @@ export function rangeeDakar(motif, a){
 // des passagers montent en marche, comme il se doit
 export function monte(o){ S.st.pass += o.n; gain(60*o.n, 'gold'); addMult(1); sfx('good'); emit('vib', 30); emit('burst', o.x, .3, o.s - S.pos, 'dust', 8); msg('client', 'gold', { n:S.st.pass }); }
 
+// ---------- les taxis pressés ----------  ils se collent derrière, klaxonnent, puis doublent dans leur bande, éclairée d'avance. On s'écarte, ou on les enfume (idée de Michaël).
+export const DOUBLE = { warn:2.9, back:14, colle:6.5, vite:15, entre:[8, 14] };
+const colles = () => S.objs.filter(o => o.type === 'doubleur' && o.st !== 'tousse' && o.s < PPOS());
+export const fumeePrete = () => colles().length > 0;
+export function enfume(){ S.fumee = 1.5; sfx('fumee'); const l = colles(); for(const o of l){ o.st = 'tousse'; o.t = 0; o.warn = 0; o.hit = false; S.st.fume++; gain(150, 'gold'); addMult(1); } if(l.length) msg('fumee', 'gold'); }
+export function lacheDoubleur(l = S.player.lane){ S.objs.push({ type:'doubleur', st:'colle', t:0, lane:l, x:LANE_X[l], s:PPOS() - DOUBLE.back, w:1.7, l:3.5, spd:0, hit:false, free:true, warn:DOUBLE.warn, seed:Math.random()*9 }); msg('doubleur', 'warn'); sfx('horn2'); }
+function updateDoubleurs(dt){
+  const P = PPOS(), v = vel(); S.fumee = Math.max(0, S.fumee - dt); if(!ladoumLa() && S.dist > 150 && S.dist < S.bonus.len*LADOUM.at - 130 && (S.doubleT -= dt) <= 0){ S.doubleT = rand(...DOUBLE.entre); lacheDoubleur(); }
+  for(const o of S.objs){ if(o.type !== 'doubleur') continue; o.t += dt; const devant = S.objs.reduce((m, q) => q !== o && q.hit && !q.plonge && Math.abs((q.vers === undefined ? q.x : q.vers) - o.x) < 1.6 + q.w/2 && q.s > o.s ? Math.min(m, q.s - o.s - o.l) : m, 1e9);
+    if(o.st === 'colle'){ o.warn = Math.max(devant < 34 ? .5 : 0, o.warn - dt); const u = clamp(1 - o.warn/DOUBLE.warn, 0, 1); o.s = P - DOUBLE.back + (DOUBLE.back - DOUBLE.colle)*u; if(o.warn <= 0){ o.st = 'passe'; o.hit = true; } if(o.t > 9){ o.st = 'tousse'; o.t = 0; } }
+    else if(o.st === 'passe'){ o.s += (v + DOUBLE.vite)*dt; if(o.s > P + 4 && (devant < 9 || o.s > P + 60)){ Object.assign(o, { type:'taxi', solid:true, free:false, spd:v*.55, v0:v*.55 }); } }      // il a doublé : le voilà dans la file, comme les autres
+    else { o.s -= (4 + o.t*9)*dt; o.x += (o.x < 0 ? -1 : 1)*Math.min(1.6, o.t)*dt; if(o.t > 2.2) o.dead = true; } }
+}
+
 // ---------- le grand Ladoum ----------  st : arrive, guette, souffle, saute, part, fini ; off : mètres devant le car
 export const LADOUM = { at:.76, coups:4, off:17, vise:1.2, souffle:2.7, patience:75 };
 export const ladoumLa = () => !!S.ladoum && S.ladoum.st !== 'fini';
@@ -31,6 +45,7 @@ export function tapeLadoum(){
   if(b.coups >= LADOUM.coups){ suivant(b, 'part'); gain(600, 'gold'); msg('ladoum.fini', 'gold'); sfx('checkpoint'); emit('fete'); } else { b.lane = loinDe(b.lane); suivant(b, 'saute'); msg('ladoum.tape', 'gold'); } return true;
 }
 export function updateDakar(dt){
+  updateDoubleurs(dt);
   const bo = S.bonus, at = bo.len*LADOUM.at; if(!S.ladoum){ if(S.dist < at) return; S.ladoum = { st:'arrive', t:0, tt:0, coups:0, lane:2, x:13, off:LADOUM.off + 8, cible:[], choc:0 }; msg('ladoum', 'warn'); sfx('mouton'); emit('vib', [60, 40, 90]); }
   const b = S.ladoum; if(b.st === 'fini') return; b.t += dt; b.tt += dt; b.choc = Math.max(0, b.choc - dt*2.2);
   if(b.st === 'part'){ b.x += (12.4 - b.x)*Math.min(1, dt*1.6); b.off -= dt*(b.t > 1 ? 12 : 0); if(b.off < -26) suivant(b, 'fini'); return; }      // il va se coucher à l'ombre, on le dépasse

@@ -12,7 +12,7 @@ import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-d
 import * as RB from './rendu-balade.js';
 import * as RV from './rendu-vol.js'; import * as RL from './rendu-libre.js';
 import { seBat } from './lumecon.js';
-import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js'; import { ladoum, apprenti, onTape } from './rendu-dakar.js';
+import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js'; import { ladoum, apprenti, onTape, echappement } from './rendu-dakar.js';
 import { paintSkyline, drawSign, SIL_W, SIL_H } from './scenery.js';
 
 // ---------- la route qui tourne, ajoutée à tous les matériaux ----------
@@ -394,7 +394,7 @@ function makeEffects(){
 export let streaksOnRoad;
 const PK = {
   spark:{ n:'s', c:['#ffd27a', '#ff9a3c', '#fff3c9'], sz:[.14, .34], v:8, up:5, g:16, life:.6 }, gold:{ n:'s', c:['#ffe07a', '#ffc12e', '#ffffff'], sz:[.25, .5], v:4, up:4, g:4, life:.7 },
-  smoke:{ n:'m', c:['#8d8f96', '#6d7078', '#a5a7ad'], sz:[.8, 1.8], v:1.6, up:2, g:-1.2, life:1.3, grow:2.2 }, dust:{ n:'m', c:['#b9ab92', '#a59a86'], sz:[.6, 1.2], v:3, up:1.4, g:0, life:.7, grow:2.4 }, spray:{ n:'m', c:['#c6cede', '#aeb8cc'], sz:[.4, .8], v:1.4, up:1.5, g:3, life:.4, grow:2.2 },
+  gaz:{ n:'m', c:['#2c2d31', '#3d3f45', '#54565d'], sz:[.5, 1.3], v:1.3, up:1.5, g:-1.4, life:1.2, grow:2.4 }, smoke:{ n:'m', c:['#8d8f96', '#6d7078', '#a5a7ad'], sz:[.8, 1.8], v:1.6, up:2, g:-1.2, life:1.3, grow:2.2 }, dust:{ n:'m', c:['#b9ab92', '#a59a86'], sz:[.6, 1.2], v:3, up:1.4, g:0, life:.7, grow:2.4 }, spray:{ n:'m', c:['#c6cede', '#aeb8cc'], sz:[.4, .8], v:1.4, up:1.5, g:3, life:.4, grow:2.2 },
   bois:{ n:'b', c:['#c8202b', '#f7f3ea', '#e2c79a'], box:[.07, .07, .42], v:6, up:6, g:14, life:1.1 }, fire:{ n:'s', c:['#ff8a1e', '#ffb52e', '#ff5a14', '#ffe08a'], sz:[.9, 2.2], v:5, up:5, g:-1.5, life:.75 }, caramel:{ n:'b', c:['#c47a2c', '#a85f1c', '#e3a350'], box:[.24, .17, .24], v:6, up:4.5, g:13, life:1 }, mousse:{ n:'m', c:['#ffffff', '#f7efd8'], sz:[.07, .19], v:.8, up:2.1, g:5, life:.65, grow:.8 },
   chou:{ n:'b', c:['#86cc52', '#5a9c34', '#b9e58c'], box:[.24, .05, .2], v:5.5, up:4.6, g:11, life:1.1 },
   ecume:{ n:'m', c:['#ffffff', '#dff4fb', '#bfe6f2'], sz:[.14, .42], v:3.4, up:4.2, g:11, life:.7, grow:1.2 }, sable:{ n:'m', c:['#e6d3a0', '#d3bd86'], sz:[.4, .9], v:2, up:1.8, g:2, life:.6, grow:2 }, suie:{ n:'m', c:['#3c3a38', '#57534e'], sz:[.4, .9], v:2, up:1.6, g:1, life:.6, grow:2.2 }, crin:{ n:'b', c:['#e8d28a', '#f0dfa4', '#5bb25a'], box:[.06, .5, .06], v:5, up:6, g:9, life:1.3 },
@@ -636,7 +636,7 @@ function drawBridges(){
 // Les canettes en vol, qui tournoient et brillent
 function drawJets(){ for(const j of S.jets) if(!j.fini){ const z = Z(j.s); put('can', j.x, j.y, z, 6, j.r*.4, null, j.r, 0); glow.put(j.x, j.y + .5, z + .3, 3, 0, _c.setRGB(.5, .36, .16)); for(let i = 1; i < 4; i++) glow.put(j.x, j.y + .5 - j.vy*i*.025, z + .3 + i*1.1, 1.8 - i*.35, 0, _c.setRGB(.3 - i*.07, .24 - i*.06, .16 - i*.04)); shadowBlob(j.x, z, .5, .5); } }
 // Pleins phares sur la bande où quelqu'un va débouler : on sait où ne pas aller avant même de le voir.
-function headBeam(x, s, warn, amb){
+export function headBeam(x, s, warn, amb){
   if(S.mode !== 'play' && S.mode !== 'pause') return; const past = (s - PPOS() - 2)/14, k = (1 - .5*clamp(warn, 0, 1))*(1 - clamp(past, 0, 1)); if(k <= .02) return;
   const z = Math.min(Z(s) - 4.6, -1), w = view.calm ? 1 : amb ? .72 + .28*Math.sin(time*17) : .74 + .26*Math.sin(time*13), q = k*w*(1.25 - .35*view.lights);
   beam.put(x, .05, z, 3.5, 0, amb ? _c.setRGB(.04*q, .26*q, 1.35*q) : _c.setRGB(1.1*q, .68*q, .1*q), 0, 0, 1, 34); beam.put(x, .055, z, 2.6, 0, amb ? _c.setRGB(.16*q, .26*q, .5*q) : _c.setRGB(.4*q, .33*q, .16*q), 0, 0, 1, 20);
@@ -834,7 +834,7 @@ function drawPlayer(dt, garage){
   if(!inv && !RD.SANS_FEUX[view.vehicle]){ lights(bus ? bus[0] : p.x, bus ? bus[1] + .1 : -ZP + .1, view.vehicle === 'titine' ? .6 : .7, .74 + lift + hop, false, S.drag > .2 || (S.brakeT || 0) > 0); if(p.lift > .1) for(const s of [-1, 1]){ glow.put(p.x + s*.42, .5 + lift, -ZP + .5, 2.4 + Math.random()*.9, 0, _c.setRGB(1.3, .6, .2)); glow.put(p.x + s*.42, .3 + lift, -ZP + 1.3, 1.6 + Math.random(), 0, _c.setRGB(.9, .3, .1)); if(Math.random() < dt*30) burst(p.x + s*.42, .3 + lift, ZP - 1, 'spark', 1); } }
   const bs = S.boss; if(bs && !inv && view.vehicle !== 'char'){ const A = AP[view.vehicle].c, u = clamp((bs.t - .35)/.45, 0, 1), k = u < 1 ? u*(1 + .5*Math.sin(u*Math.PI)) : 1; if(k > 0) put('canon', p.x, lift + hop + vib + A[0]*1.06, -ZP + A[1]*1.06 + S.recul*.24, k, yaw, null, pitch + S.recul*.07, roll); if(S.recul > .45){ const q = S.recul; glow.put(p.x, lift + A[0]*1.06 + .8, -ZP + A[1]*1.06 - 1.5, 4*q, 0, _c.setRGB(1.2*q, .8*q, .3*q)); } }
   if(S.feu > 0 && !inv) grandsPhares(p.x, lift);
-  if(view.vehicle === 'bebe' && !inv) RB.passager(p.x, lift + hop + vib, yaw, roll); if(view.vehicle === 'rapide' && !inv) apprenti(dt, p.x, lift + hop + vib, yaw, roll); drawOdin(dt, p.x, lift); if(feux.length) drawFeux(dt); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
+  if(view.vehicle === 'bebe' && !inv) RB.passager(p.x, lift + hop + vib, yaw, roll); if(view.vehicle === 'rapide') echappement(dt, p.x, lift); if(view.vehicle === 'rapide' && !inv) apprenti(dt, p.x, lift + hop + vib, yaw, roll); drawOdin(dt, p.x, lift); if(feux.length) drawFeux(dt); if(S.mayo > 0 || S.ravito) glow.put(p.x, 1 + lift, -ZP - 1.4, 8.5, 0, _c.setRGB(.42, .38, .2));
   if(sol && S.mode === 'play' && !S.haut && !S.fly && Math.random() < dt*(sol === 3 ? 26 : view.vehicle === 'moto' ? 22 : 5)) burst(p.x + rand(-.6, .6), .15, ZP - .4, sol === 3 ? 'ecume' : S.theme === 'terril' ? 'suie' : sol === 1 || S.theme === 'dakar' || S.theme === 'dunes' ? 'sable' : 'dust', 1);
   if(S.gear >= 2 && !sol && S.mode === 'play' && !S.fly && Math.random() < dt*8) burst(p.x + rand(-.6, .6), .15, ZP - .5, T.wet ? 'spray' : 'dust', 1);
 }

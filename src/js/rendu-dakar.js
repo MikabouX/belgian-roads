@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { S, clamp, rand } from './game.js';
 import { ZP } from './data.js';
-import { put, vivant, shadowBlob, time, glow, burst, view } from './render.js';
+import { put, vivant, shadowBlob, time, glow, burst, view, headBeam } from './render.js';
 import { alerte } from './rendu-detours.js';
 import { ladoumPret } from './dakar.js';
 const PI = Math.PI, _c = new THREE.Color(), ENDUIT = ['#f2d9a6', '#e9a06a', '#f6efe0', '#8fc7c4', '#f0c04e', '#e58a7a', '#bcd6e6'], VIF = ['#d9423f', '#2f74c4', '#ffd02e', '#3f9a5d', '#f07ab2', '#8d5bd6'];
@@ -32,6 +32,7 @@ export function objetDakar(o, z){
   }
   if(o.plonge || o.skid || o.ko) return false;
   switch(o.type){
+    case 'doubleur': { const t = o.st === 'tousse', f = Math.sin(time*(t ? 38 : 13) + a); if(!t) headBeam(o.x, o.s, o.warn/2.9, false); put('taxi', o.x + (t ? f*.05 : 0), Math.abs(f)*.03, z, 1.06, t ? f*.05 : 0); shadowBlob(o.x, z - 1.8, 2.2, 4); if(t && Math.random() < .7) burst(o.x + rand(-.8, .8), rand(.6, 1.6), -z + rand(0, 3.4), 'gaz', 1); return true; }
     case 'taxi': put('taxi', o.x, Math.abs(Math.sin(time*9 + a))*.02, z, 1.06); shadowBlob(o.x, z - 1.8, 2.2, 4); return true;
     case 'ndiaga': put('ndiaga', o.x, 0, z, 1, 0, o.color, 0, Math.sin(time*2 + a)*.025); shadowBlob(o.x, z - 2.4, 2.4, 5.4); return true;
     case 'caleche': put('caleche', o.x, Math.abs(Math.sin(time*7 + a))*.05, z, 1.02, 0, o.color, Math.sin(time*7 + a)*.02); shadowBlob(o.x, z - 1.7, 1.9, 3.8); return true;
@@ -42,6 +43,8 @@ export function objetDakar(o, z){
   }
   return false;
 }
+// le pot d'échappement : un peu de fumée tout le temps, un gros nuage noir quand on le demande
+export function echappement(dt, x, y){ if(S.mode !== 'play') return; if(S.fumee > 0){ const n = Math.random() < dt*95 ? 2 : 1; for(let i = 0; i < n; i++) burst(x + rand(-1, 1), y + rand(.3, 1.1), ZP - rand(.4, 5), 'gaz', 1); } else if(Math.random() < dt*5) burst(x + .6, y + .35, ZP - .5, 'gaz', 1); }
 let tape = 0; export const onTape = () => { tape = 1; };
 // l'apprenti : debout sur le marchepied, une main à la galerie ; quand il tape, il se penche et cogne la tôle
 export function apprenti(dt, x, y, yaw, roll){ tape = Math.max(0, tape - dt*2.6); const k = Math.abs(Math.sin(tape*PI*2)), X = -.9, zl = .2; gens(4, [-(time*(tape ? 22 : 3)), 0, tape ? 1 : 2, Math.sin(time*1.2)*.6], x + X*Math.cos(yaw) + zl*Math.sin(yaw) - k*.12, y + .44, -ZP + zl*Math.cos(yaw) - X*Math.sin(yaw), yaw + .2, '#3f9a5d', 0, roll*1.4 + .05 + k*.13); }

@@ -2,7 +2,7 @@
 // Règles seulement, aucun affichage. Personne n'est jamais blessé : les passants sautent de côté.
 import { S, PPOS, vel, emit, sfx, msg, pop, gain, rand, pick, clamp, shuffle, weighted, addMult, crash, bouche, stepWorld, setMode } from './game.js';
 import { VIES, VOIE, LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
-import { RANGS_DAKAR, rangeeDakar, updateDakar, videDakar, ladoumLa, ladoumPret, tapeLadoum } from './dakar.js';
+import { RANGS_DAKAR, rangeeDakar, updateDakar, videDakar, ladoumLa, ladoumPret, tapeLadoum, fumeePrete, enfume } from './dakar.js';
 import { traverse } from './issue.js';
 import { RANGS_BALADE, rangeeBalade, updateBalade } from './balade.js';
 import { passePrete, lanceArme, volArme, armeVoulue, updateLumecon } from './lumecon.js';
@@ -115,6 +115,7 @@ export function rebond(o){ o.hit = false; o.ko = { vx:(o.x - S.player.x)*4 + ran
 const devant = (types, loin) => { const P = PPOS(), v = vel(), p = S.player; return S.objs.filter(o => types[o.type] && !o.plonge && !o.skid && !o.coule && !o.ko && o.s > P + 1 && o.s < P + loin && Math.abs((o.depart !== undefined ? traverse(o, P, v, (o.s - P)/v) : o.x) - p.x) < 1 + o.w/2); };
 const tapables = () => devant({ pieton:1, mouton:1 }, 36);
 const PRET = {
+  fumee:() => fumeePrete(),
   tape:() => ladoumPret() || (!ladoumLa() && tapables().length > 0),
   sonnette:() => devant({ pieton:1, chien:1 }, 36).some(o => !o.casque),
   lance:() => passePrete(),
@@ -133,6 +134,7 @@ export function useActionDetour(n = 1){
   switch(a){
     case 'sonnette': { sfx('klaxon'); emit('sonne'); const q = devant({ pieton:1, chien:1 }, 38).filter(o => !o.casque); for(const o of S.objs) if(o.mur && !o.casque && o.hit && !q.includes(o) && q.some(z => z.mur === o.mur)) q.push(o); q.forEach(o => ecarte(o, o.mur ? (o.x < 0 ? -1 : 1) : Math.sign(o.vx || 0) || undefined)); if(q.length){ gain(40*q.length, 'good'); msg('sonnette', 'good'); } break; }
     case 'tape': { sfx('tape'); emit('tape'); if(tapeLadoum()) break; const q = tapables(); for(const o of S.objs) if(o.bande && o.hit && !q.includes(o) && q.some(z => z.bande === o.bande)) q.push(o); q.forEach(o => ecarte(o, o.bande ? (o.x < 0 ? -1 : 1) : Math.sign(o.vx || 0) || undefined)); if(q.length){ gain(40*q.length, 'good'); msg(q.some(o => o.type === 'mouton') ? 'tape.mouton' : 'tape', 'good'); if(q.some(o => o.type === 'mouton')) sfx('mouton'); } break; }
+    case 'fumee': enfume(); break;
     case 'lance': lanceArme(); break;
     case 'seau': S.vols.push({ quoi:'seau', x:p.x, d:3, t:0 }); sfx('seau'); break;
     case 'saut': saute(...SAUT.bouton); break;

@@ -260,7 +260,7 @@ function train(){                                                      // on ren
 function bank(){ if(!runCubs) return; D().cubs = Math.max(0, D().cubs + runCubs); runCubs = 0; store.save(); }   // les cuberdons ramassés sont toujours gardés
 
 // ---------- compteurs ----------
-const ACT = { obus:'babelutte', phares:'phares', frein:'cam', graisse:'graisse', canon:'babelutte', sonnette:'klaxon', lance:'lance', figure:'figure', saut:'saut', seau:'seau', tape:'klaxon' };      // image du bouton d'action
+const ACT = { obus:'babelutte', phares:'phares', frein:'cam', graisse:'graisse', canon:'babelutte', sonnette:'klaxon', lance:'lance', figure:'figure', saut:'saut', seau:'seau', tape:'main', fumee:'fumee' };      // image du bouton d'action
 const cacheT = {}; const put = (id, v) => { if(cacheT[id] !== v){ cacheT[id] = v; $(id).textContent = v; } }; const cls = (id, c, onn) => { const k = id + c; if(cacheT[k] !== onn){ cacheT[k] = onn; $(id).classList.toggle(c, onn); } }; const sty = (id, p, v) => { const k = id + p; if(cacheT[k] !== v){ cacheT[k] = v; $(id).style.setProperty(p, v); } };
 // le combat du Doudou : en haut, l'arme que saint Georges attend (ou celle que tu portes)
 const armeHud = () => S.doudou && (S.bonus.arme || armeVoulue() || 'pistole'); on('arme', () => { const a = armeHud(); if(a) $('hudItem').src = 'img/' + a + '.webp'; });
@@ -282,10 +282,10 @@ function hud(){
   if(S.bau > .8) cls('bau', 'on', true); else cls('bau', 'on', false); sty('bau', '--p', Math.round(clamp(S.bau/3.4, 0, 1)*100) + '%');
 }
 // rétroviseur : ce qui arrive par derrière
-export const preload = () => Promise.all(['mir_ambulance', 'mir_speeder', 'cub', 'frite', 'roadstar', 'praline', 'speculoos', 'mayo', 'graisse'].map(n => img(n).decode().catch(() => {})));
+export const preload = () => Promise.all(['mir_ambulance', 'mir_speeder', 'mir_taxi', 'fumee', 'main', 'mangue', 'cub', 'frite', 'roadstar', 'praline', 'speculoos', 'mayo', 'graisse'].map(n => img(n).decode().catch(() => {})));
 const mc = () => $('mirror').getContext('2d'); let mirA = 0, imgs = {}; const img = n => imgs[n] || (imgs[n] = Object.assign(new Image(), { src:'img/' + n + '.webp' }));
 function mirror(dt){
-  const P = PPOS(), a = S.amb && !S.amb.blocked && (S.amb.warn > 0 || S.amb.s < P - 1) ? S.amb : null, h = !a && S.objs.find(o => o.type === 'speeder' && !o.dead && !o.ko && (o.warn > 0 || o.s < P - 1)), o = a || h;
+  const P = PPOS(), a = S.amb && !S.amb.blocked && (S.amb.warn > 0 || S.amb.s < P - 1) ? S.amb : null, h = !a && S.objs.find(o => (o.type === 'speeder' || o.type === 'doubleur') && !o.dead && !o.ko && (o.warn > 0 || o.s < P - 1)), o = a || h;
   const on = S.mode === 'play' && !!o, el = $('mirror'); cls('hud', 'retro', on); mirA += ((on ? 1 : 0) - mirA)*Math.min(1, dt*9); el.style.opacity = mirA; el.style.transform = `translateX(-50%) translateY(${(1 - mirA)*-34}px)`; if(!on) return;
   const g = mc(), W = 320, H = 104, t = performance.now()/1000, px = S.player.x, y0 = H*.36, T = R.skyColors();
   // vue vers l'arrière : k = 0 à l'horizon, 1 au pare-chocs ; la droite reste à droite, comme dans un vrai rétroviseur
@@ -298,14 +298,14 @@ function mirror(dt){
   if(!o.skid){ const lit = g.createLinearGradient(0, Y(k), 0, H); lit.addColorStop(0, `rgba(${rgb},${.55 + .45*pulse})`); lit.addColorStop(1, `rgba(${rgb},${.3 + .45*pulse})`); g.fillStyle = lit; band(lx - 1.65, lx + 1.65, k, 1); g.fill(); }
   g.fillStyle = '#efece2'; for(const x of [-6.85, 3.48, 6.85]){ band(x - .1, x + .1, 0, 1); g.fill(); } for(const x of [-3.5, 0]) for(let i = 0; i < 7; i++){ const dd = ((i*9 - t*26) % 63 + 63) % 63; band(x - .09, x + .09, K(dd + 4), K(dd)); g.fill(); }
   for(const q of S.objs) if(q.type === 'grease' && q.s < P){ const d0 = (P - q.s)*.5, k0 = K(d0), k1 = K(Math.max(0, d0 - q.l*.5)); g.fillStyle = '#eda91f'; g.beginPath(); g.ellipse(X(q.x, (k0 + k1)/2), (Y(k0) + Y(k1))/2, 1.75*(1.5 + 25*(k0 + k1)/2), Math.max(3, (Y(k1) - Y(k0))/2), 0, 0, 7); g.fill(); }
-  const s = 6.6*(1.5 + 25*k), x = X(o.x, k), y = Y(k), im2 = img(a ? 'mir_ambulance' : 'mir_speeder'); if(im2.complete && im2.naturalWidth){ g.save(); g.translate(x, y - s*.36); if(o.skid) g.rotate(o.skid.r); g.drawImage(im2, -s/2, -s/2, s, s); g.restore(); }
+  const s = 6.6*(1.5 + 25*k), x = X(o.x, k), y = Y(k), im2 = img(a ? 'mir_ambulance' : o.type === 'doubleur' ? 'mir_taxi' : 'mir_speeder'); if(im2.complete && im2.naturalWidth){ g.save(); g.translate(x, y - s*.36); if(o.skid) g.rotate(o.skid.r); g.drawImage(im2, -s/2, -s/2, s, s); g.restore(); }
   const halo = (hx, hy, r, c) => { const gr = g.createRadialGradient(hx, hy, 0, hx, hy, r); gr.addColorStop(0, `rgba(${c},1)`); gr.addColorStop(.3, `rgba(${c},.55)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(hx - r, hy - r, r*2, r*2); };
   if(!o.skid) for(const q of [-1, 1]){ halo(x + q*s*.2, y - s*.24, s*(.16 + .1*pulse), '255,248,214'); if(a && (q > 0) === !!(Math.floor(t*8) % 2)) halo(x + q*s*.2, y - s*.62, s*.34, '70,140,255'); }
   g.restore();
 }
 
 // ---------- messages ----------
-let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'insere':2, 'canette':2, 'pousse':2, 'grease':2, 'ravito':3, 'canon':3, 'fin':3, 'phares':2, 'fini':1, 'mur':3, 'doudou':3, 'mouette':2, 'station':3, 'horloge':2, 'feu':1, 'bouchon':2, 'trottoir':1, 'figure':2, 'seau':2, 'sonnette':2, 'lance':2, 'ladoum':3, 'client':2, 'tape':2 };
+let msgT = 0, msgPrio = 0; const PRIO = { 'crash':3, 'storm':3, 'boss':3, 'got':2, 'cp':2, 'sprint':2, 'folk':1, 'say':1, 'flash':2, 'amb':2, 'insere':2, 'canette':2, 'pousse':2, 'grease':2, 'ravito':3, 'canon':3, 'fin':3, 'phares':2, 'fini':1, 'mur':3, 'doudou':3, 'mouette':2, 'station':3, 'horloge':2, 'feu':1, 'bouchon':2, 'trottoir':1, 'figure':2, 'seau':2, 'sonnette':2, 'lance':2, 'ladoum':3, 'client':2, 'tape':2, 'doubleur':2, 'fumee':3 };
 on('msg', (key, tone, p) => {
   const base = key.split('.')[0], pr = PRIO[base] || 1; let t; if(base === 'folk') t = L.folk[key.slice(5)].m; else { const a = S.bonus && !S.bonus.detour && L.bonus[S.bonus.kind].msg && L.bonus[S.bonus.kind].msg[key] || L.msg[key]; if(!a) return; const q = { ...p }; if(q.item) q.item = L.items[q.item] ? L.items[q.item][0] : (L.bonus[S.bonus.kind] || L.detours[S.bonus.kind]).item; if(q.city) q.city = cityName(q.city); if(q.n) q.n = num(q.n); t = fill(pick(a), q); }
   if(performance.now() < msgT && pr < msgPrio) return; msgT = performance.now() + 900; msgPrio = pr; const m = $('msgs'); while(m.children.length > 1) m.firstChild.remove(); if(m.firstChild) m.firstChild.classList.add('out'); const e = document.createElement('div'); e.className = 'm ' + tone; e.textContent = t; m.append(e); setTimeout(() => e.remove(), 1900);
