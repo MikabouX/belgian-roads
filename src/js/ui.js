@@ -12,7 +12,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.31.1';
+export const VERSION = '2.32.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -58,7 +58,7 @@ function closeSheet(){ sheet = null; $('sheet').hidden = true; $('sheet').innerH
 const head = (title, right = '', a = 'home') => `<header class="bar"><button class="round" data-a="${a}" aria-label="${L.ui.back}">${ic('back')}</button><h2>${title}</h2>${right}</header>`;
 
 function title(){
-  if(S.mode !== 'title') startTitle(pick(['mons', 'val', 'anv', 'bxl'])); R.view.mode = 'game'; applyCar(); audio.setDim(false); audio.music('depart');
+  if(S.mode !== 'title') startTitle(pick(['mons', 'val', 'anv', 'bxl'])); R.view.mode = 'game'; applyCar(); audio.setDim(false); audio.music('menu');
   const n = nextStage(), started = store.totalStars() > 0;
   show('title', `<div class="logo"><div class="posts"></div><div class="sign"><span class="plate">E40</span><h1>Belgian<br>Roads</h1><p>${L.ui.tagline}</p></div></div><div class="grow"></div>
    <div class="menu"><div class="haut"><button class="ket" data-a="ket">${ic('avion')}<span>${L.ui.ket}</span></button><div class="langs" role="group" aria-label="${L.ui.language}">${Object.keys(LANGS).map(k => `<button data-a="lang:${k}" class="${L.code === k ? 'on' : ''}" lang="${k}">${k.toUpperCase()}</button>`).join('')}</div></div>
@@ -68,7 +68,7 @@ function title(){
 }
 function nextStage(){ for(const t of [0, 1]) for(let i = 0; i < 6; i++) if(store.open(i, t) && !store.starsOf(i, t)[0]) return { level:i, tour:t }; return { level:0, tour:store.open(0, 1) ? 1 : 0 }; }
 function map(){
-  if(S.mode !== 'title') startTitle('mons'); R.view.mode = 'game'; audio.setDim(false); audio.music('depart');
+  if(S.mode !== 'title') startTitle('mons'); R.view.mode = 'game'; audio.setDim(false); audio.music('menu');
   const t2 = store.open(0, 1), nx = nextStage(), eo = store.endlessOpen();
   const item = i => { const lv = LEVELS[i], T = L.levels[lv.id], op = store.open(i, tour), st = store.starsOf(i, tour), cur = nx.level === i && nx.tour === tour; return `<button class="stage ${op ? '' : 'off'} ${cur ? 'cur' : ''}" data-a="stage:${i}" style="--sky:url(img/sky_${lv.id}${tour ? '2' : ''}.webp)"><i class="dot"></i><span class="pan"><span class="top">${plate(lv)}<b>${T.from} → ${T.to}</b></span><small>${T.name}</small>${op ? starRow(st, '', store.starKey(i, tour)) : `<span class="lk">${ic('lock')}</span>`}</span></button>`; };
   const det = k => { const T = L.detours[k], op = store.detourOpen(k); return `<button class="stage ${op ? '' : 'off'}" data-a="detour:${k}" style="--sky:url(img/sky_${k}.webp)"><i class="dot"></i><span class="pan"><span class="top"><b>${T.name}</b></span><small>${op ? T.lieu : fill(L.ui.needDetour, { n:BONUS[k].apres + 1 })}</small>${op ? starRow(store.starsDetour(k), '', 'd-' + k) : `<span class="lk">${ic('lock')}</span>`}</span></button>`; };
@@ -100,7 +100,7 @@ function stageSheet(i){
 }
 const f20 = retour => `<div class="line f20">${im('frite')}<span>${L.ui.frites20}</span><div class="seg">${[[1, L.ui.on], [0, L.ui.off]].map(([v, t]) => `<button data-a="f20:${v}:${retour}" class="${!!D().frites20 === !!v ? 'on' : ''}" aria-pressed="${!!D().frites20 === !!v}">${t}</button>`).join('')}</div></div>`;   // départ avec 20 cornets
 function garage(){
-  if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('depart'); R.view.mode = 'garage'; if(screen !== 'garage') garageI = Math.max(0, store.garage().findIndex(v => v.id === D().car));
+  if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('menu'); R.view.mode = 'garage'; if(screen !== 'garage') garageI = Math.max(0, store.garage().findIndex(v => v.id === D().car));
   const v = store.garage()[garageI], T = L.veh[v.id], own = D().cars.includes(v.id), p = paintOf(v); R.view.vehicle = v.id; R.view.paint = teinte(v); const miss = v.price - D().cubs;
   show('garage', head(L.ui.garage, cubs(D().cubs)) + `<div class="grow"></div><button class="round arrow l" data-a="gar:-1" aria-label="←">${ic('left')}</button><button class="round arrow r" data-a="gar:1" aria-label="→">${ic('right')}</button>
    <div class="panel"><div class="dots">${store.garage().map((x, i) => `<i class="${i === garageI ? 'on' : ''}"></i>`).join('')}</div><h3>${T.n}</h3><p>${T.d}</p><p class="perk">${ic('check')}${T.p}</p>
@@ -111,7 +111,7 @@ const paintOf = v => D().paint[v.id] === undefined ? v.paint : D().paint[v.id];
 const teinte = v => v.jaune && paintOf(v) === 2 ? v.jaune : PAINTS[paintOf(v)];      // le bus a son propre jaune, plus pâle
 export function applyCar(){ const v = VEHICLES.find(x => x.id === D().car); R.view.vehicle = v.id; R.view.paint = teinte(v); return v; }
 function album(){
-  if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('depart'); const W = L.words, f = D().folk, w = D().words;
+  if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('menu'); const W = L.words, f = D().folk, w = D().words;
   show('album', head(L.ui.album) + `<div class="tabs"><button data-a="tab:0" class="${tab ? '' : 'on'}">${L.ui.albumFolk} <small>${f.length}/${FOLK_IDS.length}</small></button><button data-a="tab:1" class="${tab ? 'on' : ''}">${L.ui.albumWords} <small>${w.length}/${WORDS}</small></button></div>` +
    (tab ? `<div class="words">${W.map((x, i) => w.includes(i) ? `<article><h4>${x[0]}</h4><p>${x[1]}</p><p class="ex">${x[2]}</p></article>` : `<article class="off"><h4>${'•'.repeat(Math.min(9, x[0].length))}</h4><p>${L.ui.wordHint}</p></article>`).join('')}</div>`
      : `<div class="folk">${FOLK_IDS.map(id => { const ok = f.includes(id); return `<button class="${ok ? '' : 'off'}" data-a="folk:${id}">${im('folk_' + id)}<b>${ok ? L.folk[id].n : '?'}</b></button>`; }).join('')}</div>`), { opaque:true });

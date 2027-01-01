@@ -3,6 +3,8 @@ import { on, vel } from './game.js';
 
 const LOOP = { dakar:60, route:94.8837, depart:67.2, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
 const SUITE = { perdu:'quai' };                                         // ce qui s'enchaîne après un court morceau
+// un morceau entier est trop long pour tenir en mémoire : on le coupe en parties de même durée, jouées l'une après l'autre sans trou (chaque fichier déborde de 0,3 s de chaque côté)
+const PARTIES = { menu:['menu', 'menu-2', 'menu-3', 'menu-4'] }, PART = 63.3, morceau = k => Object.values(PARTIES).some(p => p.includes(k)), duree = k => LOOP[k] || PART;
 let ctx, master, mus, fxb, eng, filt, buf = {}, cur = null, want = null, noiseB, vols = { m:.7, f:.9 }, dim = 1, duc = 1, voc, voix = null, E = {}, comboT = 0, combo = 0;
 
 export function unlock(){                                              // les navigateurs n'autorisent le son qu'après un toucher
@@ -19,22 +21,30 @@ function build(){
   master = c.createGain(); master.connect(comp); filt = c.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 19000; filt.connect(master);
   mus = c.createGain(); mus.connect(filt); fxb = c.createGain(); fxb.connect(master); voc = c.createGain(); voc.connect(master); eng = c.createGain(); eng.connect(master); setVolumes(vols.m, vols.f);
   noiseB = c.createBuffer(1, c.sampleRate*2, c.sampleRate); const d = noiseB.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
-  engine(); for(const n of ['depart', 'gagne', 'perdu']) load(n);     // les autres musiques arrivent à la demande
+  engine(); for(const n of ['menu', 'gagne', 'perdu']) load(n);     // les autres musiques arrivent à la demande
   document.addEventListener('visibilitychange', () => document.hidden ? suspend() : resume());
 }
 // Une minute de musique décodée pèse une vingtaine de Mo : on garde en mémoire les plus récentes, 200 secondes au total.
 let enCours = {}, recentes = [];
 async function load(n){
   if(buf[n] || enCours[n]) return; enCours[n] = true;
-  try{ const r = await fetch('audio/' + n + '.mp3'), a = await r.arrayBuffer(); buf[n] = await ctx.decodeAudioData(a); if(LOOP[n]) vieille(n); if(want === n) music(n, true); }catch(e){ if(want === n && LOOP[n] && n !== 'route') music('route'); } enCours[n] = false;   // hors ligne et jamais entendue : on joue la musique de route
+  try{ const r = await fetch('audio/' + n + '.mp3'), a = await r.arrayBuffer(); buf[n] = await ctx.decodeAudioData(a); if(LOOP[n] || morceau(n)) vieille(n); if(want === n) music(n, true); }catch(e){ if(want === n && (LOOP[n] || PARTIES[n]) && n !== 'route') music('route'); } enCours[n] = false;   // hors ligne et jamais entendue : on joue la musique de route
 }
-function vieille(n){ recentes = recentes.filter(k => k !== n); recentes.push(n); while(recentes.reduce((s, k) => s + LOOP[k], 0) > 200){ const k = recentes.find(k => k !== n && k !== want && !(cur && cur.n === k)); if(!k) return; recentes = recentes.filter(q => q !== k); delete buf[k]; } }
+function vieille(n){ recentes = recentes.filter(k => k !== n); recentes.push(n); while(recentes.reduce((s, k) => s + duree(k), 0) > 200){ const k = recentes.find(k => k !== n && k !== want && !(cur && (cur.n === k || cur.joue && cur.joue.includes(k)))); if(!k) return; recentes = recentes.filter(q => q !== k); delete buf[k]; } }
 export function prepare(n){ if(ctx && n) load(n); }                   // demandée dès l'ouverture de la fiche du niveau
 export function music(n, force, suite = SUITE[n]){                                       // fondu enchaîné d'une musique à l'autre
   if(want === n && !force) return; want = n; if(!ctx) return; const t = ctx.currentTime;
   if(cur && (cur.n !== n || !n)){ const o = cur; cur = null; o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, .16); o.s.stop(t + 1.2); }
-  if(n && !buf[n]) load(n); if(!n || !buf[n] || cur) return; if(LOOP[n]) vieille(n);
+  if(n && !buf[n]) load(n); if(!n || !buf[n] || cur) return; if(PARTIES[n]) return enchaine(n, t); if(LOOP[n]) vieille(n);
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf[n]; if(LOOP[n]){ s.loop = true; s.loopStart = .3; s.loopEnd = .3 + LOOP[n]; } g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1, t + (LOOP[n] ? .5 : .03)); s.connect(g).connect(mus); s.start(t, LOOP[n] ? .3 : 0); cur = { n, s, g }; if(suite && !LOOP[n]) s.onended = () => { if(want === n) music(suite); };
+}
+
+function enchaine(n, t0){                                              // les parties se croisent sur 40 ms ; la suivante se charge 30 s avant
+  const P = PARTIES[n], g = ctx.createGain(), sons = [], X = .02; g.gain.value = 1; g.connect(mus); let i = 0, fin = 0;
+  const moi = cur = { n, g, joue:[], s:{ stop(t){ clearInterval(veille); for(const s of sons) try{ s.stop(t); }catch(e){} } } };
+  const pose = (k, t) => { const s = ctx.createBufferSource(), h = ctx.createGain(), a = Math.max(t - X, ctx.currentTime), z = t + PART; s.buffer = buf[P[k]]; h.gain.setValueAtTime(0, a); h.gain.linearRampToValueAtTime(1, a + 2*X); h.gain.setValueAtTime(1, z - X); h.gain.linearRampToValueAtTime(0, z + X); s.connect(h).connect(g); s.start(a, .3 - X + (a - t + X)); s.stop(z + 2*X); sons.push(s); s.onended = () => { sons.splice(sons.indexOf(s), 1); h.disconnect(); }; i = k; fin = z; moi.joue = [P[k]]; vieille(P[k]); };
+  const veille = setInterval(() => { if(cur !== moi) return clearInterval(veille); const r = fin - ctx.currentTime, k = (i + 1)%P.length; if(r < 30 && !buf[P[k]]) load(P[k]); if(r > 3) return; const d = buf[P[k]] ? k : r < .4 && buf[P[0]] ? 0 : -1; if(d >= 0) pose(d, Math.max(fin, ctx.currentTime + .05)); }, 250);   // hors ligne et partie jamais entendue : on reprend au début
+  pose(0, t0 + X);
 }
 
 // ---------- info trafic parlée : trois notes, la voix, et la musique qui s'efface ----------
