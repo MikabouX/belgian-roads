@@ -5,7 +5,7 @@ import { VOIE, ZP, LANE_X, OPP_X, SAUT } from './data.js';
 import { view, put, vivant, burst, shadowBlob, putSign, signe, Z, time, glow, blob, beam, streaksOnRoad, limb, avantBras, lisse, terrain, lights } from './render.js';
 
 import { decorVille, objetVille } from './rendu-balade.js';
-import { decorDakar, objetDakar } from './rendu-dakar.js';
+import { decorDakar, objetDakar } from './rendu-dakar.js'; import { decorVoyage, objetVoyage } from './rendu-voyages.js'; import { enVoyage } from './voyages.js'; const VOY = { tokyo:1, newyork:1, jaipur:1 };
 import { doudou, armeEnVol } from './rendu-lumecon.js'; export { doudou };
 
 const _c = new THREE.Color(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3(), PI = Math.PI;
@@ -14,7 +14,7 @@ const VIF = ['#d9423f', '#2f74c4', '#ffd02e', '#3f9a5d', '#f07ab2', '#8d5bd6'], 
 // ---------- décor ----------
 const POSE = { terrasse:1, kiosque:1, bancmer:1, brise:1, quai:1, guirlande:1 };     // posés tels quels
 export function decor(o, z, y){
-  const c = o.c || 0, a = o.seed || 0; if(S.theme === 'ville' && decorVille(o, z)) return true; if(S.theme === 'dakar' && decorDakar(o, z)) return true;
+  const c = o.c || 0, a = o.seed || 0; if(S.theme === 'ville' && decorVille(o, z)) return true; if(S.theme === 'dakar' && decorDakar(o, z)) return true; if(VOY[S.theme] && decorVoyage(o, z)) return true;
   switch(o.kind){
     case 'appart': put(z > -48 ? 'appart' + 'abc'[Math.floor(a*3.7 + c) % 3] : 'appart', o.x, 0, z, 1, 0, IMMEUBLE[c % 5], 0, 0, o.h/24, 1); return true;
     case 'facade': put(z > -48 ? 'facade' + 'ab'[Math.floor(a*3.7 + c) % 2] : 'facade', o.x, 0, z, 1, o.cote > 0 ? 0 : PI, FACADE[c % 6], 0, 0, o.h, 1); return true;
@@ -66,7 +66,7 @@ const COUL = { pieton0:'#2f74c4', pieton1:'#f07ab2', pieton2:'#ffd02e', pieton3:
 const cap = o => o.vx > 0 ? -PI/2 : PI/2;                             // il regarde où il va
 function gens(m, g, x, y, z, ry, casque, color, rx = 0, rz = 0){ const s = m === 'pieton6' ? .76 : 1.06; vivant(m, g, x, y, z, s, ry, color || COUL[m], rx, rz); if(casque) put('ecouteurs', x - Math.sin(rz)*1.62*s, y + 1.62*s*Math.cos(rz), z, 1.24*s, ry + (g[3] || 0)); }
 export function objet(o, z){
-  const a = o.seed || 0; if(S.theme === 'dakar' && objetDakar(o, z)) return true;
+  const a = o.seed || 0; if(S.theme === 'dakar' && objetDakar(o, z)) return true; if(enVoyage() && objetVoyage(o, z)) return true;
   if(o.plonge){                                                       // il saute de côté, les bras au ciel
     const t = o.plonge.t, u = Math.min(1, t/.62), y = Math.sin(u*PI)*1.25, rz = -o.plonge.dir*(.75*Math.sin(u*PI) + .12*Math.sin(t*14)*Math.max(0, 1 - t)), m = o.type;
     if(m === 'pieton'){ const n = o.duo ? 2 : 1; for(let i = 0; i < n; i++) gens('pieton' + (o.qui + i) % 8, [-(t*16 + i), .9, 1, 0], o.x + (n > 1 ? (i - .5)*1.1 : 0), y, z, PI + Math.sin(t*9)*.3, o.casque, null, 0, rz); } else put({ motard:'p_moto', velo:'velo' }[m] || m, o.x, y*(m === 'motard' ? .4 : 1), z, 1, o.vx ? cap(o) : Math.sin(t*12)*.25*Math.max(0, 1 - t), o.type === 'chien' ? POIL[(o.qui || 0) % 4] : o.color, 0, rz*.7);
@@ -118,7 +118,7 @@ export function mouette(dt){
   const m = S.mouette; if(!m) return; const X = LANE_X[m.lane], zc = -ZP - 1.4;
   if(m.st === 'ombre'){ const u = clamp(m.t/1.5, 0, 1); alerte(m.lane, 20, .55 + .45*u); blob.put(X, .06, zc, 1.2 + u*1.9, 0, null, 0, 0, 1, 1 + u*1.5); vole(X + Math.sin(m.t*5)*1.6*(1 - u), 11 - 4.6*u, zc - 9 + 5*u, 1.5, Math.sin(m.t*5)*.4, time*13); }
   else if(m.st === 'pique'){ const u = clamp(m.t/.3, 0, 1); vole(X, 6.4 - 4.4*u, zc - 4 + 4*u, 1.6, 0, 1.2, .8*u); blob.put(X, .06, zc, 3, 0, null, 0, 0, 1, 2.4); }
-  else { const u = m.t/2, x = X - u*u*22, y = 2 + u*13; vole(x, y, zc - u*8, 1.6, .9, time*16, -.35); if(m.vole) put('glace', x - .5, y - 1.1, zc - u*8, .8, time*3, null, 0, 2.6); }
+  else { const u = m.t/2, x = X - u*u*22, y = 2 + u*13; vole(x, y, zc - u*8, 1.6, .9, time*16, -.35); if(m.vole) put(S.bonus ? BONUS[S.bonus.kind].item : 'glace', x - .5, y - 1.1, zc - u*8, .8, time*3, null, 0, 2.6); }
 }
 
 // ---------- le joueur : allure de chaque monture, sauts et figures ----------

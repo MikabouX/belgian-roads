@@ -1,11 +1,11 @@
 // Belgian Roads – les gens qui bougent : marche, course, salut, danse, applaudissements. Le modèle est dans une pose neutre (tools/sculpture/vivants.py), chaque point sait à quel membre il appartient ; c'est la carte graphique qui plie les genoux et les coudes.
 import * as THREE from 'three';
-export const VIFS = /^(pieton\d|dk\d|baigneur|baigneuse|enfantplage|fan\d?|worker|panneman|ch_danseur|foule)(\+\d?)?$/;
+export const VIFS = /^(pieton\d|(dk|jp|in)\d|baigneur|baigneuse|enfantplage|fan\d?|worker|panneman|ch_danseur|foule)(\+\d?)?$/;
 // geste = [phase (négative : le modèle regarde vers -z), pas de marche 0 à 1, bras : 0 ballants, 1 les deux en l'air, 2 un salut, 3 la danse, 4 applaudit, 5 et 6 salut du bras de gauche ou de droite de l'image ; tête : angle]
 export const REPOS = [-.6, 0, 0, 0];
 // le côté (en x) du bras qui tient quelque chose : ce bras-là ne se lève jamais, c'est l'autre qui salue
 const OCCUPE = { pieton1:-1, pieton2:1, pieton3:1, pieton4:-1, pieton5:1, pieton6:1, pieton7:-1, baigneuse:-1, enfantplage:1, fan4:1 };
-export const geste = (nom, g) => { const o = OCCUPE[nom.replace('dk', 'pieton')]; return o && g[2] && g[2] !== 3 ? [g[0], g[1], o > 0 ? 5 : 6, g[3]] : g; };
+export const geste = (nom, g) => { const o = OCCUPE[nom.replace(/^(dk|jp|in)/, 'pieton')]; return o && g[2] && g[2] !== 3 ? [g[0], g[1], o > 0 ? 5 : 6, g[3]] : g; };
 const VIF = `attribute vec4 iV; attribute float aM;
 void tX(inout vec3 p, inout vec3 n, vec3 c, float a){ float o = cos(a), i = sin(a); p -= c; p.yz = vec2( o*p.y - i*p.z, i*p.y + o*p.z ); n.yz = vec2( o*n.y - i*n.z, i*n.y + o*n.z ); p += c; }
 void tY(inout vec3 p, inout vec3 n, vec3 c, float a){ float o = cos(a), i = sin(a); p -= c; p.xz = vec2( o*p.x + i*p.z, -i*p.x + o*p.z ); n.xz = vec2( o*n.x + i*n.z, -i*n.x + o*n.z ); p += c; }

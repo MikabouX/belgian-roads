@@ -1,7 +1,7 @@
 // Belgian Roads – musiques (fichiers) et bruitages (fabriqués en direct, aucun son emprunté).
 import { on, vel } from './game.js';
 
-const LOOP = { dakar:60, route:94.8837, depart:67.2, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
+const LOOP = { dakar:60, tokyo:60, newyork:67.5, jaipur:60, route:94.8837, depart:67.2, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
 const SUITE = { perdu:'quai' };                                         // ce qui s'enchaîne après un court morceau
 // un morceau entier est trop long pour tenir en mémoire : on le coupe en parties de même durée, jouées l'une après l'autre sans trou (chaque fichier déborde de 0,3 s de chaque côté)
 const PARTIES = { menu:['menu', 'menu-2', 'menu-3', 'menu-4'] }, PART = 63.3, morceau = k => Object.values(PARTIES).some(p => p.includes(k)), duree = k => LOOP[k] || PART;
@@ -120,6 +120,13 @@ const FX = {
   mouette(){ [[0, 1750, .2], [.23, 1650, .17], [.42, 1600, .15], [.58, 1500, .22]].forEach(([t, f, d]) => { tone(f*.8, d, { type:'sawtooth', to:f, k:.25, v:.1, t, lp:4200 }); tone(f, d, { type:'sawtooth', to:f*.58, v:.25, t:t + .03, lp:3600 }); }); },
   volets(){ for(let i = 0; i < 26; i++) noise(.018, { f:2300 + Math.random()*1500, v:.13, t:.15 + i*.05 + Math.random()*.02, q:1.2 }); }, tampon(){ noise(.07, { f:420, v:.8, q:.6, type:'lowpass' }); tone(120, .14, { to:60, v:.5 }); },
   fumee(){ for(let i = 0; i < 5; i++){ tone(92 - i*5, .1, { type:'sawtooth', to:58, v:.32, t:i*.13, lp:520 }); noise(.11, { f:340, to:160, v:.55, t:i*.13, q:.6, type:'lowpass' }); } noise(1.1, { f:1500, to:500, v:.2, t:.3, q:.5 }); },      // pout pout pout, puis le nuage
+  courbette(){ tone(1320, .5, { type:'triangle', to:1310, v:.22 }); tone(1980, .7, { v:.1, t:.02 }); tone(990, .6, { type:'triangle', v:.16, t:.16 }); },      // une petite clochette polie
+  klaxny(){ for(const t of [0, .16, .3]) for(const f of [392, 494]) tone(f, t === .3 ? .3 : .1, { type:'sawtooth', v:.13, t, hold:1, lp:2200 }); },
+  pouet(){ [523, 659, 784, 1047, 784, 1047].forEach((f, i) => { tone(f, .09, { type:'square', v:.09, t:i*.085, lp:2600 }); tone(f*1.5, .09, { type:'sawtooth', v:.04, t:i*.085, lp:3000 }); }); },      // le klaxon à musique des camions
+  poudre(){ noise(.35, { f:900, to:3200, v:.34, q:.6 }); tone(660, .16, { type:'triangle', to:990, v:.14 }); },
+  'chef.tokyo'(){ for(const [t, f] of [[0, 620], [.3, 700]]){ tone(f, .26, { type:'sawtooth', to:f*.72, v:.13, t, lp:1900, a:.03 }); tone(f*2, .2, { to:f*1.5, v:.05, t }); } tone(1760, .5, { type:'triangle', v:.1, t:.1 }); },
+  'chef.newyork'(){ for(let i = 0; i < 9; i++) tone(300 + (i % 3)*26, .07, { type:'triangle', to:250, v:.26, t:i*.075 + (i > 4 ? .12 : 0), lp:900 }); },
+  'chef.jaipur'(){ tone(380, .55, { type:'sawtooth', to:760, v:.2, lp:2100, a:.04 }); tone(570, .5, { type:'square', to:1140, v:.07, lp:2400, t:.04 }); noise(.5, { f:1500, to:2600, v:.16, q:.8 }); },
   tape(){ for(const t of [0, .15, .34]){ noise(.05, { f:1100, v:.6, t, q:.8 }); tone(190, .12, { type:'square', to:120, v:.26, t, lp:900 }); tone(760, .16, { type:'triangle', to:610, v:.1, t }); } },      // la main de l'apprenti sur la tôle
   mouton(){ for(const [t, f, d] of [[0, 330, .55], [.7, 300, .45]]) for(let i = 0; i < 7; i++) tone(f*(i % 2 ? 1.07 : 1), d/7 + .03, { type:'sawtooth', to:f*(i % 2 ? 1 : 1.07), v:.12, t:t + i*d/7, lp:1500, a:.008 }); },
   seau(){ noise(.3, { f:600, to:2600, v:.4, q:.7 }); noise(.45, { f:3600, to:1200, v:.22, q:.6, t:.12 }); }, plouf(){ noise(.55, { f:900, to:170, v:.75, q:.5, type:'lowpass' }); noise(.4, { f:3000, to:900, v:.28, t:.04, q:.6 }); for(let i = 0; i < 6; i++) tone(260 + Math.random()*260, .09, { to:600 + Math.random()*300, v:.1, t:.22 + i*.08 }); },
@@ -174,7 +181,7 @@ function engine(){
   E.road = nz(500, .5, 'lowpass'); E.rain = nz(3200, .4, 'bandpass'); E.jet = nz(700, .5, 'lowpass'); E.vent = nz(430, .45, 'bandpass');
   E.sg = gain(0, eng); E.slp = bq('lowpass', 1800, .7, E.sg); E.so = osc('triangle', 440, gain(.8, E.slp)); E.so2 = osc('square', 440, gain(.14, E.slp));
 }
-const CH = { volante:[0, 0, 0], titine:[46, 1, 420], bebe:[58, .8, 460], rapide:[31, 1.45, 330], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], bus:[29, 1.35, 340], combi:[40, 1.05, 440], char:[21, 1.7, 260], roadstar:[0, 0, 0] };
+const CH = { volante:[0, 0, 0], titine:[46, 1, 420], bebe:[58, .8, 460], rapide:[31, 1.45, 330], kei:[52, .8, 470], cab:[38, 1.1, 360], touktouk:[64, 1.05, 560], camion:[36, 1.1, 380], break:[42, .9, 400], cuistax:[0, 0, 0], velo:[0, 0, 0], chinchin:[0, 0, 0], baignoire:[0, 0, 0], moto:[74, 1.25, 820], tracteur:[24, 1.5, 300], bus:[29, 1.35, 340], combi:[40, 1.05, 440], char:[21, 1.7, 260], roadstar:[0, 0, 0] };
 let bellT = 3, zapT = 0;
 export function tick(S, dt, car, rainy){
   if(!ctx || ctx.state !== 'running') return; const t = ctx.currentTime, play = S.mode === 'play', v = play ? vel()/30 : S.mode === 'vol' ? (S.speed || 0)/38 : 0, set = (p, x, k = .06) => { if(Math.abs(x - p.vise) <= Math.max(1e-4, Math.abs(x)*.004)) return; p.vise = x; p.setTargetAtTime(x, t, k); };      // rien de neuf : on n'envoie rien (60 réglages par seconde font craquer le son sur iPhone)

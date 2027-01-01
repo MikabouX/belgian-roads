@@ -8,11 +8,11 @@ import { BASC, bascule, ecart } from './bascule.js'; import { VIFS, REPOS, geste
 import { model as simple, DEFS, ITEM_SCALE, TILT } from './models.js';
 import { figure, nomFigure } from './figures.js';
 const model = n => n.includes('+') ? figure(n) : simple(n);
-import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-dakar.js'; import './modeles-rue.js'; import './modeles-vol.js';
+import './modeles-detours.js'; import './modeles-balade.js'; import './modeles-dakar.js'; import './modeles-voyages.js'; import './modeles-rue.js'; import './modeles-vol.js';
 import * as RB from './rendu-balade.js';
 import * as RV from './rendu-vol.js'; import * as RL from './rendu-libre.js';
 import { seBat } from './lumecon.js';
-import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js'; import { ladoum, apprenti, onTape, echappement, car, resto } from './rendu-dakar.js';
+import * as RD from './rendu-detours.js'; export { GORGEE } from './rendu-detours.js'; import { ladoum, apprenti, onTape, echappement, car, resto } from './rendu-dakar.js'; import { chef, ambianceVoyage } from './rendu-voyages.js';
 import { paintSkyline, drawSign, SIL_W, SIL_H } from './scenery.js';
 
 // ---------- la route qui tourne, ajoutée à tous les matériaux ----------
@@ -144,7 +144,7 @@ class Pool {
   flush(){ const m = this.mesh; m.count = this.n; m.visible = this.n > 0; if(this.n){ m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, this.n*16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, this.n*3); m.instanceColor.needsUpdate = true; if(this.iv){ this.iv.clearUpdateRanges(); this.iv.addUpdateRange(0, this.n*4); this.iv.needsUpdate = true; } } this.n = 0; }
 }
 const CAP = { l_pales:30, windmill:14, sails:14, v_nuage:46, v_pont:8, v_ballon:22, gp_lampe:10, cub:90, car0:30, car1:30, car2:30, car3:30, car4:30, car5:30, car6:30, car7:30, tree:70, tree2:60, haie:70, lisiere:60, mur:60, murbois:60, bush:60, poplar:80, fir:110, cone:90, barrier:16, post:90, trace:260, splat:16, limb:8, lamp:10, fan:40, fan2:40, fan3:40, fan4:40, fan5:40, fan6:40, house:30, house2:20, house3:20, pilote:3, ch_danseur:24, tower:26, hay:40, cow:30, item:60, signback:8, tunnel:22, arm:12 };
-Object.assign(CAP, { bouchon:120, mouton2:40, ilot:44, v_eau:24, v_cacahuete:24, v_seche:24, v_couteau:24, v_lunettes:24, v_chapeau:24, v_ventilo:24, sueur:12, peaurose:6, mangue:90, maisondk:40, palmier:60, baobab:12, echoppe:36, pirogue:50, mouton:60, belier:24, pasteque:12, taxi:130, ndiaga:50, caleche:16, dk0:60, dk1:60, dk2:60, dk3:60, dk4:60, dk5:60, dk6:60, dk7:60, j_corbeau:60, j_plume:120, j_cont:90, j_cerf:20, j_mat:20, j_cerceau:24, j_drag_c:12, j_crin:16, j_feu:10, v_cable:24, v_cible:8,
+Object.assign(CAP, { immjp:80, sakura:44, viaduc:44, distrib:40, poteaujp:14, lampions:20, yatai:22, torii:4, onigiri:90, cerf:30, sushi0:14, sushi1:14, sushi2:14, sushi3:14, tapis:8, tapisl:8, taxijp:16, keicar:20, camionjp:8, train:10, gratte:50, brown:60, hydrant:24, hotdog:24, feuny:20, rueny:10, pontny:30, eauny:30, pomme:90, pigeon:90, pigeonvol:24, pigeonaile:48, cabny:20, berlineny:14, limousine:6, cabx:14, berlinex:10, bouche:20, haveli:80, epices:44, guirlandein:30, fanionsin:30, neem:30, vache:16, vachec:16, samosa:90, poudre:16, rick:20, ambass:14, camionin:10, cerfin:30, trompe:14, ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => ['ensjp' + i, 34])), ...Object.fromEntries(['in', 'jp'].flatMap(p => [0, 1, 2, 3, 4, 5, 6, 7].map(i => [p + i, 50]))), bouchon:120, mouton2:40, ilot:44, v_eau:24, v_cacahuete:24, v_seche:24, v_couteau:24, v_lunettes:24, v_chapeau:24, v_ventilo:24, sueur:12, peaurose:6, mangue:90, maisondk:40, palmier:60, baobab:12, echoppe:36, pirogue:50, mouton:60, belier:24, pasteque:12, taxi:130, ndiaga:50, caleche:16, dk0:60, dk1:60, dk2:60, dk3:60, dk4:60, dk5:60, dk6:60, dk7:60, j_corbeau:60, j_plume:120, j_cont:90, j_cerf:20, j_mat:20, j_cerceau:24, j_drag_c:12, j_crin:16, j_feu:10, v_cable:24, v_cible:8,
   k_sucette:70, k_bonbon:70, k_aile:140, babelutte:70, praline:70, serviette0:24, serviette1:24, cerfvolant:16, chateau:16, pieton4:40, pieton5:40, pieton6:40, pieton7:40, baigneuse:30, enfantplage:30, facadeV:80, facadeVa:24, facadeVb:24, facadeVc:24, facadea:30, facadeb:30, maisonquaia:16, maisonquaib:16, apparta:16, appartb:16, appartc:16, arbreville:40, hochet:90, sucette:90, bebejambe:4, bebebras:4, bebecorps:3, feu:16, passage:8, etal:14, poubelle:20, landau:14, foule:80, facade:80, appart:40, quai:40, maisonquai:40, falaise:40, cabines:24, parasol:40, baigneur:30, oyat:140, bouleau:80, coron:20, drapeau:60, pieton0:40, pieton1:40, pieton2:40, pieton3:40, ecouteurs:40, jerrycan:130, tuyau:12, aile:40, mouette:20, candelabre:24, barque:20, ganivelle:30, remous:12, georgelance:12, separateur:80, jalon:70,  croissant:130, biere:90, choucroute:90, bretzel:60, stroopwafel:130, gaillette:60,  van:24, truck:24, baril:60, worker:40, worksign:12, barrier:24 });
 const NOCAST = { ice:1, grease:1, hole:1, post:1, km:1, trace:1, splat:1, remous:1, boue:1, aiguille1:1, aiguille2:1 };
 const OMBRE = -92;                                                    // au-delà, la carte des ombres ne voit plus rien : l'objet passe dans un lot sans ombre (deux fois moins de triangles)
@@ -211,6 +211,16 @@ function makeGround(){
         float t = xf*10.*fx, bord = min( t, fx - t ); vec4 q = texture2D( uNoise, vec2( t, s )/7.5 ); road01 = 0.;
         if( fx < 2.2 ){ c = mix( vec3( .1 ), vec3( .8, .8, .76 ), step( .5, fract( ( s - abs( t - fx*.5 )*1.6 )/2.6 ) )*.9 ); road01 = 1.; }      // zébras dans la pointe
         else c = bord < .22 ? vec3( .5, .49, .46 ) : uGrass*( .6 + .6*q.r );                                        // bordure, puis herbe
+      } else if( uSol > 5.5 ){                                           // une avenue à l'étranger : asphalte, marquage du pays, bordures, dalles ou terre battue
+        road01 = 0.; float ax = abs( x ); bool ny = uOrn > .5 && uOrn < 1.5, inde = uOrn > 1.5;
+        if( ax < 7.2 ){
+          float b6 = .125 + .03*n2.r + .035*( n1.r - .5 ); c = vec3( b6*.98, b6, b6*1.06 ); c *= 1. - .12*smoothstep( .1, .0, abs( abs( fract( ( x + 7. )/3.5 ) - .5 ) - .22 ) ); vec4 hp = textureLod( uNoise, ( vec2( floor( ( x + 7. )/3.5 ), floor( s/13. ) ) + .5 )/256., 0. ); c *= 1. - .22*step( .74, hp.g )*step( .2, fract( s/13. ) )*step( fract( s/13. ), .2 + hp.b*.6 );
+          float usure = smoothstep( .28, .5, n1.r ); if( ny ){ c = mix( c, vec3( .86, .55, .04 ), clamp( ln( x, -.16, .11 ) + ln( x, .16, .11 ), 0., 1. )*.9 ); c = mix( c, vec3( .8 ), clamp( ( ln( x, -3.5, .14 ) + ln( x, 3.48, .14 ) )*step( .5, fract( s/9. ) ), 0., 1. )*.8*usure ); }
+          else c = mix( c, vec3( .84, .84, .80 ), clamp( ( ln( x, -3.5, .15 ) + ln( x, 3.48, .15 ) )*step( .5, fract( s/8. ) ) + ln( x, 0., .15 )*( inde ? step( .5, fract( s/8. ) ) : 1. ) + ( inde ? 0. : ln( x, -6.8, .13 ) + ln( x, 6.8, .13 ) ), 0., 1. )*.82*usure );
+          if( inde ) c = mix( c, uPiste*( .55 + .4*n1.r ), clamp( smoothstep( 5.4, 7.4, ax + ( n1.r - .5 )*2.8 ) + .22*smoothstep( .5, .8, n2.r ), 0., 1. )*.8 ); else c *= 1. - .3*smoothstep( 6.7, 7.15, ax );
+        } else if( ax < 7.5 ) c = ny ? mix( vec3( .62 ), vec3( .75, .5, .03 ), step( .5, fract( s/22. ) )*.0 )*( .85 + .3*n1.r ) : inde ? ( fract( s/2. ) < .5 ? vec3( .8, .76, .66 ) : vec3( .08 ) ) : vec3( .6, .6, .58 )*( .85 + .3*n1.r );
+        else if( inde ) c = uPiste*( .62 + .34*n1.r + .2*n2.r );
+        else { float h; vec3 j = joints( vec2( x, s )/( ny ? 1.5 : .62 ), ny ? .25 : .5, h ); c = uPiste*( .55 + .3*h*j.y + .25*n2.r )*( .9 + .2*n1.r ); c *= 1. - ( ny ? .4 : .22 )*j.x; if( !ny && ax > 8.1 && ax < 8.5 ) c = vec3( .82, .62, .08 )*( .8 + .4*n1.r )*( .78 + .3*step( .35, fract( s*3. ) ) ); }
       } else if( uSol > .5 && uSol < 1.5 ){                                  // la digue : dalles, sable, mer
         road01 = 0.;
         if( uSol > 1.1 && x > -8.6 ){                                  // la corniche : asphalte usé, sable qui déborde, bordure peinte et trottoir de terre battue
@@ -395,6 +405,7 @@ function makeEffects(){
 export let streaksOnRoad;
 const PK = {
   spark:{ n:'s', c:['#ffd27a', '#ff9a3c', '#fff3c9'], sz:[.14, .34], v:8, up:5, g:16, life:.6 }, gold:{ n:'s', c:['#ffe07a', '#ffc12e', '#ffffff'], sz:[.25, .5], v:4, up:4, g:4, life:.7 },
+  petale:{ n:'b', c:['#ffc3d8', '#ffdbe8', '#ffb2cd'], box:[.13, .02, .1], v:1.2, up:-.3, g:.5, life:4.5 }, vapeur:{ n:'m', c:['#f1f3f5', '#dfe3e8', '#ffffff'], sz:[.4, .9], v:.7, up:1.9, g:-.9, life:1.3, grow:2.2 }, holi:{ n:'m', c:['#ff3f9a', '#ffd02e', '#35c46a', '#3fa4ff', '#a65bff', '#ff7a1f'], sz:[.5, 1.3], v:4, up:3.4, g:1.5, life:1.3, grow:2 },
   gaz:{ n:'m', c:['#2c2d31', '#3d3f45', '#54565d'], sz:[.5, 1.3], v:1.3, up:1.5, g:-1.4, life:1.2, grow:2.4 }, nuage:{ n:'m', c:['#1d1e21', '#2c2d31', '#3a3c42'], sz:[.9, 1.7], v:2.2, up:3, g:-.6, life:1.7, grow:2 }, smoke:{ n:'m', c:['#8d8f96', '#6d7078', '#a5a7ad'], sz:[.8, 1.8], v:1.6, up:2, g:-1.2, life:1.3, grow:2.2 }, dust:{ n:'m', c:['#b9ab92', '#a59a86'], sz:[.6, 1.2], v:3, up:1.4, g:0, life:.7, grow:2.4 }, spray:{ n:'m', c:['#c6cede', '#aeb8cc'], sz:[.4, .8], v:1.4, up:1.5, g:3, life:.4, grow:2.2 },
   bois:{ n:'b', c:['#c8202b', '#f7f3ea', '#e2c79a'], box:[.07, .07, .42], v:6, up:6, g:14, life:1.1 }, fire:{ n:'s', c:['#ff8a1e', '#ffb52e', '#ff5a14', '#ffe08a'], sz:[.9, 2.2], v:5, up:5, g:-1.5, life:.75 }, caramel:{ n:'b', c:['#c47a2c', '#a85f1c', '#e3a350'], box:[.24, .17, .24], v:6, up:4.5, g:13, life:1 }, mousse:{ n:'m', c:['#ffffff', '#f7efd8'], sz:[.07, .19], v:.8, up:2.1, g:5, life:.65, grow:.8 },
   chou:{ n:'b', c:['#86cc52', '#5a9c34', '#b9e58c'], box:[.24, .05, .2], v:5.5, up:4.6, g:11, life:1.1 },
@@ -501,7 +512,7 @@ export function draw(dt){
   const f2 = Math.floor((pos - 60)/48); for(let i = 0; i < 8; i++){ const s = (f2 + i)*48 + 24, z = Z(s); if(z > 14) continue; if(inTun(s) || (halte && z > -20)) continue; const lx = -8.8 + D(s); if(D(s) > .05 && lx > -9.5 && lx < 5) continue; put('lamp', lx, 0, z); if(L > .3){ const k = L*1.1; for(const q of [-1, 1]) glow.put(lx + q*2.6, 9.9, z + .3, 3.2, 0, _c.setRGB(1*k, .7*k, .38*k)); } }
   const f3 = Math.floor((pos - 14)/100); for(let i = 0; i < 4; i++) if(!ent || Math.abs((f3 + i)*100 - ent.s - 60) > 75) put('km', 8.9 + D((f3 + i)*100), 0, Z((f3 + i)*100));
   }
-  drawDeco(); if(view.mode === 'aire') drawAire(dt); else if(view.mode === 'station') RD.station(dt); else if(view.mode === 'quai') RD.quai(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.doudou) RD.doudou(dt); if(S.ladoum) ladoum(dt); if(S.vols && S.vols.length) RD.vols(dt); RD.mouette(dt); if(S.scene) RB.scene(); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
+  drawDeco(); if(view.mode === 'aire') drawAire(dt); else if(view.mode === 'station') RD.station(dt); else if(view.mode === 'quai') RD.quai(dt); else { drawBridges(); drawTraffic(); drawObjects(dt); drawJets(); drawBoss(dt); if(S.doudou) RD.doudou(dt); if(S.ladoum) ladoum(dt); if(S.chef) chef(dt); ambianceVoyage(dt); if(S.vols && S.vols.length) RD.vols(dt); RD.mouette(dt); if(S.scene) RB.scene(); if(S.fin) drawFinale(dt); else drawPlayer(dt, garage); }
   for(let i = hen.length - 1; i >= 0; i--){ const h = hen[i]; h.t += dt; const u = h.t/1.15; if(u > 1.5){ hen.splice(i, 1); continue; } const e = Math.min(1, u); put('hen', h.x + (cam.position.x*.9 + .2 - h.x)*e, .8 + Math.sin(e*1.9)*4.9 - (u > 1 ? (u - 1)*9 : 0), h.z + (cam.position.z - 2.6 - h.z)*e*e, .9 + .1*e, Math.sin(h.t*9)*.5, null, -.25 + Math.sin(h.t*13)*.3, Math.sin(h.t*11)*.35 + h.t*(u > 1 ? 4 : 0)); if(Math.random() < dt*26) burst(h.x + (cam.position.x - h.x)*e, 2 + e*2.5, -(h.z + (cam.position.z - 3 - h.z)*e*e), 'feather', 1); }
 
   // particules continues
@@ -545,7 +556,7 @@ export function sortVol(){ if(!view.vol) return; view.vol = false; for(const [m,
 function camera(dt, garage, v){
   const p = S.player, port = W/H < .8, k = Math.min(1, dt*7), sh = (S.shake || 0), fl = p.lift || 0;
   if(garage){
-    view.orbit += dt*.35; const a = view.orbit, long = view.vehicle === 'bus', d = (port ? 9.6 : 8.4)*(long ? 1.5 : view.vehicle === 'char' ? 1.2 : view.vehicle === 'volante' ? 1.32 : 1), cx = p.x, cz = -ZP - (long ? .6 : 1.8); cam.position.set(cx + Math.sin(a)*d, 2.7, cz + Math.cos(a)*d); cam.fov = port ? 56 : 36; cam.setViewOffset(W, H, port ? 0 : W*.16, H*(port ? .16 : 0), W, H); cam.lookAt(cx, 1.15, cz); cam.updateProjectionMatrix(); camS.fov = 0; return;
+    view.orbit += dt*.35; const a = view.orbit, long = view.vehicle === 'bus', d = (port ? 9.6 : 8.4)*(long ? 1.5 : view.vehicle === 'char' ? 1.2 : view.vehicle === 'rapide' ? 1.62 : view.vehicle === 'volante' ? 1.32 : 1), cx = p.x, cz = -ZP - (long ? .6 : 1.8); cam.position.set(cx + Math.sin(a)*d, 2.7, cz + Math.cos(a)*d); cam.fov = port ? 56 : 36; cam.setViewOffset(W, H, port ? 0 : W*.16, H*(port ? .16 : 0), W, H); cam.lookAt(cx, 1.15, cz); cam.updateProjectionMatrix(); camS.fov = 0; return;
   }
   if(view.mode === 'aire'){ const y = .03; cam.position.set(AX + 4.3, y + 1.9, AZ + 2.7); cam.fov = port ? 50 : 32; cam.setViewOffset(W, H, port ? 0 : W*.17, port ? H*.2 : 0, W, H); cam.lookAt(AX - .3, y + 1.12, AZ - .1); cam.updateProjectionMatrix(); return; }
   if(view.mode === 'station'){ RD.cameraStation(cam, port, W, H); return; }
@@ -706,7 +717,7 @@ const SPIN = 2.1;
 function drawObjects(dt){
   for(const o of S.objs){
     const z = Z(o.s); if(z < -ZFAR || z - (o.l || 0) > 17) continue;   // un long chantier reste affiché tant qu'on n'en a pas vu le bout
-    if(sol && !o.ko && !o.skid && (!o.bonus || o.type === 'client') && RD.objet(o, z)) continue;
+    if(sol && !o.ko && !o.skid && (!o.bonus || o.type === 'client' || o.type === 'poudre') && RD.objet(o, z)) continue;
     if(o.ko){ const k = o.ko; const n = o.type === 'car' ? CARV[o.v] : { bcone:'bcone', baril:'baril', chou:'chou', pepe:'pepe', panne:'car0', speeder:'speeder', insere:'speeder', truck:'truck', caravan:'car2', tracteur:'tracteur', boar:'boar', velo:'velo', works:'barrier', acc:'car1', ...RD.KO }[o.type]; if(n) put(n, o.x, k.y, z, 1, k.r*.6, o.color, k.r*.25, k.r*.5); continue; }
     if(o.skid){ const a = o.skid.r, h = o.l/2, n = o.type === 'car' ? CARV[o.v || 0] : { pepe:'pepe', ...RD.SKID }[o.type] || (DEFS[o.type] ? o.type : 'speeder'); put(n, o.x + h*Math.sin(a), 0, z - h + h*Math.cos(a), 1, a, o.color); shadowBlob(o.x, z - h, 3, o.l + 1); continue; }
     if(o.bonus){
@@ -771,7 +782,7 @@ function drawBoss(dt){
   }
 }
 // Points d'appui par véhicule (mètres, avant agrandissement) : canon [hauteur, recul], coude [côté, hauteur, recul], baraki [côté, recul], charnière de portière (0 = pas de portière)
-const AP = { titine:{ c:[1.95, -1], e:[-.8, 1.55, -1.72], g:[-1.3, -1.6], h:-2.45 }, camion:{ c:[2.03, -2.5], e:[-.93, 1.5, -2.1], g:[-1.36, -2], h:-2.95 }, break:{ c:[1.9, -1.1], e:[-.82, 1.5, -1.8], g:[-1.34, -1.7], h:-2.55 }, cuistax:{ c:[1.98, -1.2], e:[-.78, 1.3, -1.7], g:[-1.2, -1.6], h:0 }, tracteur:{ c:[2.4, -1], e:[-1.0, 1.44, -.75], g:[-1.5, -.65], h:0 }, char:{ c:[1.2, -2.0], e:[-1.52, 1.05, -2.9], g:[-2.05, -2.8], h:0 }, combi:{ c:[2.06, -1.1], e:[-.9, 1.34, -2.3], g:[-1.4, -2.2], h:0 }, bus:{ c:[2.5, -2.2], e:[-1.0, 1.72, -3.5], g:[-1.5, -3.3], h:0 }, roadstar:{ c:[1.28, -.85], e:[-.84, 1.16, -1.75], g:[-1.3, -1.65], h:0 } }; AP.volante = AP.titine;
+const AP = { titine:{ c:[1.95, -1], e:[-.8, 1.55, -1.72], g:[-1.3, -1.6], h:-2.45 }, camion:{ c:[2.03, -2.5], e:[-.93, 1.5, -2.1], g:[-1.36, -2], h:-2.95 }, break:{ c:[1.9, -1.1], e:[-.82, 1.5, -1.8], g:[-1.34, -1.7], h:-2.55 }, cuistax:{ c:[1.98, -1.2], e:[-.78, 1.3, -1.7], g:[-1.2, -1.6], h:0 }, tracteur:{ c:[2.4, -1], e:[-1.0, 1.44, -.75], g:[-1.5, -.65], h:0 }, char:{ c:[1.2, -2.0], e:[-1.52, 1.05, -2.9], g:[-2.05, -2.8], h:0 }, combi:{ c:[2.06, -1.1], e:[-.9, 1.34, -2.3], g:[-1.4, -2.2], h:0 }, bus:{ c:[2.5, -2.2], e:[-1.0, 1.72, -3.5], g:[-1.5, -3.3], h:0 }, roadstar:{ c:[1.28, -.85], e:[-.84, 1.16, -1.75], g:[-1.3, -1.65], h:0 } }; AP.volante = AP.titine; AP.rapide = { c:[2.75, -2.0], e:[-1.0, 1.5, -2.9], g:[-1.5, -2.8], h:0 }; AP.kei = { c:[2.6, -1.2], e:[-.88, 1.42, -3.0], g:[-1.4, -2.9], h:0 }; AP.cab = { c:[1.95, -1.7], e:[-.86, 1.5, -2.3], g:[-1.4, -2.2], h:0 }; AP.touktouk = { c:[1.98, -1.1], e:[-.74, 1.4, -1.7], g:[-1.3, -1.6], h:0 };
 // la Titine volante : la Titine, plus ses ailes, son hélice et ses deux fusées
 const PIL = { tracteur:1, roadstar:1, camion:1, cuistax:1, break:1, combi:1, bus:1 };   // le baraki au volant, un modèle à part : il disparaît quand il descend (dans le char, il est sur la tourelle)
 const corps = () => 'p_' + (view.vehicle === 'volante' ? 'titine' : view.vehicle), _vv = new THREE.Vector3();
@@ -853,7 +864,7 @@ on('boum', (x, y, s, k) => boums.push({ x, y, z:-s, k, t:0 }));
 on('mousse', () => burst(canP[0], canP[1] + .16, -canP[2], 'mousse', 26));
 on('perdus', (n, quoi = 'cub') => { for(let i = 0; i < n; i++) tombes.push({ n:quoi, x:S.player.x + rand(-.6, .6), y:1.4, z:-ZP - rand(0, 1.8), vx:rand(-4.6, 4.6), vy:rand(5, 9), vz:rand(-3.5, 1.5), r:rand(0, 6), vr:rand(-9, 9), t:0 }); });
 on('reset', () => { tombes.length = 0; boums.length = 0; traces.length = roues.length = 0; bolts.length = 0; parts.length = 0; queue.ok = false; hen.length = 0; camS.x = 0; });
-on('tape', onTape); on('dying', () => { const d = S.bonus && S.bonus.detour; burst(S.player.x, 1.2, ZP + 2, d ? (sol === 3 ? 'ecume' : 'dust') : 'smoke', 24); if(!d) burst(S.player.x, 1.2, ZP + 2, 'glass', 24); });
+on('poudre', (x, d, c) => { burst(x, 1.1, d, 'holi', 34); burst(x, 1.4, d, 'confetti', 8); }); on('tape', onTape); on('dying', () => { const d = S.bonus && S.bonus.detour; burst(S.player.x, 1.2, ZP + 2, d ? (sol === 3 ? 'ecume' : 'dust') : 'smoke', 24); if(!d) burst(S.player.x, 1.2, ZP + 2, 'glass', 24); });
 on('goutte', (x, z) => burst(x, 1, z, 'ecume', 1));
 on('fete', () => { for(let i = 0; i < 5; i++) burst(rand(-8, 8), rand(5, 9), ZP + rand(6, 22), 'confetti', 26); });
 on('checkpoint', () => { burst(-4, 7, ZP + 14, 'confetti', 24); burst(4, 7, ZP + 14, 'confetti', 24); });

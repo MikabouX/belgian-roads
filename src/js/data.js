@@ -43,6 +43,10 @@ export const THEMES = {
   ravel:  { sky:'jour',  sk:'liege',  sol:4, hill:.6,  piste:'#a39c8f', ornieres:0, bord:2.3, grass:'#7cb654', fields:['#7cb654','#92c45f','#d9cd5a','#6aa84c'], deco:{haie:.8,tree:9,poplar:5,bush:5,cow:3,banc:2,house:1.2,gare:.5} },
   dunes:  { sky:'lever', sk:'digue',  sol:4, hill:1.5, piste:'#dcc48e', ornieres:1, grass:'#cdbb84', fields:['#d8c48f','#c9b67c','#dccb99'], deco:{oyat:15,bush:1.5,ganivelle:2.5,blockhaus:.5} },
   dakar:  { sky:'jour',  sk:'dakar',  sol:1.2, hill:0, grass:'#d9bd84', fields:['#d9bd84'], deco:{} },      // sol 1.2 : la digue, avec une route à la place des dalles
+  // sol 6 : une avenue, quatre bandes et deux trottoirs (« piste » = la couleur du trottoir, « ornieres » : 0 Tokyo, 1 New York, 2 Jaipur)
+  tokyo:  { sky:'aube',  sk:'tokyo',   sol:6, hill:0, piste:'#a9adb5', ornieres:0, grass:'#8f949c', fields:['#8f949c'], deco:{} },
+  newyork:{ sky:'dore',  sk:'newyork', sol:6, hill:0, piste:'#b3aca0', ornieres:1, grass:'#8f8a80', fields:['#8f8a80'], deco:{} },
+  jaipur: { sky:'jour',  sk:'jaipur',  sol:6, hill:0, piste:'#d9b48c', ornieres:2, grass:'#cfa67a', fields:['#cfa67a'], deco:{} },
   ville:  { sky:'jour',  sk:'bxl',    sol:5, hill:0,   grass:'#96908a', fields:['#96908a'], deco:{} },      // sol 5 : une rue, deux bandes et deux trottoirs
   bnl:  { sky:'jour',  sk:'anv',  hill:.05,grass:'#8cc165', fields:['#ea4b46','#f6da46','#8cc165','#f488b4','#a5d06c'], deco:{haie:.35,windmill:2,poplar:4,cow:4,turbine:1,bush:2,house:1}, red:1 },
 };
@@ -78,12 +82,15 @@ export const BONUS = {
   balade: { detour:1, item:'hochet', items:['hochet', 'sucette'], theme:'ville', len:1250, speed:15.5, kmh:[20, 30, 40], car:'bebe', act:'sonnette', recharge:2.5, apres:0, obj:[{k:'item',n:32},{k:'crash',n:1}] },   // « Baby on board » : une scène au départ, une panne à la fin
   // Les pays, au départ de Bruxelles-National : des niveaux en plus, hors du compte des étoiles (liste PAYS).
   dakar:  { detour:1, item:'mangue', theme:'dakar', len:2000, speed:20, kmh:[30, 45, 60], car:'rapide', act:'tape', recharge:1.1, act2:'fumee', recharge2:4.5, apres:5, obj:[{k:'pass',n:12},{k:'crash',n:1}] },
+  tokyo:  { detour:1, item:'onigiri', theme:'tokyo',   len:2000, speed:20.5, kmh:[30, 45, 60], car:'kei',      act:'courbette', recharge:1.1, apres:5, obj:[{k:'bols',n:12},{k:'crash',n:1}] },
+  newyork:{ detour:1, item:'pomme',   theme:'newyork', len:2100, speed:21.5, kmh:[35, 50, 70], car:'cab',      act:'klaxny',    recharge:1.1, apres:5, obj:[{k:'courses',n:12},{k:'crash',n:1}] },
+  jaipur: { detour:1, item:'samosa',  theme:'jaipur',  len:2000, speed:20,   kmh:[25, 40, 55], car:'touktouk', act:'pouet',     recharge:1.1, apres:5, obj:[{k:'pass',n:12},{k:'crash',n:1}] },
 };
 // Routes bonus : « fige » = toujours à 150 km/h ; « peages » = [premier, écart] en mètres, une flèche verte = 1 au multiplicateur (7 vertes = ×7) ; « chrono » (Allemagne) = pas de péage, c'est le temps qui multiplie ; « fourche » = [distance après le péage, longueur de l'écartement, partie droite].
 // les dix-sept escales de la Titine volante, dans l'ordre du voyage (les mêmes que ETAPES dans vol.js) : une étoile chacune
 export const ESCALES = ['ostende', 'bruges', 'gand', 'anvers', 'malines', 'louvain', 'liege', 'bouillon', 'dinant', 'namur', 'villers', 'lion', 'ascenseur', 'mons', 'tournai', 'bruxelles', 'gplace'];
 export const RAPIDE = 1.44;                                          // le car rapide est un vrai car : bien plus grand que les autres véhicules du jeu
-export const DETOURS = ['digue', 'balade', 'doudou', 'terril', 'dinant', 'ravel', 'dunes'], PAYS = ['dakar'], VOLS = ['dakar', 'paris', 'rome', 'tokyo'], ARR_DETOUR = 300;
+export const DETOURS = ['digue', 'balade', 'doudou', 'terril', 'dinant', 'ravel', 'dunes'], PAYS = ['dakar', 'tokyo', 'newyork', 'jaipur'], VOLS = ['dakar', 'tokyo', 'newyork', 'jaipur', 'paris', 'rome'], ARR_DETOUR = 300;
 // Sauts : durée (s) et hauteur (m) au bouton et au tremplin ; au-dessus de « passe » mètres, plus rien ne touche. « figure » : durée d'une figure.
 export const SAUT = { bouton:[1.05, 2.7], tremplin:[1.35, 3.8], passe:.9, figure:.62 };
 // à partir de quelle étape (0 = Bruxelles) chaque nouveauté apparaît ; tout est débloqué au tour 2 et sur le Ring sans fin
@@ -126,6 +133,11 @@ export const VEHICLES = [
   { id:'combi',    price:7800, paint:5, perk:'police' },    // jamais flashé : ni radar, ni bande d'arrêt d'urgence
   { id:'roadstar', price:8400, paint:1, perk:'rocket' },    // démarre avec une fusée, vole plus longtemps
   { id:'volante',  price:0,    paint:0, perk:'volante', offert:true },  // offerte à la fin du niveau caché : elle survole toute la circulation
+  // Offerts par les voyages : on gagne un pays (la première étoile), on ramène son véhicule. Cachés jusque-là.
+  { id:'rapide',   price:0,    paint:0, perk:'life',   offert:true, pays:'dakar', peint:true },      // peint à la main : pas de choix de couleur
+  { id:'kei',      price:0,    paint:5, perk:'magnet', offert:true, pays:'tokyo' },
+  { id:'cab',      price:0,    paint:2, perk:'police', offert:true, pays:'newyork' },
+  { id:'touktouk', price:0,    paint:3, perk:'holes',  offert:true, pays:'jaipur' },
   { id:'char',     price:100000, paint:3, perk:'char' },                 // s'achète, ou offert à qui a toutes les étoiles du jeu (mode Gros Bill) ; il compte pour tout, pour que les joueurs peu adroits aient aussi le dernier niveau ; tous les avantages, indestructible, plus large, canon devant et derrière
 ];
 // Canettes à lancer, débloquées avec le cuistax : prix en cuberdons (13 centimes pièce), bac, réserve maximale, cadeau à l'achat du cuistax ;

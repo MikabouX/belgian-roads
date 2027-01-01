@@ -3,23 +3,24 @@
 import { S, PPOS, vel, emit, sfx, msg, pop, gain, rand, pick, clamp, shuffle, weighted, addMult, crash, bouche, stepWorld, setMode } from './game.js';
 import { VIES, VOIE, LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
 import { auRond, RANGS_DAKAR, rangeeDakar, updateDakar, videDakar, ladoumLa, ladoumPret, tapeLadoum, fumeePrete, enfume } from './dakar.js';
+import { RANGS_VOYAGES, rangeeVoyage, updateVoyage, videVoyage, decoVoyage, enVoyage, chefLa, chefPret, toucheChef, PAYS_V } from './voyages.js';
 import { traverse } from './issue.js';
 import { RANGS_BALADE, rangeeBalade, updateBalade } from './balade.js';
 import { passePrete, lanceArme, volArme, armeVoulue, updateLumecon } from './lumecon.js';
 
 // ---------- ce qu'on croise ----------
-const GENS = { pieton:1, diable:1, velo:1, trottinette:1, motard:1, chien:1, lapin:1, mouton:1 };   // ils sautent de côté
-const GLISSE = { car:1, truck:1, cuistax:1, baignoire:1, kayak:1, taxi:1, ndiaga:1, caleche:1 };      // ils partent en glissade
-const FIXE = { etal:1, terrasseV:1, barriere:1, rocher:1, blockhaus:1, barre:1, hole:1, remous:1, bouee:1 };   // ceux-là ne bougent pas
+const GENS = { pieton:1, diable:1, velo:1, trottinette:1, motard:1, chien:1, lapin:1, mouton:1, cerf:1, pigeon:1 };   // ils sautent de côté
+const GLISSE = { car:1, truck:1, cuistax:1, baignoire:1, kayak:1, taxi:1, ndiaga:1, caleche:1, taxijp:1, keicar:1, camionjp:1, cabny:1, berline:1, limousine:1, cabx:1, rick:1, ambass:1, camionin:1 };      // ils partent en glissade
+const FIXE = { etal:1, terrasseV:1, barriere:1, rocher:1, blockhaus:1, barre:1, hole:1, remous:1, bouee:1, vache:1 };   // ceux-là ne bougent pas
 const AUTO = { digue:['cuistax', 1.6, 3], dinant:['baignoire', 1.6, 2.6], ravel:['trottinette', .9, 1.3], terril:['motard', 1, 2.1], dunes:['motard', 1, 2.1] };   // dans le même sens : type, largeur, longueur
-const PASSE = { digue:['pieton', .8, .7, 1.3, 2.1], balade:['pieton', .8, .7, 1.1, 1.8], dinant:['kayak', 3, 1, 1.4, 2.1], ravel:['chien', 1, 1, 2, 3.4], terril:['wagonnet', 1.9, 1.5, 1.5, 2.3], dunes:['lapin', .8, .8, 2.2, 3.4], dakar:['mouton', 1, 1.2, 1.4, 2.3] };   // qui traversent : … et allure
+const PASSE = { digue:['pieton', .8, .7, 1.3, 2.1], balade:['pieton', .8, .7, 1.1, 1.8], dinant:['kayak', 3, 1, 1.4, 2.1], ravel:['chien', 1, 1, 2, 3.4], terril:['wagonnet', 1.9, 1.5, 1.5, 2.3], dunes:['lapin', .8, .8, 2.2, 3.4], dakar:['mouton', 1, 1.2, 1.4, 2.3], tokyo:['cerf', 1, 1.3, 1.5, 2.4] };   // qui traversent : … et allure
 const RANGS = {
   digue:  [['ligne', 34], ['auto', 24], ['passe', 24], ['duo', 11], ['ballon', 8], ['mouette', 8], ['cadeau', 7]],
   doudou: [['vide', 60], ['diable', 30], ['cadeau', 8]],                // les armes à passer à saint Georges : lumecon.js
   terril: [['ligne', 24], ['auto', 14], ['tremplin', 26], ['rocher', 20], ['boue', 10], ['passe', 10], ['cadeau', 7]],
   ravel:  [['ligne', 30], ['auto', 17], ['face', 22], ['passe', 15], ['chicane', 13], ['duo', 9], ['cadeau', 8]],
   dinant: [['ligne', 32], ['auto', 24], ['passe', 18], ['bouee', 15], ['canard', 9], ['remous', 11], ['cadeau', 7]],
-  balade: RANGS_BALADE, dakar: RANGS_DAKAR,
+  balade: RANGS_BALADE, dakar: RANGS_DAKAR, ...RANGS_VOYAGES,
   dunes:  [['ligne', 22], ['auto', 21], ['tremplin', 28], ['passe', 17], ['rocher', 9], ['blockhaus', 8], ['cadeau', 7]],
 };
 const COULEURS = ['#d9423f', '#2f74c4', '#eeb43a', '#3f9a5d', '#f4f1e8', '#f07ab2', '#dd6a34'];
@@ -27,7 +28,7 @@ const COULEURS = ['#d9423f', '#2f74c4', '#eeb43a', '#3f9a5d', '#f4f1e8', '#f07ab
 export function rangeeDetour(arr){
   const bo = S.bonus, k = bo.kind, B = BONUS[k], b = S.speed, P = PPOS(), meet = P + arr, d = S.doudou, pr = d ? d.pris/d.coups : clamp((S.dist + arr)/bo.len, 0, 1);
   let gap = rand(17, 25)*(k === 'doudou' ? 1.35 : k === 'ravel' ? 1.2 : B.car === 'moto' ? 1.22 : 1.05)*(1.22 - .34*pr);
-  const au = S.dist + arr; if(au > bo.len - 26 || (d && d.st === 'pris') || (k === 'dakar' && videDakar(au))) return gap;
+  const au = S.dist + arr; if(au > bo.len - 26 || (d && d.st === 'pris') || (k === 'dakar' && videDakar(au)) || videVoyage(au)) return gap;
   const voies = VOIE.min ? [1, 2] : [0, 1, 2, 3], etroit = VOIE.min > 0, garde = etroit ? 1 : 2, barreW = etroit ? 2.2 : 3.3;      // « garde » : bandes toujours laissées libres par les obstacles fixes
   const libres = shuffle(voies.filter(l => meet > S.laneEnd[l] + 5)), prend = (l, len = 2) => { S.laneEnd[l] = meet + len; }, met = o => { S.objs.push({ seed:Math.random()*9, ...o }); return o; };
   const quoi = B.items ? pick(B.items) : B.item, item = (l, s, i, y) => met({ type:'item', item:quoi, lane:l, x:LANE_X[l], s, w:2, l:1.8, spd:0, bonus:true, seed:i, y }), fixe = (type, l, w, len, o = {}) => { met({ type, lane:l, x:LANE_X[l], s:P + arr*(1 - (o.spd || 0)/b), w, l:len, spd:0, hit:true, ...o }); prend(l, len); };
@@ -42,6 +43,7 @@ export function rangeeDetour(arr){
   }
   const motif = weighted(RANGS[k]); if(k === 'balade'){ const q = rangeeBalade(motif, { P, b, arr, meet, met, prend, item, fixe, libres, pr }); if(q !== null) return gap + q; }
   if(k === 'dakar'){ const q = rangeeDakar(motif, { P, b, arr, meet, met, prend, item, libres, pr }); if(q !== null) return gap + q; }
+  if(RANGS_VOYAGES[k]){ const q = rangeeVoyage(k, motif, { P, b, arr, meet, met, prend, item, libres, pr }); if(q !== null) return gap + q; }
   switch(motif){
     case 'ligne': file(6, 4.2); break;
     case 'vide': gap *= .55; break;
@@ -90,6 +92,7 @@ export function decoDetour(){
       if(R() < .62) met('pirogue', -17 - R()*8, { c:Math.floor(R()*6) }); if(R() < .3) met('pirogue', -44 - R()*40, { c:Math.floor(R()*6), mer:1 }); if(n % 5 === 0) met('footdk', -16 - R()*4, { c:Math.floor(R()*6) }); else if(R() < .45) met('plagedk', -14 - R()*12, { c:Math.floor(R()*8) });
     }
     if(R() < .25) met('moutondk', 10.4 + R()*2); if(R() < .2) met('goeland', -10 - R()*26, { h:rand(5, 12) });
+  } else if(RANGS_VOYAGES[S.theme]){ decoVoyage(S.theme, s, n, met);
   } else if(S.theme === 'ville'){
     for(const c of [-1, 1]){ met('facadeV', c*11.6, { h:rand(.86, 1.2), c:Math.floor(R()*8) }); if((n + (c > 0 ? 1 : 0)) % 2) met(n % 4 < 2 ? 'arbreville' : 'candelabre', c*7.75, { sc:rand(.75, .95), c:n % 3 ? 1 : 0 }); if(R() < .45) met('flaneur', c*8.35, { s:s + R()*8, c:Math.floor(R()*4) }); }
     if(n % 9 === 0) met('guirlande', 0);
@@ -122,7 +125,9 @@ export function rebond(o){ o.hit = false; o.ko = { vx:(o.x - S.player.x)*4 + ran
 // ---------- le bouton d'action de chaque niveau ----------
 const devant = (types, loin) => { const P = PPOS(), v = vel(), p = S.player; return S.objs.filter(o => types[o.type] && !o.plonge && !o.skid && !o.coule && !o.ko && o.s > P + 1 && o.s < P + loin && Math.abs((o.depart !== undefined ? traverse(o, P, v, (o.s - P)/v) : o.x) - p.x) < 1 + o.w/2); };
 const tapables = () => devant({ mouton:1 }, 36);
+const gene = loin => devant(PAYS_V[S.bonus.kind].gene, loin), pretVoyage = () => chefPret() || (!chefLa() && gene(36).length > 0);
 const PRET = {
+  courbette:pretVoyage, klaxny:pretVoyage, pouet:pretVoyage,
   fumee:() => fumeePrete(),
   tape:() => ladoumPret() || (!ladoumLa() && tapables().length > 0),
   sonnette:() => devant({ pieton:1, chien:1 }, 36).some(o => !o.casque),
@@ -142,6 +147,7 @@ export function useActionDetour(n = 1){
   switch(a){
     case 'sonnette': { sfx('klaxon'); emit('sonne'); const q = devant({ pieton:1, chien:1 }, 38).filter(o => !o.casque); for(const o of S.objs) if(o.mur && !o.casque && o.hit && !q.includes(o) && q.some(z => z.mur === o.mur)) q.push(o); q.forEach(o => ecarte(o, o.mur ? (o.x < 0 ? -1 : 1) : Math.sign(o.vx || 0) || undefined)); if(q.length){ gain(40*q.length, 'good'); msg('sonnette', 'good'); } break; }
     case 'tape': { sfx('tape'); emit('tape'); if(tapeLadoum()) break; const q = tapables(); for(const o of S.objs) if(o.bande && o.hit && !q.includes(o) && q.some(z => z.bande === o.bande)) q.push(o); q.forEach(o => ecarte(o, o.bande ? (o.x < 0 ? -1 : 1) : Math.sign(o.vx || 0) || undefined)); if(q.length){ gain(40*q.length, 'good'); msg(q.some(o => o.type === 'mouton') ? 'tape.mouton' : 'tape', 'good'); if(q.some(o => o.type === 'mouton')) sfx('mouton'); } break; }
+    case 'courbette': case 'klaxny': case 'pouet': { sfx(a); emit('sonne'); if(toucheChef()) break; const q = gene(38); for(const o of S.objs) if(o.bande && o.hit && !q.includes(o) && q.some(z => z.bande === o.bande)) q.push(o); q.forEach(o => ecarte(o, o.bande ? (o.x < 0 ? -1 : 1) : Math.sign(o.vx || 0) || undefined)); if(q.length){ gain(40*q.length, 'good'); msg(bo.kind + '.ecarte', 'good'); } break; }
     case 'fumee': enfume(); break;
     case 'lance': lanceArme(); break;
     case 'seau': S.vols.push({ quoi:'seau', x:p.x, d:3, t:0 }); sfx('seau'); break;
@@ -177,7 +183,7 @@ function updateMouette(dt){
   const m = S.mouette, bo = S.bonus; m.t += dt;
   if(m.st === 'ombre' && m.t > 1.5){ m.st = 'pique'; m.t = 0; }
   else if(m.st === 'pique' && m.t > .3){
-    m.st = 'part'; m.t = 0; if(S.player.lane === m.lane && S.fly <= 0 && S.star <= 0){ const n = Math.min(4, bo.n); bo.n -= n; m.vole = n > 0; if(n){ pop('−' + n, 'bad'); emit('perdus', Math.min(2, n), 'glace'); } msg('mouette.vol', 'bad'); sfx('mouette'); emit('vib', 90); } else { gain(80, 'good'); msg('mouette.non', 'good'); }
+    m.st = 'part'; m.t = 0; if(S.player.lane === m.lane && S.fly <= 0 && S.star <= 0){ const n = Math.min(4, bo.n); bo.n -= n; m.vole = n > 0; if(n){ pop('−' + n, 'bad'); emit('perdus', Math.min(2, n), BONUS[bo.kind].item); } msg('mouette.vol', 'bad'); sfx('mouette'); emit('vib', 90); } else { gain(80, 'good'); msg('mouette.non', 'good'); }
   } else if(m.st === 'part' && m.t > 2) S.mouette = null;
 }
 
@@ -185,7 +191,7 @@ function updateMouette(dt){
 export function updateDetour(dt){
   const P = PPOS();
   for(const b of S.bridges) if(b.kind === 'horloge' && !b.dit && b.s - P < 62){ b.dit = true; const h = new Date(); msg('horloge', 'folk', { h:h.getHours(), m:String(h.getMinutes()).padStart(2, '0') }); sfx('cloche'); }
-  if(S.bonus.kind === 'balade') updateBalade(); if(S.bonus.kind === 'dakar') updateDakar(dt); if(S.mode !== 'play') return;
+  if(S.bonus.kind === 'balade') updateBalade(); if(S.bonus.kind === 'dakar') updateDakar(dt); if(enVoyage()) updateVoyage(dt); if(S.mode !== 'play') return;
   updateSaut(dt); if(S.vols.length) updateVols(dt); if(S.mouette) updateMouette(dt); if(S.doudou) updateLumecon(dt);
 }
 

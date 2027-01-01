@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 01/01/2027 (en ligne : v2.33.0 sur `main`, Apple TV 0.21.1 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Fiche App Store remplie en brouillon le 30/12/2026 (textes, note, réponses et reste à faire : `boutique/fiche-app-store.md` ; images : `tools/captures-apple.py` et `tools/captures-tv.sh`) ; iOS 2.29.1 et tvOS 0.21.1 envoyés à la vérification d'Apple le 30/12/2026, sortie automatique ; toute nouvelle soumission reste la décision de Michaël. Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 02/01/2027 (en ligne : v2.34.0 sur `main`, Apple TV 0.21.1 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Fiche App Store remplie en brouillon le 30/12/2026 (textes, note, réponses et reste à faire : `boutique/fiche-app-store.md` ; images : `tools/captures-apple.py` et `tools/captures-tv.sh`) ; iOS 2.29.1 et tvOS 0.21.1 envoyés à la vérification d'Apple le 30/12/2026, sortie automatique ; toute nouvelle soumission reste la décision de Michaël. Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -138,6 +138,9 @@ Demande de Michaël, 31/12/2026 (fiche : `docs/superpowers/specs/2026-12-31-depa
 - **Taxis pressés** (idée de Michaël, 31/12/2026) : `doubleur` dans `dakar.js`, réglages `DOUBLE` ; deuxième bouton `fumee`, ils se voient dans le rétroviseur (`mir_taxi`).
 - **Musique** : « Teranga » (`www/audio/dakar.mp3`), sans voix (Michaël n'en veut pas) ; deux rythmes en même temps, un lent (graves, basse, thème de Michaël à 96) et un rapide (petits tambours, six frappes par temps) ; `tools/musique-dakar.py`, partitions dans `~/Claude/Le prisme/Musique` sur le Mac. Rien n'est repris de l'extrait qu'il a envoyé.
 - **Contrôle** : `node tools/dakar.mjs`.
+- **Tokyo, New York, Jaipur (v2.34.0, demande de Michaël du 01/01/2027)** : règles communes dans `voyages.js` (`PAYS_V` = côté des clients, circulation, partie spéciale, grand personnage `S.chef`), modèles `modeles-voyages.js`, dessin `rendu-voyages.js`, sol 6 (`ornieres` = marquage du pays), musiques `tools/musique-voyages.py`, contrôle `node tools/voyages.mjs`. Tokyo : camion à ramen, tapis à sushis, chat porte-bonheur ; New York : taxi jaune, rues qui traversent (`BLOC`), vieux pont, pigeon géant ; Jaipur : touk-touk, fête des couleurs, vaches qui ne bougent pas, éléphant. On roule à gauche au Japon et en Inde.
+- **Véhicules offerts (idée de Michaël, 01/01/2027)** : la première étoile d'un pays offre son véhicule (`pays` dans `VEHICLES`, `store.offreVoyage`), caché au garage jusque-là ; « Tabula Plena » ne les donne pas. Qui avait déjà gagné Dakar reçoit le car rapide au lancement.
+- **Nouveau pays sur ce modèle** : une entrée dans `PAYS_V`, `RANGS_VOYAGES`, `decoVoyage`, `BONUS`, `THEMES`, `VEHICLES` (avec `AP` dans `render.js`), les textes, la musique, et `VOY` dans `rendu-detours.js`.
 - **Reste à faire** : les consignes parlées, la branche `appletv`.
 
 ## Le vol libre (v2.23.0, `tools/survol`)
