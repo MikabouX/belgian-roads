@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 01/01/2027 (en ligne : v2.32.0 sur `main`, Apple TV 0.21.1 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Fiche App Store remplie en brouillon le 30/12/2026 (textes, note, réponses et reste à faire : `boutique/fiche-app-store.md` ; images : `tools/captures-apple.py` et `tools/captures-tv.sh`) ; iOS 2.29.1 et tvOS 0.21.1 envoyés à la vérification d'Apple le 30/12/2026, sortie automatique ; toute nouvelle soumission reste la décision de Michaël. Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 01/01/2027 (en ligne : v2.33.0 sur `main`, Apple TV 0.21.1 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Fiche App Store remplie en brouillon le 30/12/2026 (textes, note, réponses et reste à faire : `boutique/fiche-app-store.md` ; images : `tools/captures-apple.py` et `tools/captures-tv.sh`) ; iOS 2.29.1 et tvOS 0.21.1 envoyés à la vérification d'Apple le 30/12/2026, sortie automatique ; toute nouvelle soumission reste la décision de Michaël. Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -127,6 +127,7 @@ Demande de Michaël du 29/12/2026 : « il va falloir beaucoup de mini jeux entre
 
 ## Les départs de Bruxelles-National et Dakar (v2.30.0)
 Demande de Michaël, 31/12/2026 (fiche : `docs/superpowers/specs/2026-12-31-departs-dakar-design.md`). Une mise à jour = un pays.
+- **Le chemin (v2.33.0, demande de Michaël du 01/01/2027)** : tant qu'on ne s'est pas posé à Zaventem, `aFaire()` (`ui.js`) met un point d'exclamation sur Jouer, l'onglet Détours et la carte Vol libre ; en vol, une flèche (`guide()` dans `libre.js`, `.cap` dans `vol-ecran.js`) mène à l'axe de la piste. Une fois posé, la carte gagne un 4e onglet « Voyages » (`vue === 3`, `tableau()`), qui remplace l'ancien écran des départs et sa carte dans les Détours.
 - **Portes** : `store.departsOuverts()` = toutes les étoiles et le juke-box. Se poser à Zaventem (`volPose`) ferme le vol libre et ouvre `departs()` (`ui.js`). `departs` dans `D.survol` : déjà venu, la carte paraît aussi dans les Détours.
 - **Un pays** : une ligne `detour:1` dans `BONUS`, son nom dans `PAYS` (et `VOLS` pour le tableau), ses textes dans `L.detours` et `L.departs`. Étoiles sous `v-<pays>` (`cleDetour`), jamais comptées dans `ETOILES` ni `PARFAITS`.
 - **Dakar** : règles `dakar.js` (`RANGS_DAKAR`, passagers `client`, troupeaux `bande`, boss `S.ladoum`, réglages `LADOUM`), modèles `modeles-dakar.js`, dessin `rendu-dakar.js`. Sol 1.2 = la digue avec une route. Passants `dk0` à `dk7` : les figures `pieton`, teintées dans `figures.js`. Le Ladoum se lasse après 75 s, personne ne reste bloqué.

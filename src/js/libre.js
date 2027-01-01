@@ -68,6 +68,11 @@ const ROUE = 1.72;                                                       // du b
 export function approche(v){
   let r = null; for(const a of M.aeros){ const ex = v.x - a.x, ey = v.s - a.s; if(ex*ex + ey*ey > 1.6e6) continue; const sens = Math.cos(v.cap - a.cap) > 0 ? 1 : -1, cap = a.cap + (sens < 0 ? Math.PI : 0), [x0, s0] = versVille(a, v.x, v.s), x = x0*sens, d = -s0*sens - a.L/2; if(Math.abs(ecart(cap - v.cap)) > .62 || d < -a.L*.72 || Math.abs(x) > a.l/2 + 12 + Math.max(0, d)*.32 || v.y - a.z > 26 + Math.max(0, d)*.34) continue; if(!r || d < r.d) r = { a, d, x, cap, sens }; } return r;
 }
+/// La flèche qui montre le chemin d'un aéroport : d'abord l'entrée de l'axe, devant la piste, puis la piste elle-même, et le bout de la piste une fois au-dessus. angle : vers où tourner (0 = tout droit) ; ligne : il n'y a plus qu'à descendre.
+export function guide(v, id){
+  const a = M.aeros.find(q => q.id === id); if(!a) return null; const [x, s] = versVille(a, v.x, v.s), d = Math.abs(s) - a.L/2, sens = Math.cos(v.cap - a.cap) > 0 ? 1 : -1, sur = d <= 0 && Math.abs(x) < a.l/2 + 10 && Math.abs(Math.sin(v.cap - a.cap)) < .6 && s*sens < a.L*.3, axe = sur || d > 0 && Math.abs(x) < 14 + d*.25, [X, Y] = sur ? versMonde(a, 0, sens*(a.L/2 + 200)) : axe ? [a.x, a.s] : versMonde(a, 0, (s > 0 ? 1 : -1)*(a.L/2 + 750)), angle = ecart(Math.atan2(X - v.x, Y - v.s) - v.cap);
+  return { angle, d:Math.hypot(a.x - v.x, a.s - v.s), ligne:axe && d < 1100 && Math.abs(angle) < .5 };
+}
 function pose(v, p){
   if(!p || v.envol || v.inp.turbo || v.inp.y > .3 || v.bebe) return false; const a = p.a; if(p.d > -4 || Math.abs(p.x) > a.l/2 - 1 || Math.abs(ecart(p.cap - v.cap)) > .42 || v.y - a.z > 3.4 || v.vy > 1.5) return false;
   v.sol = { a, sens:p.sens, t:0, fait:false }; v.y = a.z + ROUE; v.vy = 0; v.rebond = 0; v.v = Math.min(v.v, 46); S.shake = .12; sfx('land'); emit('vib', 30); emit('burst', v.x, a.z + .2, ZV + 1, 'dust', 12); v.ici = null; v.carte = 'aero:' + a.id; emit('volCarte', v.carte); emit('volPhase', 'roule'); return true;
