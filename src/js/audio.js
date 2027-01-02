@@ -1,10 +1,10 @@
 // Belgian Roads – musiques (fichiers) et bruitages (fabriqués en direct, aucun son emprunté).
 import { on, vel } from './game.js';
 
-const LOOP = { dakar:60, tokyo:60, newyork:67.5, jaipur:60, depart:67.2, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
+const LOOP = { dakar:60, tokyo:60, newyork:67.5, jaipur:60, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
 const SUITE = { perdu:'quai' };                                         // ce qui s'enchaîne après un court morceau
 // un morceau entier est trop long pour tenir en mémoire : on le coupe en parties (f), de durées d, jouées l'une après l'autre sans trou (chaque fichier déborde de 0,3 s de chaque côté). r : à la fin, on reprend la première à cet endroit, sans repasser par l'intro
-const PARTIES = { menu:{ f:['menu', 'menu-2', 'menu-3', 'menu-4'], d:[63.3, 63.3, 63.3, 63.3], r:0 }, route:{ f:['route', 'route-2', 'route-3'], d:[69.46269, 49.97158, 49.97158], r:19.4911 } };
+const PARTIES = { menu:{ f:['menu', 'menu-2', 'menu-3', 'menu-4'], d:[63.3, 63.3, 63.3, 63.3], r:0 }, route:{ f:['route', 'route-2', 'route-3'], d:[69.46269, 49.97158, 49.97158], r:19.4911 }, depart:{ f:['depart'], d:[69.56454], r:7.62554 } };
 const morceau = k => Object.values(PARTIES).find(p => p.f.includes(k)), duree = k => { const p = morceau(k); return p ? p.d[p.f.indexOf(k)] : LOOP[k] || 0; };
 let ctx, master, mus, fxb, eng, filt, buf = {}, cur = null, want = null, noiseB, vols = { m:.7, f:.9 }, dim = 1, duc = 1, voc, voix = null, E = {}, comboT = 0, combo = 0;
 

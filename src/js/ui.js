@@ -12,7 +12,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.36.0';
+export const VERSION = '2.37.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -103,7 +103,7 @@ function stageSheet(i){
 }
 const f20 = retour => `<div class="line f20">${im('frite')}<span>${L.ui.frites20}</span><div class="seg">${[[1, L.ui.on], [0, L.ui.off]].map(([v, t]) => `<button data-a="f20:${v}:${retour}" class="${!!D().frites20 === !!v ? 'on' : ''}" aria-pressed="${!!D().frites20 === !!v}">${t}</button>`).join('')}</div></div>`;   // départ avec 20 cornets
 function garage(){
-  if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('menu'); R.view.mode = 'garage'; if(screen !== 'garage') garageI = Math.max(0, store.garage().findIndex(v => v.id === D().car));
+  if(S.mode !== 'title') startTitle('mons'); audio.setDim(false); audio.music('depart'); R.view.mode = 'garage'; if(screen !== 'garage') garageI = Math.max(0, store.garage().findIndex(v => v.id === D().car));
   const v = store.garage()[garageI], T = L.veh[v.id], own = D().cars.includes(v.id), p = paintOf(v); R.view.vehicle = v.id; R.view.paint = teinte(v); const miss = v.price - D().cubs;
   show('garage', head(L.ui.garage, cubs(D().cubs)) + `<div class="grow"></div><button class="round arrow l" data-a="gar:-1" aria-label="←">${ic('left')}</button><button class="round arrow r" data-a="gar:1" aria-label="→">${ic('right')}</button>
    <div class="panel"><div class="dots">${store.garage().map((x, i) => `<i class="${i === garageI ? 'on' : ''}"></i>`).join('')}</div><h3>${T.n}</h3><p>${T.d}</p><p class="perk">${ic('check')}${T.p}</p>
