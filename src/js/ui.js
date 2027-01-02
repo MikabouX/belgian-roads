@@ -4,7 +4,7 @@ import { leconsDe } from './lecons.js';
 import { ideal } from './fourche.js';
 import { armeVoulue } from './lumecon.js';
 import { objDetour, fige, vitesses, S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, bord, shift, useCornets, friterie, tempetePrete, apresArrivee, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
-import { LEVELS, BONUS, DETOURS, PAYS, VOLS, ESCALES, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, FRITERIE, REPARE } from './data.js';
+import { LEVELS, PORTE, BONUS, DETOURS, PAYS, VOLS, ESCALES, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, FRITERIE, REPARE } from './data.js';
 import * as store from './store.js'; import { FORMULE, PLEINE, TOUCHES, ouvre, remplit, sansBaguette, tape } from './formule.js';
 import { ecranBebe } from './bebe-ecran.js'; import { dessineCarte, lieu, TRAJET, DETOUR_LIEU, FORME } from './carte.js';
 import { ecranVol, attenteVol } from './vol-ecran.js'; import { debutLibre } from './libre.js'; import { debutBebe } from './bebe.js'; import { ecranPlace, atterrissage } from './place-ecran.js'; import { debutVol, finVol, ETAPES, PLACE, CIBLE } from './vol.js';
@@ -12,7 +12,7 @@ import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.34.0';
+export const VERSION = '2.35.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -205,8 +205,8 @@ on('volPhase', p => { if(p === 'monte') arrivee(); else if(p === 'pose') audio.m
 export function pause(){ if(bb) return; if(ev){ if(S.mode === 'vol' || ev.pret) ev.pause(true); return; }
   if(S.mode !== 'play') return; setMode('pause'); R.view.mode = 'aire'; audio.setDim(true); setFrom = 'pause'; pauseScreen();
 }
-const auDakar = () => !!S.bonus && S.bonus.kind === 'dakar', phrases = () => auDakar() ? L.guyDakar : L.guy;       // à Dakar, il mange au resto
-function pauseScreen(){ R.view.mode = 'aire'; show('pause', `<div class="bubble" id="bubble">${phrases()[0]}</div><div class="grow"></div><div class="panel"><h2>${auDakar() ? L.departs.pause : L.ui.pause}</h2>${objsNow().length ? `<ul class="objs small">${objsNow().map(o => { const live = AU_PLUS[o.k], ok = objMet(o), v = Math.floor(valeur(o)); return `<li class="${ok ? 'on' : ''}">${ic('star')}${objTxt(o)}<em>${o.k === 'temps' ? v + ' s' : live ? (ok ? '' : v) : Math.min(o.n, v) + '/' + o.n}</em></li>`; }).join('')}</ul>` : ''}${btn('resume', L.ui.resume, 'yellow')}<div class="two">${btn('settings', L.ui.settings, 'blue', 'gear')}${btn('restart', L.ui.restart, 'blue', 'loop')}</div>${btn('map', L.ui.quit, 'ghost')}<p class="sub">${auDakar() ? L.departs.plat : L.ui.beer}</p></div>`); }
+const auDakar = () => !!S.bonus && S.bonus.kind === 'dakar', halte = () => S.bonus && L.pauses[S.bonus.kind], phrases = () => auDakar() ? L.guyDakar : halte() ? halte().mots : L.guy;       // à Dakar, il mange au resto
+function pauseScreen(){ R.view.mode = 'aire'; show('pause', `<div class="bubble" id="bubble">${phrases()[0]}</div><div class="grow"></div><div class="panel"><h2>${auDakar() ? L.departs.pause : halte() ? halte().t : L.ui.pause}</h2>${objsNow().length ? `<ul class="objs small">${objsNow().map(o => { const live = AU_PLUS[o.k], ok = objMet(o), v = Math.floor(valeur(o)); return `<li class="${ok ? 'on' : ''}">${ic('star')}${objTxt(o)}<em>${o.k === 'temps' ? v + ' s' : live ? (ok ? '' : v) : Math.min(o.n, v) + '/' + o.n}</em></li>`; }).join('')}</ul>` : ''}${btn('resume', L.ui.resume, 'yellow')}<div class="two">${btn('settings', L.ui.settings, 'blue', 'gear')}${btn('restart', L.ui.restart, 'blue', 'loop')}</div>${btn('map', L.ui.quit, 'ghost')}<p class="sub">${auDakar() ? L.departs.plat : halte() ? halte().plat : L.ui.beer}</p></div>`); }
 function resume(){ R.view.mode = 'game'; show('', ''); $('screen').hidden = true; $('hud').hidden = false; audio.setDim(false); audio.resume(); setMode('play'); S.player.inv = Math.max(S.player.inv, 1.2); hudAll(); }
 
 function learn(i){ const w = D().words; if(i === undefined){ const f = [...Array(WORDS).keys()].filter(k => !w.includes(k)); if(!f.length) return; i = pick(f); } if(w.includes(i)) return; w.push(i); newWords.push(i); store.save(); }
@@ -272,9 +272,9 @@ function tempete(){ const n = friterie() ? (Math.floor((1 - S.tempT/FRITERIE.pau
 function skills(){ const c = S.cornets; tempete(); $('nC').textContent = friterie() && S.perk === 'cornet' ? '∞' : c; $('kC').classList.toggle('ready', tempetePrete()); $('nR').textContent = S.roadstars; $('kR').classList.toggle('ready', S.roadstars > 0); $('kC').classList.toggle('has', c > 0 || friterie()); $('skills').hidden = !!S.bonus && !S.bonus.detour; }
 function hud(){
   put('score', num(S.score)); const mb = S.bonus && S.bonus.mult; put('mult', '×' + (mb || S.mult)); cls('mult', 'hot', (mb || S.mult) > 1); sty('multB', '--p', Math.round(mb ? (BONUS[S.bonus.kind].chrono ? mb : S.bonus.verts)/7*100 : (S.mult >= 5 ? 6 : S.multP)/6*100) + '%'); cls('gear', 'fige', fige()); { const c = !!mb && !!BONUS[S.bonus.kind].chrono, r = c ? ideal(S.bonus) - (S.bonus.t || 0) : 0; if(cacheT.chr !== c){ cacheT.chr = c; $('chrono').hidden = !c; } if(c){ put('chrT', r >= 0 ? '0:' + String(Math.ceil(r)).padStart(2, '0') : '+' + Math.ceil(-r) + ' s'); cls('chrono', 'tard', mb < 7); } } put('nCub', S.bonus ? S.bonus.n : S.st.cub); sty('prog', '--p', (clamp(progress(), 0, 1)*100).toFixed(1) + '%'); put('speed', kmh()); cls('gear', 'g0', S.gear === 0); cls('gear', 'g1', S.gear === 1); cls('gear', 'g2', S.gear === 2); cls('gear', 'g3', S.gear === 3); cls('gear', 'v4', vitesses() > 3); put('gname', L.ui.gears[S.gear]);
-  const P = S.star > 0 ? ['praline', S.star/ODIN] : S.fly > 0 ? ['roadstar', S.fly/S.flyMax] : S.ravito ? ['mayo', clamp((S.ravito.end - PPOS())/(S.ravito.end - S.ravito.s0), 0, 1)] : null; const id = P ? P[0] : ''; if(cacheT.pw !== id){ cacheT.pw = id; $('power').hidden = !P; if(P) $('powerI').src = 'img/' + id + '.webp'; } if(P) sty('power', '--p', Math.round(P[1]*360) + 'deg');
+  const P = S.star > 0 ? [S.porte || 'praline', S.star/ODIN] : S.fly > 0 ? ['roadstar', S.fly/S.flyMax] : S.ravito ? ['mayo', clamp((S.ravito.end - PPOS())/(S.ravito.end - S.ravito.s0), 0, 1)] : null; const id = P ? P[0] : ''; if(cacheT.pw !== id){ cacheT.pw = id; $('power').hidden = !P; if(P) $('powerI').src = 'img/' + id + '.webp'; } if(P) sty('power', '--p', Math.round(P[1]*360) + 'deg');
   for(const [id, on, t] of [['bS', S.slowOn, S.slowT], ['bM', S.mayo > 0, S.mayo]]){ cls(id, 'on', on); if(on){ sty(id, '--p', Math.round(t/GARDE*360) + 'deg'); cls(id, 'fin', t < 6); } }
-  cls('odin', 'on', S.star > 0 && S.mode === 'play');
+  if(cacheT.porte !== S.porte){ cacheT.porte = S.porte; document.documentElement.dataset.porte = S.porte || ''; } cls('odin', 'on', S.star > 0 && S.mode === 'play');
   tempete();
   for(const [id, n] of [['kA', 1], ['kZ', 2]]){ const a = (S.tut && !tutAction()) || S.auto ? null : action(n), qa = a ? a.quoi + (a.arme || '') : ''; if(cacheT[id] !== qa){ cacheT[id] = qa; $(id).hidden = !a; if(a){ $(id + 'i').src = 'img/' + (a.arme || ACT[a.quoi]) + '.webp'; $(id + 't').textContent = L.ui.act[a.quoi]; $(id).setAttribute('aria-label', L.ui.act[a.quoi]); } } if(a){ cls(id, 'has', a.charge >= 1); cls(id, 'charge', a.charge < 1); cls(id, 'ready', a.pret); cls(id, 'alerte', !!a.alerte); cls(id, 'doux', D().calm); sty(id, '--p', Math.round(clamp(a.charge, 0, 1)*100) + '%'); } }
   const bo = store.cansOpen() && !S.bonus; if(cacheT.bo !== bo){ cacheT.bo = bo; $('kB').hidden = !bo; $('skills').classList.toggle('trois', bo); }
@@ -283,7 +283,7 @@ function hud(){
   if(S.bau > .8) cls('bau', 'on', true); else cls('bau', 'on', false); sty('bau', '--p', Math.round(clamp(S.bau/3.4, 0, 1)*100) + '%');
 }
 // rétroviseur : ce qui arrive par derrière
-export const preload = () => Promise.all(['mir_ambulance', 'mir_speeder', 'mir_taxi', 'fumee', 'main', 'mangue', 'onigiri', 'pomme', 'samosa', 'courbette', 'klaxny', 'pouet', 'cub', 'frite', 'roadstar', 'praline', 'speculoos', 'mayo', 'graisse'].map(n => img(n).decode().catch(() => {})));
+export const preload = () => Promise.all(['mir_ambulance', 'mir_speeder', 'mir_taxi', 'fumee', 'main', 'grigri', 'omamori', 'sou', 'nimbu', 'mangue', 'onigiri', 'pomme', 'samosa', 'courbette', 'klaxny', 'pouet', 'cub', 'frite', 'roadstar', 'praline', 'speculoos', 'mayo', 'graisse'].map(n => img(n).decode().catch(() => {})));
 const mc = () => $('mirror').getContext('2d'); let mirA = 0, imgs = {}; const img = n => imgs[n] || (imgs[n] = Object.assign(new Image(), { src:'img/' + n + '.webp' }));
 function mirror(dt){
   const P = PPOS(), a = S.amb && !S.amb.blocked && (S.amb.warn > 0 || S.amb.s < P - 1) ? S.amb : null, h = !a && S.objs.find(o => (o.type === 'speeder' || o.type === 'doubleur') && !o.dead && !o.ko && (o.warn > 0 || o.s < P - 1)), o = a || (S.nuage && S.derriere) || h;
@@ -350,7 +350,7 @@ on('lecon', (k, b) => {
   const el = $('tut'); if(k && k !== 'bien'){ D().vus.push(k); store.save(); }
   clearTimeout(leconTm); $('hud').dataset.tut = k && k !== 'bien' && b || ''; if(k && k !== 'bien') dire('l-' + k);
   if(!k){ const ms = audio.parle(); if(ms > 0) leconTm = setTimeout(() => { if(!S.tut && !S.lecon) el.className = ''; }, ms); else el.className = ''; return; }          // la fiche reste le temps que la voix finisse
-  if(k === 'bien') el.innerHTML = `<p class="ok">${ic('star')}${pick(L.tut.bien)}</p>`; else { const [t, x] = L.lecons[k], i = LIMG[k] === undefined ? k : LIMG[k]; el.innerHTML = `${i ? im(i) : ''}<p><b class="pas">${t}</b>${x}</p>`; }
+  if(k === 'bien') el.innerHTML = `<p class="ok">${ic('star')}${pick(L.tut.bien)}</p>`; else { const po = k === 'praline' && S.bonus && PORTE[S.bonus.kind], [t, x] = po ? L.portes[po] : L.lecons[k], i = po || LIMG[k] === undefined ? k : LIMG[k]; el.innerHTML = `${i ? im(i) : ''}<p><b class="pas">${t}</b>${x}</p>`; }
   el.className = 'on eclair';
 });
 on('start', () => { clearTimeout(leconTm); if(!S.tut){ $('tut').className = ''; $('hud').dataset.tut = ''; } });

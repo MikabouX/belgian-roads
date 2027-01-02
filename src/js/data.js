@@ -112,6 +112,7 @@ export const REPARE = { prix:60, vies:3 };                         // après une
 export const CHOU = { perd:8, frein:.85, t:.9 };                   // chou de Bruxelles : cuberdons tombés, ralentissement et sa durée
 export const RADAR = 230;           // le détecteur prévient à cette distance, en mètres
 export const PHARES = { t:1.5, pause:.25, portee:110, gain:150, grace:2.5 };  // grands phares, à volonté : durée, temps entre deux appels, portée en mètres, points, secondes de tranquillité sur la bande d'arrêt
+export const PORTE = { dakar:'grigri', tokyo:'omamori', newyork:'sou', jaipur:'nimbu' };      // à l'étranger, un porte-bonheur remplace la praline (porte.js)
 export const ODIN = 10;                                            // secondes d'invincibilité
 export const SLOW = { fort:.5, t:4.5, doux:.8 };                   // speculoos : gros ralenti au début, puis ralenti doux gardé jusqu'au choc
 // La friterie ambulante : tempête gratuite (nappée de « mayo » secondes de mayonnaise), une fois par « pause » secondes ; friteuse toujours chaude.

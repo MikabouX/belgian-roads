@@ -7,7 +7,7 @@ import { trajet, DUR } from './ambulance.js';
 import { startDoudou, ramasse } from './lumecon.js';
 import { rangeeDetour, objetDetour, updateDetour, ecarte, choc, rebond, decoDetour, actionDetour, useActionDetour, startSortie, updateStation, passeStation } from './detours.js';
 import { debutBalade, sceneBalade, passeBalade } from './balade.js';
-export { lacheMouette } from './detours.js'; import { monte } from './dakar.js'; import { enVoyage, prendClient, prendPoudre } from './voyages.js';
+export { lacheMouette } from './detours.js'; import { monte } from './dakar.js'; import { porteDe, prendPorte } from './porte.js'; import { enVoyage, prendClient, prendPoudre } from './voyages.js';
 import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
 import { chronoTick, planBonus, rangeeBonus, borne, pres } from './fourche.js';
 import { prevoitBascule, poseBascule, basculeTick, separe, dedans, HORS_BASCULE } from './bascule.js';
@@ -72,7 +72,7 @@ function fillWorld(){
 }
 function resetRun(){
   S.bebe = S.ladoum = S.chef = null; S.partVu = S.holi = 0; S.fumee = S.nuage = S.serre = S.rond = S.rondVu = S.pouet = S.monu = 0; S.doubleT = 9;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
-  S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.arrivee = null; S.roueAt = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.chins = null; S.cybele = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
+  S.star = 0; S.porte = null; S.charme = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.arrivee = null; S.roueAt = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.chins = null; S.cybele = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
   S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.bande = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
   emit('reset');
@@ -904,7 +904,7 @@ export function update(dt){
   S.fog += ((S.fogT > 0 ? 1 : 0) - S.fog)*Math.min(1, dt*1.1);
 
   updateJets(dt, v); if(S.mode !== 'play') return;
-  const magnet = S.ravito ? 14 : S.mayo > 0 ? 9 : atout('magnet') || blinde() ? 5.2 : 0;
+  const magnet = S.ravito ? 14 : S.mayo > 0 ? 9 : (S.porte === 'sou' && S.star > 0) ? 14 : atout('magnet') || blinde() ? 5.2 : 0;
   for(const o of S.objs){
     if(o.ko || o.type === 'separ') continue;
     if(o.skid){ updateSkid(o, dt, v); continue; } if(det && objetDetour(o, dt, v)) continue;
@@ -965,7 +965,7 @@ export function update(dt){
         break;
     }
     if(S.st.flash >= 2) say('flash2', 'warn');
-    if(magnet && o.bonus && o.type !== 'client' && !o.taken && z > 0 && z < 45 && (S.ravito || S.mayo > 0 || o.type === 'cub' || o.type === 'item') && Math.abs(o.x - p.x) < magnet) o.x += (p.x - o.x)*Math.min(1, dt*(S.ravito ? 5.5 : 3.5));
+    if(magnet && o.bonus && o.type !== 'client' && !o.taken && z > 0 && z < 45 && (S.ravito || S.mayo > 0 || S.porte === 'sou' || o.type === 'cub' || o.type === 'item') && Math.abs(o.x - p.x) < magnet) o.x += (p.x - o.x)*Math.min(1, dt*(S.ravito ? 5.5 : 3.5));
     if(o.pousse > 0){                                                 // elle glisse contre la portière tant qu'on la pousse
       o.pousse -= dt; const d = 1 + o.w/2 - .35; o.x = o.cote > 0 ? Math.max(o.x, p.x + d) : Math.min(o.x, p.x - d);
       if(p.lane === o.lane) pousser(o, o.cote);
@@ -986,7 +986,7 @@ export function update(dt){
         if(S.star <= 0 && !char()){ p.lane = clamp(p.lane + (p.lane === VOIE.min ? 1 : p.lane === VOIE.max ? -1 : pick([-1, 1])), VOIE.min, VOIE.max); S.lock = .7; msg(o.type === 'ice' ? 'ice' : o.boue ? 'boue' : 'remous', 'ice'); sfx('skid'); emit('vib', 60); }
         continue;
       }
-      if(S.star > 0){ emit('burst', o.x, 1, z, 'spark', 14); emit('strike', o.x, z + 1); knock(o); compteFou(o); gain(50, 'gold'); sfx('smash'); continue; }
+      if(S.star > 0){ if(S.porte) emit('porte', o.x, z); else { emit('burst', o.x, 1, z, 'spark', 14); emit('strike', o.x, z + 1); } knock(o); compteFou(o); gain(50, 'gold'); sfx('smash'); continue; }
       if(o.type === 'hole' && atout('holes')){ o.hit = false; p.hop = 1; sfx('thump', .5); gain(20, 'good'); continue; }
       if(p.inv > 0){ if(o.type !== 'works' && o.type !== 'convoi') o.hit = o.type === 'hole' ? false : o.hit; continue; }
       o.hit = false;
@@ -1067,7 +1067,7 @@ function take(o){
     case 'frite': S.cornets++; S.frites++; msg(S.cornets === 3 && !friterie() ? 'got.frite3' : 'got.frite', 'gold', { n:S.cornets }); break;
     case 'gaufre': gain(300, 'gold'); msg('got.gaufre', 'gold'); break;
     case 'roadstar': S.roadstars++; msg('got.roadstar', 'gold'); break;
-    case 'praline': S.star = ODIN; msg('got.praline', 'odin'); emit('odin'); sfx('thunder'); break;
+    case 'praline': S.star = ODIN; if(porteDe()){ prendPorte(); break; } msg('got.praline', 'odin'); emit('odin'); sfx('thunder'); break;
     case 'speculoos': S.slow = SLOW.t; S.slowOn = true; S.slowT = GARDE; msg('got.speculoos', 'gold'); break;
     case 'roue': if(S.maxLives < VIES){ S.roues++; S.maxLives++; S.lives++; msg('got.roue', 'gold'); emit('lives'); emit('vie'); sfx('vie'); } else gain(400, 'good'); break;
     case 'pistolet': if(S.lives < Math.min(VIES, S.maxLives + 1)){ S.lives++; msg('got.pistolet', 'good'); emit('lives'); } else gain(400, 'good'); break;

@@ -1,9 +1,10 @@
 // Belgian Roads – les Détours (la digue, le Doudou, le motocross du terril et des dunes, le RAVeL, les baignoires) et la station-service du Luxembourg.
 // Règles seulement, aucun affichage. Personne n'est jamais blessé : les passants sautent de côté.
 import { S, PPOS, vel, emit, sfx, msg, pop, gain, rand, pick, clamp, shuffle, weighted, addMult, crash, bouche, stepWorld, setMode } from './game.js';
-import { VIES, VOIE, LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
+import { PORTE, VIES, VOIE, LANE_X, BONUS, ENTREE, SAUT, rampeX } from './data.js';
 import { auRond, RANGS_DAKAR, rangeeDakar, updateDakar, videDakar, ladoumLa, ladoumPret, tapeLadoum, fumeePrete, enfume } from './dakar.js';
 import { RANGS_VOYAGES, rangeeVoyage, updateVoyage, videVoyage, decoVoyage, enVoyage, chefLa, chefPret, toucheChef, PAYS_V } from './voyages.js';
+import { updatePorte } from './porte.js';
 import { traverse } from './issue.js';
 import { RANGS_BALADE, rangeeBalade, updateBalade } from './balade.js';
 import { passePrete, lanceArme, volArme, armeVoulue, updateLumecon } from './lumecon.js';
@@ -34,6 +35,7 @@ export function rangeeDetour(arr){
   const quoi = B.items ? pick(B.items) : B.item, item = (l, s, i, y) => met({ type:'item', item:quoi, lane:l, x:LANE_X[l], s, w:2, l:1.8, spd:0, bonus:true, seed:i, y }), fixe = (type, l, w, len, o = {}) => { met({ type, lane:l, x:LANE_X[l], s:P + arr*(1 - (o.spd || 0)/b), w, l:len, spd:0, hit:true, ...o }); prend(l, len); };
   const file = (n, pas) => { const ls = voies.filter(l => S.laneEnd[l] < meet); if(!ls.length) return; const zig = Math.random() < .45; let l = pick(ls); for(let i = 0; i < n; i++){ if(zig && i % 2 === 0 && i){ const m = clamp(l + pick([-1, 1]), VOIE.min, VOIE.max); if(S.laneEnd[m] < meet) l = m; } item(l, meet + i*pas, i); } gap += n*pas*.72; };
   if(S.roueAt && au >= S.roueAt && S.maxLives < VIES && libres.length){ const l = libres[0]; S.roueAt = 0; met({ type:'roue', lane:l, x:LANE_X[l], s:meet, w:1.9, l:1.9, spd:0, bonus:true }); prend(l); return gap*.7; }   // la roue du niveau
+  if(PORTE[k] && !S.charme && au > bo.len*.16 && libres.length){ const l = libres[0]; S.charme = 1; met({ type:'praline', lane:l, x:LANE_X[l], s:meet, w:1.9, l:1.9, spd:0, bonus:true }); prend(l); return gap*.7; }      // un porte-bonheur à coup sûr par voyage
   const deux = p => Math.random() < p + .3*pr ? 2 : 1;
   // RAVeL : un mur de promeneurs, toujours assez loin du précédent pour que le saut soit rechargé. Le deuxième a des écouteurs, il n'entend rien.
   if(k === 'ravel' && meet > S.murNext && au < bo.len - 60){
@@ -192,7 +194,7 @@ export function updateDetour(dt){
   const P = PPOS();
   for(const b of S.bridges) if(b.kind === 'horloge' && !b.dit && b.s - P < 62){ b.dit = true; const h = new Date(); msg('horloge', 'folk', { h:h.getHours(), m:String(h.getMinutes()).padStart(2, '0') }); sfx('cloche'); }
   if(S.bonus.kind === 'balade') updateBalade(); if(S.bonus.kind === 'dakar') updateDakar(dt); if(enVoyage()) updateVoyage(dt); if(S.mode !== 'play') return;
-  updateSaut(dt); if(S.vols.length) updateVols(dt); if(S.mouette) updateMouette(dt); if(S.doudou) updateLumecon(dt);
+  updatePorte(dt); updateSaut(dt); if(S.vols.length) updateVols(dt); if(S.mouette) updateMouette(dt); if(S.doudou) updateLumecon(dt);
 }
 
 // ---------- la station-service du Luxembourg ----------
