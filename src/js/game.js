@@ -11,7 +11,7 @@ export { lacheMouette } from './detours.js';
 import { tutDebut, tutFait, tutRate, tutTick, tutChoc } from './didacticiel.js';
 import { chronoTick, planBonus, rangeeBonus, borne, pres } from './fourche.js';
 import { prevoitBascule, poseBascule, basculeTick, separe, dedans, HORS_BASCULE } from './bascule.js';
-import { prevoit, leconRalenti, leconFaite, leconTick, leconChoc } from './lecons.js';
+import { vitrineTick } from './vitrine.js'; import { prevoit, leconRalenti, leconFaite, leconTick, leconChoc } from './lecons.js';
 
 // ---------- événements ----------
 const handlers = {};
@@ -71,7 +71,7 @@ function fillWorld(){
   S.oppNext = S.pos;
 }
 function resetRun(){
-  S.bebe = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
+  S.vitr = null; S.bebe = null;   regleVoies(S.bonus && BONUS[S.bonus.kind].etroit); S.dist = 0; S.objs = []; S.bridges = []; S.amb = null; S.bau = 0; S.gear = 1; S.fly = 0; S.mult = 1; S.multP = 0;
   S.star = 0; S.slow = 0; S.slowOn = false; S.slowT = 0; S.ts = 1; S.mayo = 0; S.tempT = 0; S.arrivee = null; S.roueAt = 0; S.chouT = 0; S.feu = 0; S.conts = 0; S.tir = 0; S.obus = []; S.prop = S.propC = 0; S.actT = 0; S.actT2 = 0; S.saut = null; S.haut = 0; S.figure = null; S.vols = []; S.mouette = null; S.doudou = null; S.george = null; S.chins = null; S.cybele = null; S.station = null; S.scene = null; S.surTrottoir = S.feuDit = S.bouchonDit = S.trottoirDit = false; S.auto = false; S.murNext = S.pos + 175; S.murs = 0; S.grease = 0; S.lock = 0; S.fog = 0; S.fogT = 0; S.sprint = false; S.st = STAT0(); S.drag = 0; S.stop = 0;
   S.boss = null; S.bossDone = false; S.ravito = null; S.shots = []; S.jets = []; S.canT = 0; S.recul = 0; S.fin = null; S.laneEnd = [0,0,0,0]; S.smoothFrom = 1e9; S.marks = []; S.sched = []; S.buf = null; S.tut = null; S.lecon = null; S.bascAt = null; S.bande = null; S.leconT = 3; S.relance = null; S.tunnel = 0;
   Object.assign(S.player, { lane:2, x:LANE_X[2], vx:0, inv:0, lift:0, hop:0 });
@@ -1089,10 +1089,10 @@ export function frame(dt){
   else if(S.mode === 'dying'){
     S.t += dt; S.shake = Math.max(0, S.shake - dt); S.flash = Math.max(0, S.flash - dt);
     S.drag = 1; const v = vel()*Math.max(0, S.dieV = (S.dieV === undefined ? 1 : S.dieV) - dt*1.1); S.pos += v*dt;
-  } else if(S.mode === 'title'){                                       // vitrine : la voiture roule tranquillement
-    stepWorld(dt, 20);
-    S.player.lane = 2; S.player.x = LANE_X[2]; S.player.vx = 0; S.player.inv = 0;
-    if(S.pos >= S.nextSpawn){
+  } else if(S.mode === 'title'){                                       // derrière les menus : sur l'accueil, le trafic de cauchemar (vitrine.js) ; ailleurs, la voiture roule tranquillement
+    if(S.vitr) vitrineTick(dt);
+    else { stepWorld(dt, 20); S.player.lane = 2; S.player.x = LANE_X[2]; S.player.vx = 0; S.player.inv = 0; }
+    if(!S.vitr && S.pos >= S.nextSpawn){
       const l = Math.random() < .5 ? 0 : 1, spd = 20*rand(.45, .62);
       if(!S.objs.some(o => o.lane === l && o.s > S.pos + 150)) addCar(l, S.pos + 240, spd);
       S.nextSpawn = S.pos + rand(14, 40);
