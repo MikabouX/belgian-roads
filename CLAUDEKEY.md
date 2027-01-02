@@ -1,6 +1,6 @@
 # CLAUDEKEY — Belgian Roads (fiche de reprise pour Claude)
 
-Dernière mise à jour : 02/01/2027 (en ligne : v2.37.0 sur `main`, Apple TV 0.21.1 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Fiche App Store remplie en brouillon le 30/12/2026 (textes, note, réponses et reste à faire : `boutique/fiche-app-store.md` ; images : `tools/captures-apple.py` et `tools/captures-tv.sh`) ; iOS 2.29.1 et tvOS 0.21.1 envoyés à la vérification d'Apple le 30/12/2026, sortie automatique ; toute nouvelle soumission reste la décision de Michaël. Projet de Michaël (tutoiement, français).
+Dernière mise à jour : 02/01/2027 (en ligne : v2.38.0 sur `main`, Apple TV 0.21.1 sur `appletv` ; accord permanent de Michaël pour mettre en ligne sur GitHub, voir `CLAUDE.md`). Fiche App Store remplie en brouillon le 30/12/2026 (textes, note, réponses et reste à faire : `boutique/fiche-app-store.md` ; images : `tools/captures-apple.py` et `tools/captures-tv.sh`) ; iOS 2.29.1 et tvOS 0.21.1 envoyés à la vérification d'Apple le 30/12/2026, sortie automatique ; toute nouvelle soumission reste la décision de Michaël. Projet de Michaël (tutoiement, français).
 
 ## Quoi
 Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux frontières. 4 bandes : 3 voies et la bande d'arrêt d'urgence (BAU). 6 étapes × 2 tours, 3 étoiles chacune, 4 bonus à l'étranger, 6 détours, un boss (le Chantier Éternel, à 84 % de la dernière étape), le Ring sans fin, un garage (6 véhicules), un album (8 folklores, 33 mots). Trois langues. Ni pub ni achat (décision de Michaël, 23/12/2026).
@@ -34,6 +34,7 @@ Jeu d'arcade 3D, web et Android. Une petite auto traverse la Belgique jusqu'aux 
 | `vol.js`, `modeles-vol.js`, `rendu-vol.js`, `vol-ecran.js` | Le niveau caché : règles du vol et du saut, bâtiments, dessin et caméra, écran et commandes |
 | `ambulance.js` | Chemin de l'ambulance (module pur) : 5,5 s devant elle, sur quatre bandes |
 | `issue.js` | « Toujours une issue » : calcule si la route reste jouable |
+| `vitrine.js` | Le trafic de cauchemar de l'écran d'accueil (`S.vitr`) : la voiture se conduit seule, sans son, points ni messages |
 | `audio.js` | Musiques (`www/audio`, boucles parfaites via `loopStart` à 0,3 s) et bruitages fabriqués en direct |
 | `ui.js` | Écrans, compteurs, messages, gestes, touche retour (`brBack`), encoche (`brInsets`) |
 | `store.js` | Sauvegarde sur l'appareil, clé `br2` |
@@ -99,6 +100,8 @@ Bruit de l'avion (v2.28.0, remarque de Michaël : « insupportable, ça fait bzz
 Musique du menu (v2.32.0) : `menu.mp3` et `menu-2` à `menu-4`, le fichier Suno de Michaël (4 min 13) coupé en quatre parties de 63,3 s (`PARTIES`, `enchaine()` dans `audio.js`) ; accueil, carte, album. `depart` sert pour les chargements, l'aéroport et le juke-box.
 
 Musique des autoroutes (v2.36.0) : `route.mp3`, `route-2`, `route-3`, version surf du « Prisme » faite par Michaël avec Suno Pro (fichier « The_Longest_Day.wav », 3 min 07, environ 138 BPM). Jouée depuis l'intro jusqu'à 169,41 s, puis reprise à 19,49 s (`r` dans `PARTIES`), là où le thème revient : le tour fait 2 min 30. Gain +3,7 dB et limiteur, pour le niveau des autres musiques. Titre au juke-box inchangé : « Volle gaz sur la E40 ».
+
+Accueil « cauchemar » (v2.38.0) : `show('title')` lance `debutVitrine()`, tout autre écran `finVitrine()` (route calme d'avant). `vitrineTick()` remplace `update()` : trafic (`rangee`), un incident toutes les 5 à 8 s (`FAIRE` : fou, amb, trou, chantier, camion, bouchon ; jamais deux fois le même d'affilée), `conduit()` pour notre voiture, qui réutilise `trajet()` de l'ambulance et freine toujours à temps. Mode calme : pas de secousses ni de roulis en plus. La caméra suit la voiture de plus près (sinon elle traverse les camions doublés). Contrôle : `node tools/vitrine.mjs 20` (minutes simulées : zéro choc, zéro caméra dans un camion, arrêt de 6 s au plus).
 
 Musique d'attente (v2.37.0) : `depart.mp3`, fichier Suno de Michaël (« Lifted.wav », 1 min 26, 120 BPM), au garage, pendant les chargements et à l'aéroport (page Voyages). Jouée jusqu'à 69,56 s puis reprise à 7,63 s. Au juke-box : « En attendant le départ ».
 Musique triste (v2.31.1) : `quai.mp3` refait avec de vrais instruments, recette dans `tools/musique-triste/` ; à recopier aussi sur la branche `appletv`.

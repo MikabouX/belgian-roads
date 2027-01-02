@@ -516,7 +516,7 @@ export function draw(dt){
   for(let i = hen.length - 1; i >= 0; i--){ const h = hen[i]; h.t += dt; const u = h.t/1.15; if(u > 1.5){ hen.splice(i, 1); continue; } const e = Math.min(1, u); put('hen', h.x + (cam.position.x*.9 + .2 - h.x)*e, .8 + Math.sin(e*1.9)*4.9 - (u > 1 ? (u - 1)*9 : 0), h.z + (cam.position.z - 2.6 - h.z)*e*e, .9 + .1*e, Math.sin(h.t*9)*.5, null, -.25 + Math.sin(h.t*13)*.3, Math.sin(h.t*11)*.35 + h.t*(u > 1 ? 4 : 0)); if(Math.random() < dt*26) burst(h.x + (cam.position.x - h.x)*e, 2 + e*2.5, -(h.z + (cam.position.z - 3 - h.z)*e*e), 'feather', 1); }
 
   // particules continues
-  const v = S.fin ? S.fin.v : playing || S.mode === 'title' || S.mode === 'dying' ? (playing ? vel() : 20) : 0;
+  const v = S.fin ? S.fin.v : playing || S.mode === 'title' || S.mode === 'dying' ? (playing ? vel() : S.vitr ? S.vitr.v : 20) : 0;
   if(T.rain && v && lvlQ > 0 && !tn && Math.random() < dt*30) burst(p.x + (Math.random() < .5 ? -.7 : .7), .2, ZP - .4, 'spray', 1);
   if(S.lives === 1 && playing && !(S.bonus && S.bonus.detour) && Math.random() < dt*9) burst(p.x, 1.1, ZP + 3, 'smoke', 1);
   drawTombes(dt, v); drawParts(dt, v);
@@ -562,8 +562,8 @@ function camera(dt, garage, v){
   if(view.mode === 'station'){ RD.cameraStation(cam, port, W, H); return; }
   if(view.mode === 'quai'){ RD.cameraQuai(cam, port, W, H); return; }
   const title = S.mode === 'title', fin = S.fin ? lisse(S.fin.t, .5, 2) : 0;
-  const duel = seBat(), tx = p.x*(port ? .74 : .5) - (port ? .6 : .4) + (p.x > .05 ? largeur(PPOS())*.92 : 0) + (duel ? (S.doudou.x - p.x)*.24 : 0), ty = (port ? 6.6 : 4.7) + (view.vehicle === 'rapide' ? port ? 1.5 : 1.2 : 0) + (S.haut || 0)*.34 + (view.vehicle === 'volante' ? fl*5.1 : fl*2.6*(1 - view.tun)) - view.tun*.9 - (title ? 1.2 : 0) + penteIci*7, tz = port ? -1.3 : -.6;
-  camS.x += (tx - camS.x)*k; camS.y += (ty - camS.y)*Math.min(1, dt*4); camS.z += (tz - camS.z)*k; camS.roll += (-(p.vx || 0)*.0035 - camS.roll)*Math.min(1, dt*5);
+  const duel = seBat(), tx = (S.vitr ? p.x*.9 - .3 : p.x*(port ? .74 : .5) - (port ? .6 : .4)) + (p.x > .05 ? largeur(PPOS())*.92 : 0) + (duel ? (S.doudou.x - p.x)*.24 : 0), ty = (port ? 6.6 : 4.7) + (view.vehicle === 'rapide' ? port ? 1.5 : 1.2 : 0) + (S.haut || 0)*.34 + (view.vehicle === 'volante' ? fl*5.1 : fl*2.6*(1 - view.tun)) - view.tun*.9 - (title ? 1.2 : 0) + penteIci*7, tz = port ? -1.3 : -.6;
+  camS.x += (tx - camS.x)*k; camS.y += (ty - camS.y)*Math.min(1, dt*4); camS.z += (tz - camS.z)*k; camS.roll += (-(p.vx || 0)*(S.vitr && !view.calm ? .0062 : .0035) - camS.roll)*Math.min(1, dt*5);
   const boost = S.mode === 'play' ? [0, 2.5, 9, 14][S.gear] + (S.fly > 0 ? 9 : 0) - 6*Math.min(1, S.drag || 0) - duel*(port ? 4 : 8) : 2.5; camS.fov += (boost - camS.fov)*Math.min(1, dt*3);
   const hf = (port ? 58 : 0) + (port ? camS.fov : 0); let vf = port ? THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(hf/2))/(W/H))) : 52 + camS.fov*.8; vf = Math.min(vf, 104); if(!S.fin) panneau = 0;
   cam.fov = vf; cam.position.set(camS.x + (sh ? rand(-1, 1)*sh*.45 : 0), camS.y + (sh ? rand(-1, 1)*sh*.4 : 0) + (v > 30 ? Math.sin(time*31)*.012 : 0), camS.z);

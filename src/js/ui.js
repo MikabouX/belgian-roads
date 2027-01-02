@@ -5,14 +5,14 @@ import { ideal } from './fourche.js';
 import { armeVoulue } from './lumecon.js';
 import { objDetour, fige, vitesses, S, on, emit, startLevel, startEndless, startBonus, startTitle, setMode, objectives, objMet, AU_PLUS, valeur, move, bord, shift, useCornets, friterie, tempetePrete, apresArrivee, useRoadstar, useGrease, useCanette, useFeux, useAction, action, reste, skipFinale, doContinue, prixRetour, kmh, progress, pick, clamp, frame, PPOS } from './game.js';
 import { LEVELS, PORTE, BONUS, DETOURS, PAYS, VOLS, ESCALES, VEHICLES, PAINTS, FOLK_IDS, WORDS, THEMES, LANE_X, ODIN, HOG, CANETTE, GARDE, FRITES20, FRITERIE, REPARE } from './data.js';
-import * as store from './store.js'; import { FORMULE, PLEINE, TOUCHES, ouvre, remplit, sansBaguette, tape } from './formule.js';
+import * as store from './store.js'; import { calme, debutVitrine, finVitrine } from './vitrine.js'; import { FORMULE, PLEINE, TOUCHES, ouvre, remplit, sansBaguette, tape } from './formule.js';
 import { ecranBebe } from './bebe-ecran.js'; import { dessineCarte, lieu, TRAJET, DETOUR_LIEU, FORME } from './carte.js';
 import { ecranVol, attenteVol } from './vol-ecran.js'; import { debutLibre } from './libre.js'; import { debutBebe } from './bebe.js'; import { ecranPlace, atterrissage } from './place-ecran.js'; import { debutVol, finVol, ETAPES, PLACE, CIBLE } from './vol.js';
 import * as audio from './audio.js';
 import * as R from './render.js';
 import fr from './lang/fr.js'; import nl from './lang/nl.js'; import en from './lang/en.js';
 
-export const VERSION = '2.37.0';
+export const VERSION = '2.38.0';
 export const WHO = 'MikabouX', MAIL = 'mb.technogeek@atomicmail.io', SITE = 'mikaboux.github.io/belgian-roads/confidentialite.html';   // éditeur et contact affichés dans « À propos »
 const LANGS = { fr, nl, en };
 export let L = fr;
@@ -44,7 +44,7 @@ const objTxt = o => o.k === 'item' ? fill(L.obj.item, { n:o.n, item:L.detours[de
 let screen = null, sheet = null, tab = 0, tour = 0, vue = 0, detourVu = 'digue', garageI = 0, runCubs = 0, runTot = 0, last = null, newWords = [], newFolk = [], menuOpaque = false;
 export const opaque = () => menuOpaque;
 function show(name, html, o = {}){
-  const same = screen === name; if(screen === 'juke' && !same) audio.setVolumes(D().music, D().sound); screen = name; menuOpaque = !!o.opaque; $('screen').className = 'scr-' + name + (o.opaque ? ' opaque' : ''); $('screen').innerHTML = html; $('screen').hidden = !name; $('hud').hidden = !!name; if(!same) $('screen').scrollTop = 0; closeSheet();
+  const same = screen === name; if(screen === 'juke' && !same) audio.setVolumes(D().music, D().sound); screen = name; menuOpaque = !!o.opaque; $('screen').className = 'scr-' + name + (o.opaque ? ' opaque' : ''); $('screen').innerHTML = html; $('screen').hidden = !name; $('hud').hidden = !!name; if(!same) $('screen').scrollTop = 0; closeSheet(); if(name === 'title'){ calme.on = !!D().calm; if(!S.vitr) debutVitrine(); } else finVitrine();      // le cauchemar, sur l'accueil seulement
   const f = $('screen').querySelector('[data-focus]'); if(f && matchMedia('(hover:hover)').matches) f.focus({ preventScroll:true });
 }
 function openSheet(html){ sheet = true; const s = $('sheet'); s.innerHTML = `<div class="card">${html}</div>`; s.hidden = false; }
