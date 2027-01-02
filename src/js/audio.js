@@ -1,10 +1,11 @@
 // Belgian Roads – musiques (fichiers) et bruitages (fabriqués en direct, aucun son emprunté).
 import { on, vel } from './game.js';
 
-const LOOP = { dakar:60, tokyo:60, newyork:67.5, jaipur:60, route:94.8837, depart:67.2, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
+const LOOP = { dakar:60, tokyo:60, newyork:67.5, jaipur:60, depart:67.2, accueil:66.53, quai:49.4, boss:57.6, kermesse:43.6363, envol:67.6624, course:73.2287, heros:80.3848, valse:93.0751, loufoque:74.7039, 'bonus-de':58.3935, 'bonus-nl':62.7343, 'bonus-fr':66.0429 };   // durée exacte des boucles, en secondes
 const SUITE = { perdu:'quai' };                                         // ce qui s'enchaîne après un court morceau
-// un morceau entier est trop long pour tenir en mémoire : on le coupe en parties de même durée, jouées l'une après l'autre sans trou (chaque fichier déborde de 0,3 s de chaque côté)
-const PARTIES = { menu:['menu', 'menu-2', 'menu-3', 'menu-4'] }, PART = 63.3, morceau = k => Object.values(PARTIES).some(p => p.includes(k)), duree = k => LOOP[k] || PART;
+// un morceau entier est trop long pour tenir en mémoire : on le coupe en parties (f), de durées d, jouées l'une après l'autre sans trou (chaque fichier déborde de 0,3 s de chaque côté). r : à la fin, on reprend la première à cet endroit, sans repasser par l'intro
+const PARTIES = { menu:{ f:['menu', 'menu-2', 'menu-3', 'menu-4'], d:[63.3, 63.3, 63.3, 63.3], r:0 }, route:{ f:['route', 'route-2', 'route-3'], d:[69.46269, 49.97158, 49.97158], r:19.4911 } };
+const morceau = k => Object.values(PARTIES).find(p => p.f.includes(k)), duree = k => { const p = morceau(k); return p ? p.d[p.f.indexOf(k)] : LOOP[k] || 0; };
 let ctx, master, mus, fxb, eng, filt, buf = {}, cur = null, want = null, noiseB, vols = { m:.7, f:.9 }, dim = 1, duc = 1, voc, voix = null, E = {}, comboT = 0, combo = 0;
 
 export function unlock(){                                              // les navigateurs n'autorisent le son qu'après un toucher
@@ -40,10 +41,10 @@ export function music(n, force, suite = SUITE[n]){                              
 }
 
 function enchaine(n, t0){                                              // les parties se croisent sur 40 ms ; la suivante se charge 30 s avant
-  const P = PARTIES[n], g = ctx.createGain(), sons = [], X = .02; g.gain.value = 1; g.connect(mus); let i = 0, fin = 0;
+  const { f:P, d:D, r:R } = PARTIES[n], g = ctx.createGain(), sons = [], X = .02; g.gain.value = 1; g.connect(mus); let i = 0, fin = 0;
   const moi = cur = { n, g, joue:[], s:{ stop(t){ clearInterval(veille); for(const s of sons) try{ s.stop(t); }catch(e){} } } };
-  const pose = (k, t) => { const s = ctx.createBufferSource(), h = ctx.createGain(), a = Math.max(t - X, ctx.currentTime), z = t + PART; s.buffer = buf[P[k]]; h.gain.setValueAtTime(0, a); h.gain.linearRampToValueAtTime(1, a + 2*X); h.gain.setValueAtTime(1, z - X); h.gain.linearRampToValueAtTime(0, z + X); s.connect(h).connect(g); s.start(a, .3 - X + (a - t + X)); s.stop(z + 2*X); sons.push(s); s.onended = () => { sons.splice(sons.indexOf(s), 1); h.disconnect(); }; i = k; fin = z; moi.joue = [P[k]]; vieille(P[k]); };
-  const veille = setInterval(() => { if(cur !== moi) return clearInterval(veille); const r = fin - ctx.currentTime, k = (i + 1)%P.length; if(r < 30 && !buf[P[k]]) load(P[k]); if(r > 3) return; const d = buf[P[k]] ? k : r < .4 && buf[P[0]] ? 0 : -1; if(d >= 0) pose(d, Math.max(fin, ctx.currentTime + .05)); }, 250);   // hors ligne et partie jamais entendue : on reprend au début
+  const pose = (k, t, off = 0) => { const s = ctx.createBufferSource(), h = ctx.createGain(), a = Math.max(t - X, ctx.currentTime), z = t + D[k] - off; s.buffer = buf[P[k]]; h.gain.setValueAtTime(0, a); h.gain.linearRampToValueAtTime(1, a + 2*X); h.gain.setValueAtTime(1, z - X); h.gain.linearRampToValueAtTime(0, z + X); s.connect(h).connect(g); s.start(a, .3 + off - X + (a - t + X)); s.stop(z + 2*X); sons.push(s); s.onended = () => { sons.splice(sons.indexOf(s), 1); h.disconnect(); }; i = k; fin = z; moi.joue = [P[k]]; vieille(P[k]); };
+  const veille = setInterval(() => { if(cur !== moi) return clearInterval(veille); const r = fin - ctx.currentTime, k = (i + 1)%P.length; if(r < 30 && !buf[P[k]]) load(P[k]); if(r > 3) return; const d = buf[P[k]] ? k : r < .4 && buf[P[0]] ? 0 : -1; if(d >= 0) pose(d, Math.max(fin, ctx.currentTime + .05), d ? 0 : R); }, 250);   // hors ligne et partie jamais entendue : on reprend au début
   pose(0, t0 + X);
 }
 
